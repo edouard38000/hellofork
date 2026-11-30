@@ -7,7 +7,7 @@
 use chrono::NaiveDate;
 
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::menu::start_lock;
+use crate::menu::{add_card_locked, start_lock};
 use crate::store::{CardSource, Store};
 use crate::types::*;
 use crate::video::card_for;
@@ -57,24 +57,7 @@ pub async fn add_to_week(
             )
         },
     };
-    let before = store.menu(&week).await?;
-    // No cards yet (never written, or a write that failed before any card): a re-added card alone is a
-    // finished Menu. Set before `add_card`, which would otherwise open the Menu as `writing`.
-    let was_empty =
-        before.cards.is_empty() && matches!(before.status, MenuStatus::Empty | MenuStatus::Failed);
-    if was_empty {
-        store
-            .set_menu_status(&week, MenuStatus::Ready, None)
-            .await?;
-    }
-    if let Err(e) = store.add_card_from(&week, &card, CardSource::Person).await {
-        if was_empty {
-            let _ = store
-                .set_menu_status(&week, before.status, before.job_id.as_deref())
-                .await;
-        }
-        return Err(e);
-    }
+    add_card_locked(store, &week, &card, CardSource::Person).await?;
     store.menu(&week).await
 }
 

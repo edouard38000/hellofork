@@ -15,7 +15,7 @@ use crate::agent::prompts::{MENU_CARDS, SWAP_CARD};
 use crate::agent::{AgentRunner, slug};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::photos::PhotoClient;
-use crate::store::{Store, now};
+use crate::store::{CardSource, Store, now};
 use crate::types::*;
 use crate::weeks;
 
@@ -39,6 +39,37 @@ fn running() -> &'static Mutex<HashMap<String, (JobKind, String)>> {
 pub(crate) fn start_lock() -> &'static tokio::sync::Mutex<()> {
     static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(Default::default)
+}
+
+/// Adds a card the person brought (a Video import, a Past weeks re-add) at the end of `week`'s Menu. A Menu with
+/// no cards, never written or failed before any, becomes `ready` with this one card; a Menu the Agent is still
+/// writing keeps writing. If the card can't be stored, the Menu goes back to the status and job it had.
+///
+/// The caller holds [`start_lock`] from its own reads to here, so "Write my Menu" can't start in between and
+/// leave a Menu it is writing marked `ready`. Nothing here takes the lock.
+pub(crate) async fn add_card_locked(
+    store: &Store,
+    week: &str,
+    card: &RecipeCard,
+    source: CardSource,
+) -> Result<()> {
+    let before = store.menu(week).await?;
+    let has_no_cards =
+        before.cards.is_empty() && matches!(before.status, MenuStatus::Empty | MenuStatus::Failed);
+    if has_no_cards {
+        // Set before the card lands: `add_card_from` would otherwise open the Menu as `writing` and leave it
+        // there if anything after it failed.
+        store.set_menu_status(week, MenuStatus::Ready, None).await?;
+    }
+    if let Err(e) = store.add_card_from(week, card, source).await {
+        if has_no_cards {
+            let _ = store
+                .set_menu_status(week, before.status, before.job_id.as_deref())
+                .await;
+        }
+        return Err(e);
+    }
+    Ok(())
 }
 
 fn is_running(job_id: &str) -> bool {

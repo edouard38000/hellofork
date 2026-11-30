@@ -30,9 +30,9 @@ use crate::agent::AgentRunner;
 use crate::agent::prompts::{JSON_RETRY, VIDEO_IMPORT};
 use crate::api::CoreConfig;
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::menu::{recipe_id, start_lock};
+use crate::menu::{add_card_locked, recipe_id, start_lock};
 use crate::recipes::check_draft;
-use crate::store::{Store, now};
+use crate::store::{CardSource, Store, now};
 use crate::types::*;
 use crate::weeks;
 
@@ -302,25 +302,11 @@ async fn steps(
     })
 }
 
-/// Puts an imported card on `week`'s Menu. An empty Menu becomes `ready` with this one card; a Menu the Agent is
-/// still writing keeps writing, with this card at the end. Holds the Menu writer's start lock from the Menu read
-/// to the card landing, so "Write my Menu" can't start in between (and leave a Menu it is writing marked
-/// `ready`). Nothing under the lock takes it again.
+/// Puts an imported card on `week`'s Menu by [`add_card_locked`]'s rule, holding the Menu writer's start lock so
+/// "Write my Menu" can't start in between.
 async fn add_to_menu(store: &Store, week: &str, card: &RecipeCard) -> Result<()> {
     let _lock = start_lock().lock().await;
-    let was_empty = store.menu(week).await?.status == MenuStatus::Empty;
-    if was_empty {
-        // An imported card alone is a finished Menu. Set before `add_card`, which would otherwise open the Menu
-        // as `writing` and leave it there if anything after it failed.
-        store.set_menu_status(week, MenuStatus::Ready, None).await?;
-    }
-    if let Err(e) = store.add_card(week, card).await {
-        if was_empty {
-            let _ = store.set_menu_status(week, MenuStatus::Empty, None).await;
-        }
-        return Err(e);
-    }
-    Ok(())
+    add_card_locked(store, week, card, CardSource::of(card)).await
 }
 
 /// Saves the Job at a new step (3 steps: download, keyframes, Agent).
@@ -587,17 +573,14 @@ mod tests {
         assert!(check_reading(&mut r).is_ok());
     }
 
-    /// The import waits for the Menu writer's start lock before it reads the Menu, so its card can't land between
-    /// a rewrite's checks and its start, and can't mark a Menu that is being written `ready`.
-    #[tokio::test]
-    async fn import_waits_for_the_menu_writers_start_lock() {
-        let store = Store::in_memory().await.unwrap();
+    /// An imported card for the first fixture Recipe.
+    fn imported_card() -> RecipeCard {
         let path =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/recipes.json");
         let recipes: Vec<Recipe> =
             serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let r = &recipes[0];
-        let card = card_for(
+        card_for(
             &r.id,
             &r.draft,
             r.photo.clone(),
@@ -605,7 +588,35 @@ mod tests {
                 agent: AgentKind::Claude,
                 source_url: "https://example.com/v".into(),
             },
-        );
+        )
+    }
+
+    /// A Menu whose write failed before any card has no cards, like an empty one: an imported card alone makes it
+    /// `ready`, not `writing` with no job.
+    #[tokio::test]
+    async fn import_onto_a_failed_menu_with_no_cards_makes_it_ready() {
+        let store = Store::in_memory().await.unwrap();
+        store
+            .set_menu_status("2026-W50", MenuStatus::Failed, Some("j_old"))
+            .await
+            .unwrap();
+
+        add_to_menu(&store, "2026-W50", &imported_card())
+            .await
+            .unwrap();
+
+        let menu = store.menu("2026-W50").await.unwrap();
+        assert_eq!(menu.cards.len(), 1);
+        assert_eq!(menu.status, MenuStatus::Ready);
+        assert_eq!(menu.job_id, None);
+    }
+
+    /// The import waits for the Menu writer's start lock before it reads the Menu, so its card can't land between
+    /// a rewrite's checks and its start, and can't mark a Menu that is being written `ready`.
+    #[tokio::test]
+    async fn import_waits_for_the_menu_writers_start_lock() {
+        let store = Store::in_memory().await.unwrap();
+        let card = imported_card();
 
         let held = start_lock().lock().await;
         let task = {
