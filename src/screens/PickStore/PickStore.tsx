@@ -90,7 +90,7 @@ export function PickStore() {
     <OnboardingStep
       stage="Store"
       title="Where do you shop?"
-      lead={canList && !typed ? `Enter your ZIP code and ${agentLabel} lists the Instacart stores that deliver to you.` : "Tell us your ZIP code and the store you shop at on Instacart."}
+      lead={canList && !typed ? `Enter your ZIP code and ${agentLabel} lists your Instacart stores (Instacart uses the delivery address saved in your account).` : "Tell us your ZIP code and the store you shop at on Instacart."}
       onBack={() => navigate({ screen: "instacart" })}
       next={{ label: saved?.onboarded ? "Save" : "Finish", onClick: finish, disabled: !choice, busy: saving }}
     >

@@ -31,7 +31,7 @@ pub const FILES: Prompt = prompt!("files", 1);
 pub const JSON_RETRY: Prompt = prompt!("json_retry", 1);
 pub const INSTACART_REACH: Prompt = prompt!("instacart_reach", 1);
 /// v2 (ticket #24): asks for Instacart's store slug, only when the tool returned one, and the exact name.
-pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 2);
+pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 3);
 /// The Order run (ticket #10): a read-only look at the cart, then the one cart write.
 pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
 pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);

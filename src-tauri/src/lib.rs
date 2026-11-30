@@ -140,8 +140,22 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            // ~/Library/Application Support/<identifier> on macOS, %APPDATA%\<identifier> on Windows.
-            let data_dir = app.path().app_data_dir()?;
+            // ~/Library/Application Support/<identifier> on macOS, %APPDATA%\<identifier> on Windows, or the
+            // absolute folder `HELLOFORK_DATA_DIR` names (a clean folder for a demo run or a test, leaving the real
+            // one alone).
+            let data_dir = match std::env::var_os("HELLOFORK_DATA_DIR")
+                .map(PathBuf::from)
+                .filter(|d| d.is_absolute())
+            {
+                Some(dir) => {
+                    std::fs::create_dir_all(&dir)?;
+                    // The asset scope in tauri.conf.json covers `$APPDATA/photos`; open the same folder here.
+                    app.asset_protocol_scope()
+                        .allow_directory(dir.join("photos"), true)?;
+                    dir
+                }
+                None => app.path().app_data_dir()?,
+            };
             log::info!("data folder: {}", data_dir.display());
             let yt_dlp = bundled_yt_dlp(app);
             log::info!("yt-dlp: {yt_dlp:?}");

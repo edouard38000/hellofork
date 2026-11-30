@@ -84,6 +84,11 @@ pub fn claude_tool_args(allowed: &[&str]) -> Vec<String> {
         a.push("--disallowedTools".into());
         a.push(denied.join(","));
     }
+    // A run that may use no MCP tool loads no MCP server: a person's own servers can fill most of the context
+    // window before the prompt (373k tokens on the demo Mac), and one video frame then overflows it.
+    if !allowed.iter().any(|t| t.starts_with("mcp__")) {
+        a.push("--strict-mcp-config".into());
+    }
     a
 }
 
@@ -939,11 +944,19 @@ mod tests {
             "Read(//data/videos/j1/frames/**),Read"
         );
         assert_eq!(flag(&a, "--disallowedTools").split(',').count(), 3);
+        // No MCP tool allowed: no MCP server loaded either. An Instacart run keeps its connector.
+        assert!(a.iter().any(|x| x == "--strict-mcp-config"));
+        assert!(
+            !claude_tool_args(&["mcp__claude_ai_Instacart__retailers"])
+                .iter()
+                .any(|x| x == "--strict-mcp-config")
+        );
         // No tool at all: no built-in tool, nothing pre-approved, every Instacart tool denied.
         let a = claude_tool_args(NO_TOOLS);
         assert_eq!(flag(&a, "--tools"), "");
         assert!(!a.iter().any(|x| x == "--allowedTools"));
         assert_eq!(flag(&a, "--disallowedTools").split(',').count(), 3);
+        assert!(a.iter().any(|x| x == "--strict-mcp-config"));
         // No list: the person's Claude Code as it is.
         assert!(claude_tool_args(&[]).is_empty());
         let req = RunRequest::new("x");

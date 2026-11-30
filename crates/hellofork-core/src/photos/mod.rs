@@ -75,9 +75,22 @@ impl PhotoClient {
         pexels::find(&self.http, &self.pexels_base, key, query).await
     }
 
-    /// Openverse only.
+    /// Openverse only. Openverse matches every word of the query, so a card's 4-5 word phrase ("lemon cod fillet
+    /// potatoes") often finds nothing: then the last word is dropped and the search runs again, down to two words
+    /// ("lemon cod"). An error on a shorter try keeps the earlier answer (none).
     pub async fn find_openverse(&self, query: &str) -> Result<Option<Photo>> {
-        openverse::find(&self.http, &self.openverse_base, query).await
+        let words: Vec<&str> = query.split_whitespace().collect();
+        let mut n = words.len();
+        loop {
+            let tried = words[..n].join(" ");
+            match openverse::find(&self.http, &self.openverse_base, &tried).await {
+                Ok(Some(photo)) => return Ok(Some(photo)),
+                Ok(None) if n > 2 => n -= 1,
+                Ok(None) => return Ok(None),
+                Err(e) if n == words.len() => return Err(e),
+                Err(_) => return Ok(None),
+            }
+        }
     }
 }
 
@@ -243,6 +256,46 @@ pub(crate) mod tests {
             assert!(req.contains("aspect_ratio=wide"), "{req}");
             assert!(!req.contains("authorization:"), "{req}");
         }
+    }
+
+    #[tokio::test]
+    async fn openverse_drops_the_last_words_until_a_search_finds_a_photo() {
+        let m = mock(vec![
+            (
+                "/v1/images/?q=lemon+cod+fillet+potatoes&",
+                200,
+                "{\"results\":[]}",
+            ),
+            ("/v1/images/?q=lemon+cod+fillet&", 200, "{\"results\":[]}"),
+            ("/v1/images", 200, OPENVERSE),
+        ])
+        .await;
+        let client = PhotoClient::new(&m.base, &m.base);
+        let photo = client
+            .find("lemon cod fillet potatoes", None)
+            .await
+            .unwrap();
+        assert_eq!(photo.unwrap().source, PhotoSource::Openverse);
+        let seen = m.seen.lock().unwrap();
+        let queries: Vec<&str> = seen
+            .iter()
+            .map(|r| r.split("q=").nth(1).unwrap().split('&').next().unwrap())
+            .collect();
+        assert_eq!(
+            queries,
+            ["lemon+cod+fillet+potatoes", "lemon+cod+fillet", "lemon+cod"]
+        );
+    }
+
+    #[tokio::test]
+    async fn openverse_stops_at_two_words() {
+        let m = mock(vec![("/v1/images", 200, "{\"results\":[]}")]).await;
+        let client = PhotoClient::new(&m.base, &m.base);
+        assert_eq!(
+            client.find("halloumi couscous bowl", None).await.unwrap(),
+            None
+        );
+        assert_eq!(m.seen.lock().unwrap().len(), 2);
     }
 
     #[tokio::test]

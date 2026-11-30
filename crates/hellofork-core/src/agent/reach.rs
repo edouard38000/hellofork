@@ -251,7 +251,8 @@ impl AgentRunner {
         })
     }
 
-    /// Instacart retailers that deliver to `postal_code`, listed by the Agent with its Instacart tool.
+    /// The person's Instacart retailers, listed by the Agent with its Instacart tool: for `postal_code` when the tool
+    /// takes one, else for the delivery address saved in their Instacart account (the claude.ai tool takes no ZIP).
     pub async fn list_stores(&self, kind: AgentKind, postal_code: &str) -> Result<Vec<Store>> {
         let zip = postal_code.trim();
         if zip.len() != 5 || !zip.chars().all(|c| c.is_ascii_digit()) {

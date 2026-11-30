@@ -12,7 +12,8 @@ run can always say which prompt it used. `{{name}}` marks a value the core fills
 | `json_retry.v1.txt` | the one retry | The validation error and the previous answer, answer again |
 | `instacart_reach.v1.txt` | `agent.checkInstacart` (Codex, Gemini) | List a few Instacart retailers with your Instacart tool, or say you have none |
 | `instacart_retailers.v1.txt` | (superseded by v2) | Asked for an id "exactly as the tool returned it"; the tool returns names only |
-| `instacart_retailers.v2.txt` | `agent.listStores` | Instacart retailers delivering to a ZIP code: exact names, and the store slug only when the tool returned one (v1 asked for an id and got display names) |
+| `instacart_retailers.v2.txt` | (superseded by v3) | Asked for retailers delivering to a ZIP code; the claude.ai retailers tool takes no ZIP code, so a ZIP other than the account's address got an empty list |
+| `instacart_retailers.v3.txt` | `agent.listStores` | Instacart retailers for the person: the ZIP code passed when the tool takes one, else the stores for the Instacart account's delivery address, as they are; exact names, the store slug only when the tool returned one |
 | `order_cart_check.v1.txt` | `order.start` | View the Store's cart with the cart tool, change nothing, report its items |
 | `order_fill.v1.txt` | `order.start` / `order.answer` | One cart call quick-adding the Fill List (emptying it first only on the person's yes); report added, already in the cart, not found and the checkout link; never check out or pay |
 | `order_report.v1.txt` | `order.answer` / `order.start` | The fill's report wasn't valid JSON: rewrite it without any tool (the cart is never written twice) |

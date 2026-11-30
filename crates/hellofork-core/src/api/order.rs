@@ -48,7 +48,51 @@ impl Core {
     /// `order.start`: The Order press: starts the Agent's Order run (the only cart write). Full-cart-fill Agents only.
     pub async fn start_order(&self, week: WeekId) -> Result<Job> {
         check_week(&week)?;
+        let menu = self.get_menu(week.clone()).await?;
         let week_box = self.get_box(week).await?;
+        // A pick with no Recipe yet isn't in the Box: ordering now would leave its ingredients out.
+        let missing: Vec<_> = menu
+            .picks
+            .iter()
+            .filter(|id| !week_box.recipe_ids.contains(id))
+            .collect();
+        let failed = missing
+            .iter()
+            .filter(|id| {
+                menu.cards
+                    .iter()
+                    .any(|c| &&c.id == *id && c.recipe_status == RecipeStatus::Failed)
+            })
+            .count();
+        let writing = missing.len() - failed;
+        let n = |k: usize| {
+            if k == 1 {
+                "1 picked recipe".to_string()
+            } else {
+                format!("{k} picked recipes")
+            }
+        };
+        if failed > 0 {
+            return Err(CoreError::new(
+                ErrorCode::Invalid,
+                format!(
+                    "{} couldn't be written. Swap {} or write {} again on the Menu, then order.",
+                    n(failed),
+                    if failed == 1 { "it" } else { "them" },
+                    if failed == 1 { "it" } else { "them" }
+                ),
+            ));
+        }
+        if writing > 0 {
+            return Err(CoreError::new(
+                ErrorCode::Invalid,
+                format!(
+                    "{} {} still being written. Order once your Box has all of them.",
+                    n(writing),
+                    if writing == 1 { "is" } else { "are" }
+                ),
+            ));
+        }
         let settings = self.get_settings().await?;
         let db = self.store().await?.clone();
         order::run::start(db, self.agent_runner(), &week_box, &settings).await

@@ -246,3 +246,62 @@ async fn the_box_follows_the_picks_and_keeps_the_persons_marks() {
     assert!(line(&b, "Garlic").checked);
     assert!(!line(&b, "Jasmine rice").checked);
 }
+
+/// A pick whose full Recipe is still being written isn't in the Box: the Order waits for it.
+#[tokio::test]
+async fn the_order_waits_for_every_picked_recipe() {
+    let dir = tempfile::tempdir().unwrap();
+    let week = weeks::week_id(weeks::today());
+    let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
+    core.save_plan(fixture("plan.json")).await.unwrap();
+    let store = core.store().await.unwrap();
+    store.start_menu(&week, None).await.unwrap();
+    let menu: Menu = fixture("menu.json");
+    for card in &menu.cards {
+        store.add_card(&week, card).await.unwrap();
+    }
+    store
+        .set_menu_status(&week, MenuStatus::Ready, None)
+        .await
+        .unwrap();
+    let written = recipes()
+        .into_iter()
+        .find(|r| r.id == "r_honey_garlic_chicken")
+        .unwrap();
+    store.save_recipe(&written).await.unwrap();
+    core.set_picks(
+        week.clone(),
+        vec![
+            "r_honey_garlic_chicken".into(),
+            "r_lemon_butter_salmon".into(),
+        ],
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(
+        core.get_box(week.clone()).await.unwrap().recipe_ids.len(),
+        1
+    );
+    let err = core.start_order(week.clone()).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert!(
+        err.message
+            .contains("1 picked recipe is still being written"),
+        "{}",
+        err.message
+    );
+
+    // A Recipe that failed to write won't arrive: the refusal says so instead of "still being written".
+    store
+        .set_recipe_status("r_lemon_butter_salmon", RecipeStatus::Failed)
+        .await
+        .unwrap();
+    let err = core.start_order(week).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert!(
+        err.message.contains("1 picked recipe couldn't be written"),
+        "{}",
+        err.message
+    );
+}

@@ -119,7 +119,7 @@ function Finished({ recipe, week, id }: { recipe: Recipe; week?: WeekId; id: Rec
       <h2>Enjoy your {recipe.title}!</h2>
       {state === "saved" ? (
         <p className="notice notice--ok" role="status">
-          <Icon name="check" /> Marked as cooked. It shows in Past weeks.
+          <Icon name="check" /> Marked as cooked. It shows in Past weeks once this week is over.
         </p>
       ) : (
         <button type="button" className="btn btn--primary cook-finish__btn" onClick={mark} disabled={state === "saving"}>
