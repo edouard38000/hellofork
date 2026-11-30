@@ -2,7 +2,7 @@
 
 **Owned by the orchestrator.** Every session reads this file on `main`
 (`git fetch origin main && git show origin/main:docs/STATUS.md`) **before starting a step and before opening a PR**.
-The orchestrator session (`the meal-kit episode orchestrator`, `(session)` (this orchestrator; message it with SendMessage)) keeps it current. When you change
+The orchestrator session (`the meal-kit episode orchestrator`, the meal-kit episode session that dispatched you (builders report back to it directly)) keeps it current. When you change
 anything another session depends on (the contract, a shared component, a decision), **message the orchestrator with
 SendMessage** (`to: <orchestrator-session-id>`). Don't edit this file yourself: the orchestrator relays the change to
 the sessions it affects.
@@ -15,7 +15,7 @@ the sessions it affects.
 | Core screen | HelloFork v1: the whole a US meal-kit service flow as a desktop app |
 | Research | `docs/research/` |
 | Spec | #1 |
-| Orchestrator session | `(session)` (this orchestrator; message it with SendMessage) |
+| Orchestrator session | the meal-kit episode session that dispatched you (builders report back to it directly) |
 
 ## Clock
 
