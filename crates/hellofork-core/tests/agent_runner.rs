@@ -3,10 +3,15 @@
 //! the prompt it got on stdin as `prompt.<n>`, and exits with `exit.<n>` (else 0). `--version` prints a version.
 //! Covers: good JSON, bad JSON then the retry, bad twice, not signed in, not installed, the Instacart reach
 //! check and the Store list.
+//!
+//! The script is written once per test process and each test links to it from its own folder: an executable
+//! written while another test thread forks a child can't be run until that child execs ("Text file busy" on
+//! Linux), so no test writes a script once spawning has started.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use hellofork_core::ErrorCode;
 use hellofork_core::agent::{AgentRunner, Finder, RunRequest, schema_of};
@@ -15,7 +20,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const SCRIPT: &str = r#"#!/bin/sh
+const SCRIPT_TEXT: &str = r#"#!/bin/sh
 DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ "$1" = "--version" ]; then cat "$DIR/version" 2>/dev/null || echo "1.0.0"; exit 0; fi
 LAST=""
@@ -36,17 +41,31 @@ if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
 exit 0
 "#;
 
+/// The fake Agent CLI, written and closed once, before any test can spawn it: every spawn goes through a
+/// [`Fake`], and [`Fake::new`] waits here. It lives in Cargo's test temp folder, removed by `cargo clean`.
+fn shared_script() -> &'static Path {
+    static SCRIPT: OnceLock<(tempfile::TempDir, PathBuf)> = OnceLock::new();
+    &SCRIPT
+        .get_or_init(|| {
+            let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+            let path = dir.path().join("fake-agent");
+            std::fs::write(&path, SCRIPT_TEXT).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            (dir, path)
+        })
+        .1
+}
+
 struct Fake {
     dir: tempfile::TempDir,
 }
 
 impl Fake {
-    /// A folder with a fake `binary` in it.
+    /// A folder of its own with a fake `binary` in it: a symlink to the shared script, which keeps its state
+    /// next to the link it was run through (`$0`), so tests don't share runs.
     fn new(binary: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(binary);
-        std::fs::write(&path, SCRIPT).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::os::unix::fs::symlink(shared_script(), dir.path().join(binary)).unwrap();
         Self { dir }
     }
 
