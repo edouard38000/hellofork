@@ -1,0 +1,8 @@
+List the Instacart retailers that deliver to US ZIP code {{postal_code}}, using your Instacart tool (its retailers tool). Do not add anything to any cart, do not search for products and never check out.
+
+For each retailer give:
+- id: Instacart's retailer slug or id, exactly as the tool returned it (for example "costco").
+- name: the retailer's name as Instacart shows it.
+- logoUrl: the logo URL the tool returned, or null.
+
+Keep the tool's order. If you have no Instacart tool, or it returned nothing, return an empty list. Never invent retailers.

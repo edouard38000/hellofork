@@ -1,0 +1,10 @@
+HelloFork, a meal-planning app on this computer, is checking whether you can reach Instacart from here.
+
+If you have an Instacart tool (an MCP server, connector, extension or plugin for Instacart), call it once to list a few Instacart retailers that deliver to US ZIP code 10001. Do not add anything to any cart, do not search for products and never check out.
+If you have no Instacart tool, do not guess and do not browse the web: just say so.
+
+Report:
+- canReachInstacart: true only if an Instacart tool answered.
+- toolsUsed: the exact names of the Instacart tools you called (empty if none).
+- retailers: the retailer names the tool returned (empty if none).
+- note: one short sentence on what happened.

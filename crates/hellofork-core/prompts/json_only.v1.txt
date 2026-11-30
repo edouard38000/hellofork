@@ -1,0 +1,3 @@
+Answer with one JSON document and nothing else: no prose before or after it, no Markdown code fences.
+The JSON document must match this JSON Schema:
+{{schema}}

@@ -1,0 +1,6 @@
+Your previous answer could not be used: {{error}}
+
+Your previous answer was:
+{{previous}}
+
+Answer again with one JSON document that matches the JSON Schema above, and nothing else.

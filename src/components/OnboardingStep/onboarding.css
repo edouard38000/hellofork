@@ -1,0 +1,388 @@
+/* Onboarding steps (ticket #5), after a meal-kit service's sign-up funnel: progress bar, one question, big answer cards,
+   sticky bottom bar. Colours from the shared tokens in src/styles.css. */
+
+.onb {
+  --onb-mint: #b7e9d7;
+  --onb-mint-soft: #e6f6ef;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-bottom: 112px;
+}
+
+.onb-progress {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.onb-progress li {
+  display: grid;
+  gap: 8px;
+  color: var(--hf-faint);
+  font: 500 var(--hf-text-14) / 1.2 var(--hf-font-body);
+}
+.onb-progress__bar {
+  height: 6px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-line);
+}
+.onb-progress .is-done .onb-progress__bar,
+.onb-progress .is-current .onb-progress__bar {
+  background: var(--hf-green);
+}
+.onb-progress .is-current {
+  color: var(--hf-dark);
+  font-weight: 700;
+}
+.onb-progress .is-done {
+  color: var(--hf-green);
+}
+
+.onb-body {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .onb-body--aside {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+}
+.onb-main {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  max-width: 680px;
+}
+.onb-main h1 {
+  font-size: var(--hf-text-40);
+}
+.onb-lead {
+  font-size: var(--hf-text-20);
+  line-height: 1.45;
+  color: var(--hf-muted);
+}
+
+.onb-aside {
+  background: var(--onb-mint);
+  border-radius: 8px;
+  padding: 28px;
+  display: grid;
+  gap: 16px;
+}
+.onb-aside h2 {
+  font-size: var(--hf-text-24);
+}
+
+.onb-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  font-size: var(--hf-text-20);
+  line-height: 1.35;
+}
+.onb-checks li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.onb-checks svg {
+  color: var(--hf-green);
+  margin-top: 2px;
+}
+
+.onb-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 8px 16px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-green);
+  color: #fff;
+  font: 700 var(--hf-text-20) / 1.1 var(--hf-font-display);
+}
+
+/* Sticky bottom bar with the primary action, as on a meal-kit service's funnel. */
+.onb-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: var(--hf-surface);
+  box-shadow: 0 -1px 0 var(--hf-line), 0 -8px 24px -12px rgb(35 35 35 / 0.18);
+  padding: 16px var(--hf-gutter) calc(16px + var(--hf-safe-bottom));
+}
+.onb-bar__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.onb-bar .btn {
+  min-height: 56px;
+  font-size: var(--hf-text-20);
+}
+.onb-bar__next {
+  min-width: 220px;
+}
+
+/* Answer cards */
+.choices {
+  display: grid;
+  gap: 12px;
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  min-height: 88px;
+  border-radius: 8px;
+  background: var(--hf-surface);
+  box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
+  cursor: pointer;
+  transition: box-shadow 160ms;
+}
+.choice:hover {
+  box-shadow: inset 0 0 0 2px var(--hf-dark);
+}
+.choice.is-selected {
+  box-shadow: inset 0 0 0 3px var(--hf-green);
+  background: var(--onb-mint-soft, #e6f6ef);
+}
+.choice:focus-within {
+  outline: 2.5px solid var(--hf-green);
+  outline-offset: 2px;
+}
+.choice__media {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--hf-sunk);
+  font: 700 var(--hf-text-24) / 1 var(--hf-font-display);
+  color: var(--hf-dark);
+  overflow: hidden;
+}
+.choice__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.choice__text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.choice__title {
+  font: 700 var(--hf-text-24) / 1.15 var(--hf-font-display);
+}
+.choice__subtitle {
+  color: var(--hf-muted);
+  font-size: var(--hf-text-16);
+}
+.choice__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--hf-text-16);
+}
+.choice__check {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 2px var(--hf-line-strong);
+  color: #fff;
+}
+.choice.is-selected .choice__check {
+  background: var(--hf-green);
+  box-shadow: none;
+}
+
+.store-grid {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .store-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Status panel and steps */
+.onb-panel {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+  font-size: var(--hf-text-16);
+}
+.onb-panel h2 {
+  font-size: var(--hf-text-24);
+}
+.onb-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.onb-panel .notice {
+  font-size: var(--hf-text-16);
+}
+.onb-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: onb-step;
+  display: grid;
+  gap: 14px;
+}
+.onb-steps li {
+  counter-increment: onb-step;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  align-items: start;
+  font-size: var(--hf-text-20);
+  line-height: 1.4;
+}
+.onb-steps li::before {
+  content: counter(onb-step);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--hf-green);
+  color: #fff;
+  font: 700 var(--hf-text-16) / 1 var(--hf-font-display);
+}
+
+.onb-working {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--hf-text-20);
+  color: var(--hf-muted);
+}
+.onb-working .spinner {
+  width: 28px;
+  height: 28px;
+  color: var(--hf-green);
+}
+
+.onb-field-label {
+  display: grid;
+  gap: 8px;
+  font: 700 var(--hf-text-16) / 1.2 var(--hf-font-body);
+}
+.onb-field-label .field {
+  min-height: 56px;
+  max-width: 420px;
+}
+.onb-field-label .field input {
+  font-size: var(--hf-text-20);
+}
+.onb-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.linklike {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--hf-green);
+  font: 500 var(--hf-text-16) / 1.4 var(--hf-font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  justify-self: start;
+}
+
+.command-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 8px;
+  background: var(--hf-dark);
+  color: #fff;
+}
+.command-box code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  font: 500 var(--hf-text-16) / 1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+.command-box .icon-btn {
+  color: #fff;
+}
+.command-box .icon-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.privacy-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--hf-muted);
+  font-size: var(--hf-text-14);
+}
+.privacy-note svg {
+  flex: none;
+  color: var(--hf-green);
+}
+
+/* Settings (ticket #5's sections; #6 and #12 add theirs) */
+.settings {
+  display: grid;
+  gap: 24px;
+  max-width: 760px;
+}
+.settings-section {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+}
+.settings-section h2 {
+  font-size: var(--hf-text-24);
+}
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--hf-text-20);
+}
+.settings-row__value {
+  display: grid;
+  gap: 4px;
+}
+.settings-row__value strong {
+  font-family: var(--hf-font-display);
+}
+.store-grid .choice__title {
+  font-size: var(--hf-text-20);
+}

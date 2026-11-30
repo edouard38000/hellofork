@@ -1,0 +1,437 @@
+//! The Agent runner against a fake Agent CLI: a small shell script named `claude`, `codex` or `gemini` in a temp
+//! folder the runner searches instead of PATH. For its n-th run the script prints `out.<n>` (else `out`), saves
+//! the prompt it got on stdin as `prompt.<n>`, and exits with `exit.<n>` (else 0). `--version` prints a version.
+//! Covers: good JSON, bad JSON then the retry, bad twice, not signed in, not installed, the Instacart reach
+//! check and the Store list.
+#![cfg(unix)]
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+
+use hellofork_core::ErrorCode;
+use hellofork_core::agent::{AgentRunner, Finder, RunRequest, schema_of};
+use hellofork_core::types::{AgentKind, InstacartReach, StoreSource};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+const SCRIPT: &str = r#"#!/bin/sh
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ "$1" = "--version" ]; then cat "$DIR/version" 2>/dev/null || echo "1.0.0"; exit 0; fi
+LAST=""
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--output-last-message" ]; then LAST="$2"; fi
+  echo "$1" >> "$DIR/args"
+  shift
+done
+# Count runs (mkdir is atomic, so parallel runs from one test get distinct numbers).
+n=1
+while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
+cat > "$DIR/prompt.$n"
+if [ -f "$DIR/last.$n" ] && [ -n "$LAST" ]; then cp "$DIR/last.$n" "$LAST"; fi
+if [ -f "$DIR/hang" ]; then sleep 30; fi
+if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
+if [ -f "$DIR/err.$n" ]; then cat "$DIR/err.$n" >&2; fi
+if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
+exit 0
+"#;
+
+struct Fake {
+    dir: tempfile::TempDir,
+}
+
+impl Fake {
+    /// A folder with a fake `binary` in it.
+    fn new(binary: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(binary);
+        std::fs::write(&path, SCRIPT).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Self { dir }
+    }
+
+    fn path(&self) -> &Path {
+        self.dir.path()
+    }
+
+    fn runner(&self) -> AgentRunner {
+        // The fake's folder, plus the system folders `sh`, `cat` and `mkdir` live in.
+        AgentRunner::with_finder(Finder::with_dirs(vec![
+            self.path().to_path_buf(),
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+        ]))
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.path().join(name), text).unwrap();
+    }
+
+    fn runs(&self) -> usize {
+        (1..)
+            .take_while(|n| self.path().join(format!("run.{n}")).exists())
+            .count()
+    }
+
+    fn prompt(&self, n: usize) -> String {
+        std::fs::read_to_string(self.path().join(format!("prompt.{n}"))).unwrap()
+    }
+
+    fn args(&self) -> String {
+        std::fs::read_to_string(self.path().join("args")).unwrap_or_default()
+    }
+}
+
+/// Claude Code's stream-json for one answer, after an init event listing `tools`.
+fn claude_out(tools: &[&str], answer: &str) -> String {
+    format!(
+        "{}\n{}\n{}\n",
+        json!({"type": "system", "subtype": "init", "tools": tools}),
+        json!({"type": "assistant", "message": {"content": [{"type": "text", "text": answer}]}}),
+        json!({"type": "result", "subtype": "success", "is_error": false, "result": answer}),
+    )
+}
+
+const INSTACART: &[&str] = &[
+    "Read",
+    "mcp__claude_ai_Instacart__cart",
+    "mcp__claude_ai_Instacart__retailers",
+    "mcp__claude_ai_Instacart__search_products",
+];
+
+#[derive(Debug, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct Dish {
+    title: String,
+    total_minutes: u32,
+}
+
+#[tokio::test]
+async fn good_json_comes_back_validated() {
+    let fake = Fake::new("claude");
+    fake.write(
+        "out",
+        &claude_out(
+            INSTACART,
+            "Here it is:\n```json\n{\"title\":\"Tacos\",\"totalMinutes\":25}\n```",
+        ),
+    );
+    let (dish, out) = fake
+        .runner()
+        .run_json::<Dish>(AgentKind::Claude, "Write a dish.", &[], &[])
+        .await
+        .unwrap();
+    assert_eq!(
+        dish,
+        Dish {
+            title: "Tacos".into(),
+            total_minutes: 25
+        }
+    );
+    assert_eq!(out.attempts, 1);
+    assert_eq!(out.tools.len(), 4);
+    let prompt = fake.prompt(1);
+    assert!(prompt.starts_with("Write a dish."));
+    assert!(prompt.contains("JSON Schema"));
+    assert!(prompt.contains("totalMinutes"));
+    assert!(fake.args().contains("stream-json"));
+}
+
+#[tokio::test]
+async fn bad_json_gets_one_retry_with_the_error() {
+    let fake = Fake::new("claude");
+    fake.write("out.1", &claude_out(&[], "{\"title\":\"Tacos\"}"));
+    fake.write(
+        "out.2",
+        &claude_out(&[], "{\"title\":\"Tacos\",\"totalMinutes\":25}"),
+    );
+    let (dish, out) = fake
+        .runner()
+        .run_json::<Dish>(AgentKind::Claude, "Write a dish.", &[], &[])
+        .await
+        .unwrap();
+    assert_eq!(dish.total_minutes, 25);
+    assert_eq!(out.attempts, 2);
+    assert_eq!(fake.runs(), 2);
+    let retry = fake.prompt(2);
+    assert!(retry.contains("could not be used"), "{retry}");
+    assert!(retry.contains("totalMinutes"), "the error names the field");
+    assert!(
+        retry.contains("{\"title\":\"Tacos\"}"),
+        "the previous answer"
+    );
+}
+
+#[tokio::test]
+async fn bad_json_twice_fails() {
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(&[], "Sorry, I can't write JSON today."));
+    let err = fake
+        .runner()
+        .run_json::<Dish>(AgentKind::Claude, "Write a dish.", &[], &[])
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::AgentFailed);
+    assert!(err.message.contains("after one retry"), "{}", err.message);
+    assert_eq!(fake.runs(), 2, "exactly one retry");
+}
+
+#[tokio::test]
+async fn run_without_schema_returns_text() {
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(&[], "ok"));
+    let out = fake
+        .runner()
+        .run(AgentKind::Claude, RunRequest::new("Say ok"))
+        .await
+        .unwrap();
+    assert_eq!(out.value, Value::String("ok".into()));
+}
+
+#[tokio::test]
+async fn not_signed_in() {
+    let fake = Fake::new("claude");
+    fake.write(
+        "out",
+        &format!(
+            "{}\n",
+            json!({"type": "result", "subtype": "success", "is_error": true, "result": "Not logged in · Please run /login"})
+        ),
+    );
+    fake.write("exit.1", "1");
+    fake.write("exit.2", "1");
+    let runner = fake.runner();
+    let status = runner.status(AgentKind::Claude).await;
+    assert!(status.installed);
+    assert_eq!(status.signed_in, Some(false));
+    let err = runner
+        .run_json::<Dish>(AgentKind::Claude, "Write a dish.", &[], &[])
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::AgentNotSignedIn);
+    let err = runner.check_instacart(AgentKind::Claude).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::AgentNotSignedIn);
+}
+
+#[tokio::test]
+async fn signed_in_with_version() {
+    let fake = Fake::new("claude");
+    fake.write("version", "2.4.0 (Claude Code)\n");
+    fake.write("out", &claude_out(INSTACART, "ok"));
+    let status = fake.runner().status(AgentKind::Claude).await;
+    assert!(status.installed);
+    assert_eq!(status.version.as_deref(), Some("2.4.0"));
+    assert_eq!(status.signed_in, Some(true));
+    assert_eq!(status.label, "Claude Code");
+    assert!(status.path.unwrap().ends_with("/claude"));
+}
+
+#[tokio::test]
+async fn not_installed() {
+    let empty = tempfile::tempdir().unwrap();
+    let runner = AgentRunner::with_finder(Finder::with_dirs(vec![empty.path().to_path_buf()]));
+    for kind in [AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini] {
+        let status = runner.status(kind).await;
+        assert!(!status.installed);
+        assert_eq!(status.signed_in, None);
+        assert!(status.install_url.starts_with("https://"));
+        let err = runner.run(kind, RunRequest::new("hi")).await.unwrap_err();
+        assert_eq!(err.code, ErrorCode::AgentNotInstalled);
+    }
+}
+
+#[tokio::test]
+async fn claude_reach_from_the_init_event() {
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(INSTACART, "ok"));
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Claude)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::FullCartFill);
+    assert!(r.setup.is_none());
+
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(&["Read", "Bash"], "ok"));
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Claude)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::ListOnly);
+    assert!(r.setup.unwrap().url.contains("claude.ai"));
+}
+
+#[tokio::test]
+async fn claude_lists_stores_with_read_only_instacart_tools() {
+    let fake = Fake::new("claude");
+    let answer = json!({"stores": [
+        {"id": "safeway", "name": "Safeway", "logoUrl": "https://example.com/safeway.png"},
+        {"id": "", "name": "Sprouts Farmers Market", "logoUrl": null},
+        {"id": "safeway", "name": "Safeway again", "logoUrl": null}
+    ]});
+    fake.write("out", &claude_out(INSTACART, &answer.to_string()));
+    let stores = fake
+        .runner()
+        .list_stores(AgentKind::Claude, "94110")
+        .await
+        .unwrap();
+    assert_eq!(stores.len(), 2);
+    assert_eq!(stores[0].name, "Safeway");
+    assert_eq!(stores[1].id, "sprouts-farmers-market");
+    assert_eq!(stores[1].source, StoreSource::Instacart);
+    assert!(fake.prompt(1).contains("94110"));
+    let args = fake.args();
+    assert!(args.contains("mcp__claude_ai_Instacart__retailers"));
+    assert!(
+        !args.contains("Instacart__cart"),
+        "the Store list never gets the cart tool"
+    );
+
+    let err = fake
+        .runner()
+        .list_stores(AgentKind::Claude, "nope")
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+}
+
+#[tokio::test]
+async fn codex_answers_through_its_last_message_file_and_events() {
+    let fake = Fake::new("codex");
+    // Run 1: the answer in the --output-last-message file; run 2: only in the JSONL events.
+    fake.write(
+        "out",
+        "{\"type\":\"thread.started\"}\n{\"type\":\"turn.completed\"}\n",
+    );
+    fake.write("last.1", "{\"title\":\"Soup\",\"totalMinutes\":40}");
+    let (dish, _) = fake
+        .runner()
+        .run_json::<Dish>(AgentKind::Codex, "Write a dish.", &[], &[])
+        .await
+        .unwrap();
+    assert_eq!(dish.title, "Soup");
+    let args = fake.args();
+    assert!(args.contains("exec") && args.contains("--json"));
+
+    let fake = Fake::new("codex");
+    let event = json!({"type": "item.completed", "item": {"type": "agent_message", "text": "{\"title\":\"Stew\",\"totalMinutes\":50}"}});
+    fake.write("out", &format!("{event}\n"));
+    let (dish, _) = fake
+        .runner()
+        .run_json::<Dish>(AgentKind::Codex, "Write a dish.", &[], &[])
+        .await
+        .unwrap();
+    assert_eq!(dish.title, "Stew");
+}
+
+#[tokio::test]
+async fn codex_without_instacart_is_list_only() {
+    let fake = Fake::new("codex");
+    fake.write("out", "");
+    fake.write(
+        "last.1",
+        &json!({"canReachInstacart": false, "toolsUsed": [], "retailers": [], "note": "I have no Instacart tool."})
+            .to_string(),
+    );
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Codex)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::ListOnly);
+    assert!(r.detail.contains("no Instacart tool"), "{}", r.detail);
+    assert!(fake.prompt(1).contains("Instacart retailers"));
+}
+
+#[tokio::test]
+async fn codex_signed_out() {
+    let fake = Fake::new("codex");
+    fake.write("err.1", "Error: Not logged in. Run `codex login`.\n");
+    fake.write("exit.1", "1");
+    let status = fake.runner().status(AgentKind::Codex).await;
+    assert_eq!(status.signed_in, Some(false));
+}
+
+#[tokio::test]
+async fn gemini_plain_text_answer_and_reach() {
+    let fake = Fake::new("gemini");
+    fake.write(
+        "out",
+        &json!({"canReachInstacart": true, "toolsUsed": ["instacart.retailers"], "retailers": ["Costco", "Safeway"], "note": "ok"})
+            .to_string(),
+    );
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Gemini)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::FullCartFill);
+    assert!(r.detail.contains("Costco"));
+    assert!(fake.args().contains("-p"));
+}
+
+#[tokio::test]
+async fn files_are_listed_in_the_prompt() {
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(&[], "{}"));
+    let frame = fake.path().join("frame-01.jpg");
+    std::fs::write(&frame, b"jpeg").unwrap();
+    let schema = schema_of::<Value>();
+    let files = [frame.clone()];
+    let req = RunRequest {
+        prompt: "Read the frame.",
+        schema: Some(&schema),
+        files: &files,
+        allowed_tools: &[],
+    };
+    fake.runner().run(AgentKind::Claude, req).await.unwrap();
+    assert!(fake.prompt(1).contains(&frame.display().to_string()));
+    assert!(fake.args().contains("--add-dir"));
+}
+
+#[tokio::test]
+async fn gemini_failing_with_output_is_a_failure_not_signed_out() {
+    let fake = Fake::new("gemini");
+    // A signed-in Gemini prints this on every run; a quota error must not read as "not signed in".
+    fake.write("out", "Partial banner text");
+    fake.write("err.1", "Loaded cached credentials.\nQuota exceeded.\n");
+    fake.write("exit.1", "1");
+    let err = fake
+        .runner()
+        .run(AgentKind::Gemini, RunRequest::new("hi"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::AgentFailed, "{}", err.message);
+}
+
+#[tokio::test]
+async fn signed_in_check_needs_an_ok() {
+    let fake = Fake::new("gemini");
+    fake.write(
+        "out",
+        "Loaded cached credentials.\nI'm afraid I can't do that.",
+    );
+    let status = fake.runner().status(AgentKind::Gemini).await;
+    assert_eq!(
+        status.signed_in, None,
+        "not proven signed in, not proven signed out"
+    );
+}
+
+#[tokio::test]
+async fn a_run_that_hangs_times_out() {
+    let fake = Fake::new("claude");
+    fake.write("hang", "");
+    let mut runner = fake.runner();
+    runner.timeout = std::time::Duration::from_millis(500);
+    let started = std::time::Instant::now();
+    let err = runner
+        .run(AgentKind::Claude, RunRequest::new("hi"))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::AgentFailed);
+    assert!(err.message.contains("didn't answer"), "{}", err.message);
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+}

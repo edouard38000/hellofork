@@ -1,0 +1,2 @@
+Files for this task (read them from disk; they are part of the input):
+{{files}}

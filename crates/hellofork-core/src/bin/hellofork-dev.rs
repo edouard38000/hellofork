@@ -4,6 +4,7 @@
 //!   hellofork-dev methods
 //!   hellofork-dev call menu.getMenu '{"week":"2026-W49"}'
 //!   hellofork-dev schema RecipeDraft
+//!   hellofork-dev run claude "Write one dinner recipe." --schema RecipeDraft
 //!
 //! `call` prints the result on stdout and exits 0, or prints the error (`{"code":...,"message":...}`) on
 //! stdout and exits 1.
@@ -12,6 +13,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use hellofork_core::agent::{AgentRunner, RunRequest};
+use hellofork_core::types::AgentKind;
 use hellofork_core::{Core, CoreConfig, api, schema};
 use serde_json::Value;
 
@@ -41,6 +44,17 @@ enum Command {
     Methods,
     /// Print the JSON Schema of an Agent output (RecipeDraft, MenuDraft), or `contract` for every type.
     Schema { name: String },
+    /// Run a prompt on the person's Agent (claude, codex, gemini) through the Agent runner and print the answer.
+    Run {
+        agent: String,
+        prompt: String,
+        /// Validate the answer against this Agent output schema (RecipeDraft, MenuDraft), with one retry.
+        #[arg(long)]
+        schema: Option<String>,
+        /// Files the Agent reads (repeatable).
+        #[arg(long = "file")]
+        files: Vec<PathBuf>,
+    },
 }
 
 fn print(v: &Value) {
@@ -74,6 +88,41 @@ async fn main() -> anyhow::Result<ExitCode> {
                 println!("{m}{mark}");
             }
             Ok(ExitCode::SUCCESS)
+        }
+        Command::Run {
+            agent,
+            prompt,
+            schema: schema_name,
+            files,
+        } => {
+            let kind: AgentKind = serde_json::from_value(Value::String(agent.clone()))
+                .map_err(|_| anyhow::anyhow!("unknown agent {agent}: claude, codex or gemini"))?;
+            let schema = match schema_name.as_deref() {
+                Some(name) => Some(schema::agent_output(name).ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "unknown schema {name}: one of {}",
+                        schema::AGENT_OUTPUTS.join(", ")
+                    )
+                })?),
+                None => None,
+            };
+            let req = RunRequest {
+                prompt: &prompt,
+                schema: schema.as_ref(),
+                files: &files,
+                allowed_tools: &[],
+            };
+            match AgentRunner::from_env().run(kind, req).await {
+                Ok(out) => {
+                    eprintln!("attempts: {}", out.attempts);
+                    print(&out.value);
+                    Ok(ExitCode::SUCCESS)
+                }
+                Err(e) => {
+                    print(&serde_json::to_value(&e)?);
+                    Ok(ExitCode::FAILURE)
+                }
+            }
         }
         Command::Schema { name } => {
             let s = if name == "contract" {

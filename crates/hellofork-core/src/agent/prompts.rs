@@ -1,0 +1,112 @@
+//! The prompts HelloFork sends to the Agent, as versioned text files in `crates/hellofork-core/prompts/`
+//! (see its README). Each is compiled in, so a build always carries the prompts it was tested with.
+
+/// One prompt file: its name, its version and its text with `{{placeholders}}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Prompt {
+    pub name: &'static str,
+    pub version: u32,
+    pub text: &'static str,
+}
+
+macro_rules! prompt {
+    ($name:literal, $version:literal) => {
+        Prompt {
+            name: $name,
+            version: $version,
+            text: include_str!(concat!(
+                "../../prompts/",
+                $name,
+                ".v",
+                stringify!($version),
+                ".txt"
+            )),
+        }
+    };
+}
+
+pub const SIGNED_IN_CHECK: Prompt = prompt!("signed_in_check", 1);
+pub const JSON_ONLY: Prompt = prompt!("json_only", 1);
+pub const FILES: Prompt = prompt!("files", 1);
+pub const JSON_RETRY: Prompt = prompt!("json_retry", 1);
+pub const INSTACART_REACH: Prompt = prompt!("instacart_reach", 1);
+pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 1);
+
+/// Every prompt this module ships (tests check each renders cleanly).
+pub const ALL: &[Prompt] = &[
+    SIGNED_IN_CHECK,
+    JSON_ONLY,
+    FILES,
+    JSON_RETRY,
+    INSTACART_REACH,
+    INSTACART_RETAILERS,
+];
+
+impl Prompt {
+    /// The text with each `{{key}}` replaced by its value. Values are inserted once, never re-scanned.
+    pub fn render(&self, vars: &[(&str, &str)]) -> String {
+        let mut out = String::with_capacity(self.text.len());
+        let mut rest = self.text;
+        while let Some(start) = rest.find("{{") {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 2..];
+            match after.find("}}") {
+                Some(end) => {
+                    let key = after[..end].trim();
+                    match vars.iter().find(|(k, _)| *k == key) {
+                        Some((_, v)) => out.push_str(v),
+                        None => out.push_str(&rest[start..start + 2 + end + 2]),
+                    }
+                    rest = &after[end + 2..];
+                }
+                None => {
+                    out.push_str(&rest[start..]);
+                    rest = "";
+                }
+            }
+        }
+        out.push_str(rest);
+        out.trim_end().to_string()
+    }
+
+    /// The `{{placeholders}}` this prompt expects.
+    pub fn placeholders(&self) -> Vec<&'static str> {
+        let mut keys = Vec::new();
+        let mut rest = self.text;
+        while let Some(start) = rest.find("{{") {
+            let after = &rest[start + 2..];
+            let Some(end) = after.find("}}") else { break };
+            keys.push(after[..end].trim());
+            rest = &after[end + 2..];
+        }
+        keys
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn render_fills_every_placeholder_once() {
+        let s = JSON_RETRY.render(&[("error", "missing {{name}}"), ("previous", "{}")]);
+        assert!(s.contains("could not be used: missing {{name}}"));
+        assert!(s.contains("was:\n{}"));
+        for p in ALL {
+            let vars: Vec<(&str, &str)> = p.placeholders().into_iter().map(|k| (k, "X")).collect();
+            let out = p.render(&vars);
+            assert!(
+                !out.contains("{{"),
+                "{}.v{} left a placeholder",
+                p.name,
+                p.version
+            );
+            assert!(!out.is_empty());
+        }
+    }
+
+    #[test]
+    fn unknown_placeholders_stay() {
+        assert!(INSTACART_RETAILERS.render(&[]).contains("{{postal_code}}"));
+    }
+}

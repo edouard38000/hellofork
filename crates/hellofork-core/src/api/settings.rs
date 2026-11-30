@@ -2,7 +2,7 @@
 //! locally. Owners: ticket #3 (storage), #5 (Agent, Store), #6 (Pexels key), #12 (cookies).
 
 use super::Core;
-use crate::error::{CoreError, Result};
+use crate::error::Result;
 use crate::photos::PexelsKeyStore;
 use crate::types::*;
 
@@ -34,7 +34,8 @@ impl Core {
     }
 
     /// `settings.openExternal`: Opens a link in the person's browser (checkout link, connector setup, Instacart search).
-    pub async fn open_external(&self, _url: String) -> Result<()> {
-        Err(CoreError::not_built_yet("settings.openExternal"))
+    /// Only http(s) links open (ticket #5: the connector setup and install pages need it).
+    pub async fn open_external(&self, url: String) -> Result<()> {
+        crate::agent::open_url(&url)
     }
 }

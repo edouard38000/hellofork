@@ -6,6 +6,12 @@ import { href, useRoute } from "./lib/router";
 import { BoxScreen } from "./screens/Box/BoxScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
+import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
+import { ConnectInstacart } from "./screens/ConnectInstacart/ConnectInstacart";
+import { PickStore } from "./screens/PickStore/PickStore";
+import { Settings } from "./screens/Settings/Settings";
+import { Welcome } from "./screens/Welcome/Welcome";
+import { useOnboardingGate } from "./screens/Welcome/useOnboardingGate";
 
 function Placeholder({ info }: { info: ScreenInfo }) {
   return (
@@ -34,11 +40,17 @@ function sampleRoute(id: ScreenId): Route {
 
 /** Screen tickets swap their entry here for the real screen. */
 const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
+  welcome: () => <Welcome />,
+  agent: () => <ChooseAgent />,
+  instacart: () => <ConnectInstacart />,
+  store: () => <PickStore />,
+  settings: () => <Settings />,
   box: (route) => <BoxScreen week={route.screen === "box" ? route.week : undefined} />,
 };
 
 export function App() {
   const route = useRoute();
+  useOnboardingGate(route);
   const info = SCREENS.find((s) => s.id === route.screen) ?? SCREENS[0];
   const view = SCREEN_VIEWS[route.screen];
   return (

@@ -146,6 +146,14 @@ const BUILT: &[&str] = &[
     "jobs.get",
     "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
     "settings.setPexelsKey", // ticket #6
+    // Ticket #5 (Agent runner, onboarding): tests/agent_runner.rs. They run an Agent CLI or open the browser.
+    "agent.detectAll",
+    "agent.detect",
+    "agent.install",
+    "agent.signIn",
+    "agent.checkInstacart",
+    "agent.listStores",
+    "settings.openExternal",
     // Ticket #7 (Box): tests/week_box.rs.
     "order.getBox",
     "order.setPantry",
