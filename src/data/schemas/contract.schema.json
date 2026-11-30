@@ -2012,6 +2012,63 @@
         ],
         "type": "string"
       },
+      "Cuisine": {
+        "description": "A cuisine the person can like or dislike (HelloFork's own list).",
+        "enum": [
+          "american",
+          "mexican",
+          "italian",
+          "mediterranean",
+          "middle_eastern",
+          "indian",
+          "chinese",
+          "japanese",
+          "korean",
+          "thai"
+        ],
+        "type": "string"
+      },
+      "Diet": {
+        "description": "How the person eats: one choice; picking another replaces it. Decides which proteins the Plan offers.",
+        "oneOf": [
+          {
+            "const": "everything",
+            "description": "Meat, fish and plants.",
+            "type": "string"
+          },
+          {
+            "const": "flexitarian",
+            "description": "Mostly plants, some meat and fish.",
+            "type": "string"
+          },
+          {
+            "const": "pescatarian",
+            "description": "Fish and seafood, no meat.",
+            "type": "string"
+          },
+          {
+            "const": "vegetarian",
+            "description": "No meat, no fish.",
+            "type": "string"
+          }
+        ]
+      },
+      "DishType": {
+        "description": "A kind of dish the person can like or dislike (HelloFork's own list).",
+        "enum": [
+          "bowls",
+          "pasta",
+          "tacos_and_wraps",
+          "curries",
+          "stir_fries",
+          "soups_and_stews",
+          "salads",
+          "burgers_and_sandwiches",
+          "pizza_and_flatbreads",
+          "sheet_pan_dinners"
+        ],
+        "type": "string"
+      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -2027,6 +2084,97 @@
           "mediterranean"
         ],
         "type": "string"
+      },
+      "Protein": {
+        "description": "A protein the person can like or dislike (HelloFork's own list). Which ones a Plan offers depends on its diet.",
+        "enum": [
+          "chicken",
+          "turkey",
+          "beef",
+          "pork",
+          "lamb",
+          "fish",
+          "shellfish",
+          "tofu",
+          "tempeh",
+          "beans_and_lentils"
+        ],
+        "type": "string"
+      },
+      "Taste": {
+        "description": "One option on the Plan's like / dislike lists.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "cuisine",
+                "type": "string"
+              },
+              "option": {
+                "$ref": "#/$defs/Cuisine"
+              }
+            },
+            "required": [
+              "kind",
+              "option"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "protein",
+                "type": "string"
+              },
+              "option": {
+                "$ref": "#/$defs/Protein"
+              }
+            },
+            "required": [
+              "kind",
+              "option"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "dish_type",
+                "type": "string"
+              },
+              "option": {
+                "$ref": "#/$defs/DishType"
+              }
+            },
+            "required": [
+              "kind",
+              "option"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Tastes": {
+        "description": "What the person likes (favoured on the Menu) and dislikes (never served). A taste is on one list at most.",
+        "properties": {
+          "dislikes": {
+            "items": {
+              "$ref": "#/$defs/Taste"
+            },
+            "type": "array"
+          },
+          "likes": {
+            "items": {
+              "$ref": "#/$defs/Taste"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "likes",
+          "dislikes"
+        ],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2045,6 +2193,18 @@
           "type": "string"
         },
         "type": "array"
+      },
+      "diet": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Diet"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How the person eats, or `None` when they haven't said (Plans saved before ticket #57 load as `None`)."
       },
       "notes": {
         "description": "Anything else for the Agent (\"kids are 4 and 7\"). May be empty.",
@@ -2070,6 +2230,14 @@
         "maximum": 255,
         "minimum": 0,
         "type": "integer"
+      },
+      "tastes": {
+        "$ref": "#/$defs/Tastes",
+        "default": {
+          "dislikes": [],
+          "likes": []
+        },
+        "description": "Cuisines, proteins and dish types the person likes or dislikes (empty lists when they haven't said)."
       }
     },
     "required": [

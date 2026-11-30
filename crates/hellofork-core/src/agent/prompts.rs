@@ -36,8 +36,10 @@ pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 3);
 pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
 pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);
 pub const ORDER_REPORT: Prompt = prompt!("order_report", 1);
-pub const MENU_CARDS: Prompt = prompt!("menu_cards", 1);
-pub const SWAP_CARD: Prompt = prompt!("swap_card", 1);
+/// v2 (ticket #57): the Plan's diet, likes and dislikes.
+pub const MENU_CARDS: Prompt = prompt!("menu_cards", 2);
+/// v2 (ticket #57): the Plan's diet, likes and dislikes.
+pub const SWAP_CARD: Prompt = prompt!("swap_card", 2);
 /// Video import (ticket #12): one video's recipe, or no recipe.
 pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 1);
 

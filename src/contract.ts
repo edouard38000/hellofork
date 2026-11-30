@@ -150,6 +150,94 @@ export interface Plan {
   avoidIngredients: string[];
   /** Anything else for the Agent. May be "". */
   notes: string;
+  /** How the person eats; null when they haven't said (Plans saved before it load as null). */
+  diet: Diet | null;
+  /** Cuisines, proteins and dish types liked (favoured on the Menu) or disliked (never served). */
+  tastes: Tastes;
+}
+
+/** How the person eats: one choice, picking another replaces it. Decides which proteins the Plan offers. */
+export type Diet = "everything" | "flexitarian" | "pescatarian" | "vegetarian";
+
+export const DIETS: readonly { id: Diet; label: string; blurb: string }[] = [
+  { id: "everything", label: "I eat everything", blurb: "Meat, fish and vegetarian dishes" },
+  { id: "flexitarian", label: "Flexitarian", blurb: "Mostly vegetarian, meat or fish now and then" },
+  { id: "pescatarian", label: "Pescatarian", blurb: "Fish and seafood, no meat" },
+  { id: "vegetarian", label: "Vegetarian", blurb: "No meat, no fish" },
+];
+
+export type Cuisine = "american" | "mexican" | "italian" | "mediterranean" | "middle_eastern" | "indian" | "chinese" | "japanese" | "korean" | "thai";
+
+export const CUISINES: readonly { id: Cuisine; label: string }[] = [
+  { id: "american", label: "American" },
+  { id: "mexican", label: "Mexican" },
+  { id: "italian", label: "Italian" },
+  { id: "mediterranean", label: "Mediterranean" },
+  { id: "middle_eastern", label: "Middle Eastern" },
+  { id: "indian", label: "Indian" },
+  { id: "chinese", label: "Chinese" },
+  { id: "japanese", label: "Japanese" },
+  { id: "korean", label: "Korean" },
+  { id: "thai", label: "Thai" },
+];
+
+export type Protein = "chicken" | "turkey" | "beef" | "pork" | "lamb" | "fish" | "shellfish" | "tofu" | "tempeh" | "beans_and_lentils";
+
+/** `plant`: the only proteins a vegetarian Plan offers. */
+export const PROTEINS: readonly { id: Protein; label: string; plant: boolean }[] = [
+  { id: "chicken", label: "Chicken", plant: false },
+  { id: "turkey", label: "Turkey", plant: false },
+  { id: "beef", label: "Beef", plant: false },
+  { id: "pork", label: "Pork", plant: false },
+  { id: "lamb", label: "Lamb", plant: false },
+  { id: "fish", label: "Fish", plant: false },
+  { id: "shellfish", label: "Shellfish", plant: false },
+  { id: "tofu", label: "Tofu", plant: true },
+  { id: "tempeh", label: "Tempeh", plant: true },
+  { id: "beans_and_lentils", label: "Beans & lentils", plant: true },
+];
+
+/** The protein options a diet offers (mirrors the core's `Diet::proteins`, which rejects any other). */
+export function proteinsFor(diet: Diet | null): Protein[] {
+  return PROTEINS.filter((p) => {
+    if (diet === "vegetarian") return p.plant;
+    if (diet === "pescatarian") return p.plant || p.id === "fish" || p.id === "shellfish";
+    return true;
+  }).map((p) => p.id);
+}
+
+export type DishType =
+  | "bowls"
+  | "pasta"
+  | "tacos_and_wraps"
+  | "curries"
+  | "stir_fries"
+  | "soups_and_stews"
+  | "salads"
+  | "burgers_and_sandwiches"
+  | "pizza_and_flatbreads"
+  | "sheet_pan_dinners";
+
+export const DISH_TYPES: readonly { id: DishType; label: string }[] = [
+  { id: "bowls", label: "Bowls" },
+  { id: "pasta", label: "Pasta" },
+  { id: "tacos_and_wraps", label: "Tacos & wraps" },
+  { id: "curries", label: "Curries" },
+  { id: "stir_fries", label: "Stir-fries" },
+  { id: "soups_and_stews", label: "Soups & stews" },
+  { id: "salads", label: "Salads" },
+  { id: "burgers_and_sandwiches", label: "Burgers & sandwiches" },
+  { id: "pizza_and_flatbreads", label: "Pizza & flatbreads" },
+  { id: "sheet_pan_dinners", label: "Sheet-pan dinners" },
+];
+
+/** One option on the Plan's like / dislike lists. */
+export type Taste = { kind: "cuisine"; option: Cuisine } | { kind: "protein"; option: Protein } | { kind: "dish_type"; option: DishType };
+
+/** A taste is on one list at most, once (the core rejects the Plan otherwise). */
+export interface Tastes {
+  likes: Taste[];
+  dislikes: Taste[];
 }
 
 // ----- Recipe (a meal-kit service's shape, US units)

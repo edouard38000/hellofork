@@ -18,6 +18,8 @@ const DEFAULT_PLAN: Plan = {
   avoidAllergens: [],
   avoidIngredients: [],
   notes: "",
+  diet: null,
+  tastes: { likes: [], dislikes: [] },
 };
 
 /** "cilantro, pork , no mushrooms" → ["cilantro", "pork", "no mushrooms"]. */

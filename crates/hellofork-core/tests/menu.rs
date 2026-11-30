@@ -69,6 +69,28 @@ fn plan() -> Plan {
         avoid_allergens: vec![Allergen::Peanuts],
         avoid_ingredients: vec!["mushrooms".into()],
         notes: "We like it a little spicy.".into(),
+        diet: None,
+        tastes: Tastes::default(),
+    }
+}
+
+/// A Plan with every taste field set, for the prompt snapshots and the dislike retry.
+fn tasteful_plan() -> Plan {
+    Plan {
+        diet: Some(Diet::Flexitarian),
+        tastes: Tastes {
+            likes: vec![
+                Taste::Cuisine(Cuisine::Mexican),
+                Taste::Protein(Protein::Chicken),
+                Taste::DishType(DishType::Bowls),
+            ],
+            dislikes: vec![
+                Taste::Protein(Protein::Pork),
+                Taste::Cuisine(Cuisine::Indian),
+                Taste::DishType(DishType::Salads),
+            ],
+        },
+        ..plan()
     }
 }
 
@@ -556,4 +578,129 @@ async fn a_read_menu_carries_labels_and_the_pick_for_me_order() {
     let ids: Vec<&str> = menu.cards.iter().map(|c| c.id.as_str()).collect();
     assert_eq!(menu.suggested_picks, ids);
     assert_eq!(menu.error, None);
+}
+
+/// Compares `actual` with the committed snapshot `tests/snapshots/<name>` (`UPDATE_SNAPSHOTS=1` rewrites it).
+fn snapshot(name: &str, actual: &str) {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/snapshots")
+        .join(name);
+    let actual = format!("{actual}\n");
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, &actual).unwrap();
+        return;
+    }
+    let committed = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        committed == actual,
+        "{} is stale: run `UPDATE_SNAPSHOTS=1 cargo test -p hellofork-core --test menu`\n--- rendered:\n{actual}",
+        path.display()
+    );
+}
+
+#[test]
+fn the_rendered_prompts_carry_diet_likes_and_dislikes() {
+    let plan = tasteful_plan();
+    snapshot("menu_cards.v2.txt", &menu::menu_prompt(&plan, 6));
+    let draft: MenuDraft = serde_json::from_value(json!({"cards": [
+        card("Honey Garlic Chicken", "chicken", 30),
+        card("Black Bean Tacos", "black beans", 20),
+    ]}))
+    .unwrap();
+    let cards = menu::cards_from_draft(draft, &plan, AgentKind::Claude, &Default::default());
+    snapshot(
+        "swap_card.v2.txt",
+        &menu::swap_prompt(&plan, &cards[0], &cards),
+    );
+}
+
+#[tokio::test]
+async fn a_card_with_a_disliked_protein_is_retried_with_the_problem() {
+    let fake = Fake::new();
+    fake.answer(
+        1,
+        &json!({"cards": [
+            card("Honey Garlic Chicken", "chicken", 30),
+            card("Pork Carnitas Tacos", "pork", 35),
+            card("Black Bean Tacos", "black beans", 20),
+        ]})
+        .to_string(),
+    );
+    fake.answer(
+        2,
+        &json!({"cards": [
+            card("Honey Garlic Chicken", "chicken", 30),
+            card("Chicken Tinga Tacos", "chicken", 35),
+            card("Black Bean Tacos", "black beans", 20),
+        ]})
+        .to_string(),
+    );
+    let w = writer(&fake, false).await;
+    w.store.save_plan(&tasteful_plan()).await.unwrap();
+    // Two weeks out: the other tests use this week and the next.
+    let week = weeks::shift(&this_week(), 2).unwrap();
+    let job = w.start_menu(&week).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+
+    assert!(fake.prompt(1).contains(
+        "Never serve what they dislike: cuisines: Indian; proteins: pork; dish types: salads."
+    ));
+    let retry = fake.prompt(2);
+    assert!(retry.contains("Your previous answer could not be used: \"Pork Carnitas Tacos\" serves pork, which the person dislikes"));
+    assert!(retry.contains("Pork Carnitas Tacos"), "the previous answer");
+    let titles: Vec<String> = w
+        .store
+        .menu(&week)
+        .await
+        .unwrap()
+        .cards
+        .into_iter()
+        .map(|c| c.title)
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Honey Garlic Chicken",
+            "Black Bean Tacos",
+            "Chicken Tinga Tacos"
+        ],
+        "the first answer's good cards stay, the retry's new one follows"
+    );
+}
+
+#[tokio::test]
+async fn a_swap_breaking_the_diet_is_retried_then_dropped() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    // A vegetarian Plan's swap: shrimp twice, so nothing fits and the swap fails.
+    let shrimp = json!({"cards": [card("Garlic Shrimp Skillet", "shrimp", 25)]}).to_string();
+    fake.answer(2, &shrimp);
+    fake.answer(3, &shrimp);
+    let w = writer(&fake, false).await;
+    // Three weeks out: a running swap blocks Menu writes of its week in every test.
+    let week = weeks::shift(&this_week(), 3).unwrap();
+    let job = w.start_menu(&week).await.unwrap();
+    finish(&w.store, &job.id).await;
+    w.store
+        .save_plan(&Plan {
+            diet: Some(Diet::Vegetarian),
+            ..plan()
+        })
+        .await
+        .unwrap();
+    let before = w.store.menu(&week).await.unwrap();
+    let job = w.start_swap(&week, &before.cards[0].id).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Failed);
+    assert!(
+        fake.prompt(2)
+            .contains("the person is vegetarian: never meat, poultry, fish or seafood")
+    );
+    assert!(
+        fake.prompt(3)
+            .contains("serves shellfish, which a vegetarian plan never has")
+    );
+    assert_eq!(w.store.menu(&week).await.unwrap(), before);
 }

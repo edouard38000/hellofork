@@ -1,0 +1,32 @@
+You are planning one week of home-cooked dinners for a meal-kit style weekly menu. The person wants to swap one card for something different. Write exactly 1 new recipe card.
+
+Their plan:
+- Preferences: Meat & Veggies, Quick & Easy (30 minutes or less)
+- Diet: flexitarian
+- People per meal: 2
+- Recipes they will cook this week: 2
+- Never use: peanuts, mushrooms
+- Likes: cuisines: Mexican; proteins: chicken; dish types: bowls
+- Dislikes: cuisines: Indian; proteins: pork; dish types: salads
+
+The card they are swapping out (write something clearly different from it, with a different main protein if you can):
+Honey Garlic Chicken with Garlic Green Beans & Lemon Rice (main protein: chicken)
+
+Already on this week's menu (do not repeat any of these dishes):
+- Black Bean Tacos with Garlic Green Beans & Lemon Rice (black beans)
+
+Rules:
+- Never use an ingredient from "Never use" below, nor anything made from it (for example no butter, cheese, cream or yogurt when milk is avoided; no soy sauce or tofu when soy is avoided; no bread, pasta or flour when wheat is avoided).
+- Never use: peanuts, mushrooms
+- Diet: the person is flexitarian: mostly vegetarian dishes, with meat or fish on a few cards only. The card follows it.
+- Never serve what they dislike: cuisines: Indian; proteins: pork; dish types: salads. A disliked protein is never the card's main protein nor in its title; a disliked cuisine or dish type is never the card's style.
+- Favour what they like: cuisines: Mexican; proteins: chicken; dish types: bowls, unless the rest of the week already leans on it; keep the week varied.
+- Fit at least one of the plan's preferences, and list the ones it fits in "preferences".
+- Weeknight cooking for 2 people, 20 to 45 minutes. "calories" is per serving.
+- An original dish in your own words; do not copy any meal-kit company's recipe names or descriptions.
+- "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides.
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "mainProtein" is one lowercase word or two.
+- "photoQuery" is a short, concrete photo search phrase of 3 to 6 words: the dish type plus its main ingredient, e.g. "teriyaki salmon rice bowl". No brand names, no adjectives, not the full title.
+- Also from the person: We like it a little spicy.
+Answer with a "cards" list holding exactly 1 card.

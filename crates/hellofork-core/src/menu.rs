@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, OnceLock};
 
-use crate::agent::prompts::{MENU_CARDS, SWAP_CARD};
+use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, SWAP_CARD};
 use crate::agent::{AgentRunner, slug};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::photos::PhotoClient;
@@ -272,10 +272,6 @@ impl MenuWriter {
     async fn menu_steps(&self, job: &Job, plan: &Plan, count: usize) -> Result<usize> {
         let week = job.week.as_deref().unwrap_or_default();
         let prompt = menu_prompt(plan, count);
-        let (draft, _) = self
-            .runner
-            .run_json::<MenuDraft>(self.agent, &prompt, &[], &[])
-            .await?;
         // Not a dish the person already brought onto this Menu.
         let kept: HashSet<String> = self
             .store
@@ -284,7 +280,7 @@ impl MenuWriter {
             .iter()
             .map(|c| norm(&c.title))
             .collect();
-        let cards = cards_from_draft(draft, plan, self.agent, &kept);
+        let cards = self.draft_cards(&prompt, plan, &kept).await?;
         if cards.is_empty() {
             return Err(CoreError::new(
                 ErrorCode::AgentFailed,
@@ -340,13 +336,11 @@ impl MenuWriter {
         let week = job.week.as_deref().unwrap_or_default();
         let others = self.store.cards(week).await?;
         let prompt = swap_prompt(plan, old, &others);
-        let (draft, _) = self
-            .runner
-            .run_json::<MenuDraft>(self.agent, &prompt, &[], &[])
-            .await?;
         // Not the card going out, nor any other card of the week.
         let taken: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
-        let mut card = cards_from_draft(draft, plan, self.agent, &taken)
+        let mut card = self
+            .draft_cards(&prompt, plan, &taken)
+            .await?
             .into_iter()
             .next()
             .ok_or_else(|| {
@@ -374,6 +368,51 @@ impl MenuWriter {
         }
         self.store.replace_card(week, &old.id, &card).await?;
         Ok(card)
+    }
+
+    /// Runs the Agent on `prompt` and turns its answer into cards ([`cards_from_draft`]). When a card breaks
+    /// the Plan's tastes or diet ([`card_problems`]), the Agent gets one more run with the problems named, as a
+    /// Recipe does with an allergen. The first answer's good cards stay, the retry's new cards that fit come
+    /// after them; no card breaking the Plan is kept.
+    async fn draft_cards(
+        &self,
+        prompt: &str,
+        plan: &Plan,
+        taken: &HashSet<String>,
+    ) -> Result<Vec<RecipeCard>> {
+        let (draft, out) = self
+            .runner
+            .run_json::<MenuDraft>(self.agent, prompt, &[], &[])
+            .await?;
+        let cards = cards_from_draft(draft, plan, self.agent, taken);
+        let problems: Vec<String> = cards.iter().flat_map(|c| card_problems(c, plan)).collect();
+        let fits = |c: &RecipeCard| card_problems(c, plan).is_empty();
+        let mut good: Vec<RecipeCard> = cards.into_iter().filter(fits).collect();
+        if problems.is_empty() {
+            return Ok(good);
+        }
+        let retry = format!(
+            "{prompt}\n\n{}",
+            JSON_RETRY.render(&[
+                ("error", &format!("{}.", problems.join("; "))),
+                ("previous", out.text.trim()),
+            ])
+        );
+        // The first answer's good cards stay; the retry's cards fill in after them, no dish twice.
+        if let Ok((draft, _)) = self
+            .runner
+            .run_json::<MenuDraft>(self.agent, &retry, &[], &[])
+            .await
+        {
+            let mut seen = taken.clone();
+            seen.extend(good.iter().map(|c| norm(&c.title)));
+            good.extend(
+                cards_from_draft(draft, plan, self.agent, &seen)
+                    .into_iter()
+                    .filter(fits),
+            );
+        }
+        Ok(good)
     }
 
     async fn add_photo(&self, card: &RecipeCard) {
@@ -435,26 +474,29 @@ pub async fn settle(store: &Store, week: &str) -> Result<()> {
     Ok(())
 }
 
-/// The Menu prompt for a Plan (`prompts/menu_cards.v1.txt`).
+/// The Menu prompt for a Plan (`prompts/menu_cards.v2.txt`).
 pub fn menu_prompt(plan: &Plan, count: usize) -> String {
     let count = count.to_string();
     let per_week = plan.recipes_per_week.to_string();
     let people = plan.people.to_string();
-    let (plan_text, avoid, notes) = plan_parts(plan);
+    let v = PlanVars::of(plan);
     MENU_CARDS.render(&[
         ("count", &count),
         ("recipes_per_week", &per_week),
         ("people", &people),
-        ("plan", &plan_text),
-        ("avoid", &avoid),
-        ("notes", &notes),
+        ("plan", &v.plan),
+        ("avoid", &v.avoid),
+        ("diet", &v.diet),
+        ("likes", &v.likes),
+        ("dislikes", &v.dislikes),
+        ("notes", &v.notes),
     ])
 }
 
-/// The swap prompt (`prompts/swap_card.v1.txt`): the Plan, the card going out and the rest of the week.
+/// The swap prompt (`prompts/swap_card.v2.txt`): the Plan, the card going out and the rest of the week.
 pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String {
     let people = plan.people.to_string();
-    let (plan_text, avoid, notes) = plan_parts(plan);
+    let v = PlanVars::of(plan);
     let old_text = format!(
         "{} {} (main protein: {})",
         old.title, old.subtitle, old.main_protein
@@ -471,40 +513,143 @@ pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String
     };
     SWAP_CARD.render(&[
         ("people", &people),
-        ("plan", &plan_text),
+        ("plan", &v.plan),
         ("old", &old_text),
         ("others", &others),
-        ("avoid", &avoid),
-        ("notes", &notes),
+        ("avoid", &v.avoid),
+        ("diet", &v.diet),
+        ("likes", &v.likes),
+        ("dislikes", &v.dislikes),
+        ("notes", &v.notes),
     ])
 }
 
-/// The Plan as prompt lines, the "never use" list, and the person's notes line (or nothing).
-fn plan_parts(plan: &Plan) -> (String, String, String) {
-    let prefs: Vec<&str> = plan
-        .preferences
-        .iter()
-        .map(|p| preference_label(*p))
-        .collect();
-    let avoid = avoid_list(plan);
-    let plan_text = format!(
-        "- Preferences: {}\n- People per meal: {}\n- Recipes they will cook this week: {}\n- Never use: {}",
-        if prefs.is_empty() {
-            "anything".to_string()
+/// The Plan's values for the Menu and swap prompts.
+struct PlanVars {
+    /// The Plan as prompt lines.
+    plan: String,
+    /// The "never use" list.
+    avoid: String,
+    /// The diet as a rule, after "the person".
+    diet: String,
+    likes: String,
+    dislikes: String,
+    /// The person's notes line, or nothing.
+    notes: String,
+}
+
+impl PlanVars {
+    fn of(plan: &Plan) -> Self {
+        let prefs: Vec<&str> = plan
+            .preferences
+            .iter()
+            .map(|p| preference_label(*p))
+            .collect();
+        let avoid = avoid_list(plan);
+        let diet = match plan.diet {
+            Some(d) => d.rule().to_string(),
+            None => "hasn't named a diet: follow the preferences".to_string(),
+        };
+        let likes = tastes_text(&plan.tastes.likes, "nothing in particular");
+        let dislikes = tastes_text(&plan.tastes.dislikes, "nothing");
+        let plan_text = format!(
+            "- Preferences: {}\n- Diet: {}\n- People per meal: {}\n- Recipes they will cook this week: {}\n- Never use: {}\n- Likes: {}\n- Dislikes: {}",
+            if prefs.is_empty() {
+                "anything".to_string()
+            } else {
+                prefs.join(", ")
+            },
+            plan.diet.map(|d| d.label()).unwrap_or("not said"),
+            plan.people,
+            plan.recipes_per_week,
+            avoid,
+            likes,
+            dislikes,
+        );
+        let notes = plan.notes.trim();
+        let notes = if notes.is_empty() {
+            String::new()
         } else {
-            prefs.join(", ")
-        },
-        plan.people,
-        plan.recipes_per_week,
-        avoid,
-    );
-    let notes = plan.notes.trim();
-    let notes = if notes.is_empty() {
-        String::new()
-    } else {
-        format!("- Also from the person: {notes}")
+            format!("- Also from the person: {notes}")
+        };
+        Self {
+            plan: plan_text,
+            avoid,
+            diet,
+            likes,
+            dislikes,
+            notes,
+        }
+    }
+}
+
+/// Tastes grouped by kind, in words ("cuisines: Italian, Thai; proteins: tofu"), or `none` when empty.
+pub fn tastes_text(tastes: &[Taste], none: &str) -> String {
+    let group = |name: &str, pick: fn(&Taste) -> bool| {
+        let words: Vec<&str> = tastes
+            .iter()
+            .filter(|t| pick(t))
+            .map(|t| t.label())
+            .collect();
+        (!words.is_empty()).then(|| format!("{name}: {}", words.join(", ")))
     };
-    (plan_text, avoid, notes)
+    let parts: Vec<String> = [
+        group("cuisines", |t| matches!(t, Taste::Cuisine(_))),
+        group("proteins", |t| matches!(t, Taste::Protein(_))),
+        group("dish types", |t| matches!(t, Taste::DishType(_))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if parts.is_empty() {
+        none.to_string()
+    } else {
+        parts.join("; ")
+    }
+}
+
+/// What a card does against the Plan's dislikes and diet, in words for the Agent's retry: a disliked
+/// protein as its main protein, a disliked cuisine or dish type named in its title, a protein the
+/// diet excludes. Empty when the card fits. (Cuisine and dish type are only caught when the title names them;
+/// the prompt carries the rest.)
+pub fn card_problems(card: &RecipeCard, plan: &Plan) -> Vec<String> {
+    let title = norm(&card.title);
+    // A protein by the card's main protein only: "Cauliflower Steak" or "with Green Beans" are not meat or
+    // beans.
+    let protein = norm(&card.main_protein);
+    let names = |t: Taste| {
+        let text = if matches!(t, Taste::Protein(_)) {
+            &protein
+        } else {
+            &title
+        };
+        t.words().iter().any(|w| has_word(text, w))
+    };
+    let mut problems = Vec::new();
+    for t in &plan.tastes.dislikes {
+        if names(*t) {
+            problems.push(format!(
+                "\"{}\" serves {}, which the person dislikes; replace that card with one that has none",
+                card.title,
+                t.label()
+            ));
+        }
+    }
+    let diet = plan.diet.unwrap_or_default();
+    for p in Protein::ALL {
+        if !diet.allows(p)
+            && !plan.tastes.dislikes.contains(&Taste::Protein(p))
+            && names(Taste::Protein(p))
+        {
+            problems.push(format!(
+                "\"{}\" serves {}, which a {} plan never has; replace that card with one that fits the diet",
+                card.title,
+                p.label(),
+                diet.label()
+            ));
+        }
+    }
+    problems
 }
 
 /// The allergens and ingredients to avoid, in words ("peanuts, mushrooms"), or "nothing".
@@ -743,7 +888,7 @@ fn norm(s: &str) -> String {
 /// `phrase` appears in `text` as whole words (plural "s" allowed: "mushroom" matches "mushrooms").
 fn has_word(text: &str, phrase: &str) -> bool {
     let padded = format!(" {text} ");
-    let p = phrase.trim_end_matches('s');
+    let p = phrase.strip_suffix('s').unwrap_or(phrase);
     !p.is_empty() && (padded.contains(&format!(" {p} ")) || padded.contains(&format!(" {p}s ")))
 }
 
@@ -788,6 +933,8 @@ mod tests {
             avoid_allergens: vec![Allergen::Peanuts],
             avoid_ingredients: vec!["mushrooms".into(), "pork".into()],
             notes: "We like it a little spicy.".into(),
+            diet: None,
+            tastes: Tastes::default(),
         }
     }
 
@@ -909,9 +1056,81 @@ mod tests {
     }
 
     #[test]
+    fn the_prompts_carry_diet_likes_and_dislikes() {
+        let p = Plan {
+            diet: Some(Diet::Pescatarian),
+            tastes: Tastes {
+                likes: vec![
+                    Taste::Cuisine(Cuisine::Thai),
+                    Taste::DishType(DishType::Bowls),
+                    Taste::Cuisine(Cuisine::Italian),
+                ],
+                dislikes: vec![Taste::Protein(Protein::Shellfish)],
+            },
+            ..plan()
+        };
+        let m = menu_prompt(&p, 9);
+        assert!(m.contains("- Diet: pescatarian"));
+        assert!(m.contains("the person is pescatarian: fish, seafood"));
+        assert!(m.contains("Favour what they like: cuisines: Thai, Italian; dish types: bowls."));
+        assert!(m.contains("Never serve what they dislike: proteins: shellfish."));
+        let card = card_of("Lemon Herb Cod", 30, 600, &[]);
+        let s = swap_prompt(&p, &card, std::slice::from_ref(&card));
+        assert!(s.contains("the person is pescatarian"));
+        assert!(s.contains("Never serve what they dislike: proteins: shellfish."));
+        assert!(!s.contains("{{"));
+
+        // Nothing said: the prompt says so.
+        let m = menu_prompt(&plan(), 9);
+        assert!(m.contains("- Diet: not said"));
+        assert!(m.contains("hasn't named a diet"));
+        assert!(m.contains("Favour what they like: nothing in particular."));
+        assert!(m.contains("Never serve what they dislike: nothing."));
+    }
+
+    #[test]
+    fn a_card_breaking_the_dislikes_or_the_diet_names_the_problem() {
+        let mut p = Plan {
+            tastes: Tastes {
+                likes: vec![],
+                dislikes: vec![
+                    Taste::Protein(Protein::Fish),
+                    Taste::DishType(DishType::Curries),
+                    Taste::Cuisine(Cuisine::Korean),
+                ],
+            },
+            ..plan()
+        };
+        let mut salmon = card_of("Seared Salmon Rice Bowl", 30, 600, &[]);
+        salmon.main_protein = "salmon".into();
+        assert_eq!(card_problems(&salmon, &p).len(), 1);
+        assert!(card_problems(&salmon, &p)[0].contains("serves fish, which the person dislikes"));
+        assert_eq!(
+            card_problems(&card_of("Chickpea Curry", 30, 600, &[]), &p).len(),
+            1
+        );
+        assert_eq!(
+            card_problems(&card_of("Korean Beef Bowl", 30, 600, &[]), &p).len(),
+            1
+        );
+        assert!(card_problems(&card_of("Chicken Tacos", 30, 600, &[]), &p).is_empty());
+
+        // A vegetarian Plan: a meat card breaks it, a chickpea one does not.
+        p.diet = Some(Diet::Vegetarian);
+        let chicken = card_of("Chicken Tacos", 30, 600, &[]);
+        assert!(card_problems(&chicken, &p)[0].contains("which a vegetarian plan never has"));
+        let mut beans = card_of("Black Bean Tacos", 30, 600, &[]);
+        beans.main_protein = "black beans".into();
+        assert!(card_problems(&beans, &p).is_empty());
+        // Salmon is disliked and outside the diet: named once.
+        assert_eq!(card_problems(&salmon, &p).len(), 1);
+    }
+
+    #[test]
     fn whole_words_only() {
         assert!(has_word("pork chops", "pork"));
         assert!(has_word("garlic mushrooms", "mushroom"));
         assert!(!has_word("porkless stew", "pork"));
+        assert!(has_word("pan seared sea bass", "sea bass"));
     }
 }

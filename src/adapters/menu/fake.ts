@@ -1,6 +1,6 @@
 // TEST-ONLY fake MenuAdapter over the shared fixtures.
-import type { Menu, MenuAdapter, PastWeek, WeekId } from "../../contract";
-import { CoreError } from "../../contract";
+import type { Menu, MenuAdapter, PastWeek, Plan, Taste, WeekId } from "../../contract";
+import { CoreError, proteinsFor } from "../../contract";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
@@ -14,11 +14,30 @@ function withSuggestions(store: FakeStore, menu: Menu): Menu {
   return { ...menu, suggestedPicks: [...new Set(order)] };
 }
 
+/** Like the core's `Plan::check_tastes`: a taste on one list once, liked proteins the diet offers. */
+function tastesProblem(plan: Plan): string | null {
+  const all = [...plan.tastes.likes, ...plan.tastes.dislikes];
+  const key = (t: Taste) => `${t.kind}:${t.option}`;
+  const likes = new Set(plan.tastes.likes.map(key));
+  const seen = new Set<string>();
+  const offered = proteinsFor(plan.diet);
+  for (const t of all) {
+    if (seen.has(key(t))) return likes.has(key(t)) && plan.tastes.dislikes.some((d) => key(d) === key(t)) ? `${t.option} is both liked and disliked` : `${t.option} is listed twice`;
+    seen.add(key(t));
+    if (t.kind === "protein" && likes.has(key(t)) && !offered.includes(t.option)) return `${t.option} isn't a protein a ${plan.diet ?? "everything"} plan offers`;
+  }
+  return null;
+}
+
 export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): MenuAdapter {
   const menuOf = (week: WeekId) => withSuggestions(store, store.menus.get(week) ?? emptyMenu(store, week));
   return {
     getPlan: async () => store.plan,
-    savePlan: async (plan) => (store.plan = plan),
+    savePlan: async (plan) => {
+      const problem = tastesProblem(plan);
+      if (problem) throw new CoreError("invalid", problem);
+      return (store.plan = plan);
+    },
     listWeeks: async () => store.weeks.filter((w) => w.kind !== "past"),
     getMenu: async (week) => menuOf(week),
     writeMenu: async (week) => {

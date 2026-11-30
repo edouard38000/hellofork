@@ -48,6 +48,15 @@ test("shows the saved Plan and saves changes, then goes to the Menu", async () =
     avoidAllergens: ["peanuts", "sesame"],
     avoidIngredients: ["mushrooms", "cilantro"],
     notes: "We like it a little spicy.",
+    // Diet and tastes are ticket 22's screen; saving keeps the saved Plan's.
+    diet: "flexitarian",
+    tastes: {
+      likes: [
+        { kind: "cuisine", option: "mexican" },
+        { kind: "dish_type", option: "bowls" },
+      ],
+      dislikes: [{ kind: "protein", option: "lamb" }],
+    },
   });
 });
 

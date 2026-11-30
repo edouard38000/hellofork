@@ -11,5 +11,24 @@
   "avoidIngredients": [
     "mushrooms"
   ],
-  "notes": "We like it a little spicy."
+  "notes": "We like it a little spicy.",
+  "diet": "flexitarian",
+  "tastes": {
+    "likes": [
+      {
+        "kind": "cuisine",
+        "option": "mexican"
+      },
+      {
+        "kind": "dish_type",
+        "option": "bowls"
+      }
+    ],
+    "dislikes": [
+      {
+        "kind": "protein",
+        "option": "lamb"
+      }
+    ]
+  }
 }

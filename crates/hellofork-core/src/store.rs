@@ -111,6 +111,7 @@ pub fn validate_plan(plan: &Plan) -> Result<()> {
     if !(2..=6).contains(&plan.recipes_per_week) {
         return Err(invalid("recipes per week must be 2 to 6"));
     }
+    plan.check_tastes().map_err(invalid)?;
     Ok(())
 }
 
