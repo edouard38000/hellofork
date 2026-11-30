@@ -3,8 +3,8 @@
 //! `recipe.v2.txt` asks the Agent to name ingredients in steps without their amounts ("half the butter"), but
 //! Recipes written with v1, Video imports and an Agent that slips still carry some ("the remaining 0.5 tbsp
 //! butter", "1¼ cups water"). Each amount followed by a kitchen unit is scaled by the same rules as the
-//! ingredient list ([`super::scale_amount`]) and written the way the list shows it, with kitchen fractions
-//! ("½ tbsp", "2½ cups"). Everything else stays as written: times, temperatures, sizes ("½-inch cubes"),
+//! ingredient list ([`super::scale_amount`], the unit ladder) and written the way the list and the Box show it,
+//! with kitchen fractions ("1½ tsp", "2½ cups"). Everything else stays as written: times, temperatures, sizes ("½-inch cubes"),
 //! plain counts ("2 scallions") and package sizes ("a 15 oz can", "(15 oz)").
 
 use std::sync::LazyLock;
@@ -146,9 +146,19 @@ mod tests {
     fn decimals_become_kitchen_fractions_at_the_base_servings() {
         assert_eq!(
             at("Melt 0.5 tbsp butter, then 0.25 cup broth.", 1.0),
-            "Melt ½ tbsp butter, then ¼ cup broth."
+            "Melt 1½ tsp butter, then ¼ cup broth."
         );
         assert_eq!(at("Stir in 0.75 cup milk.", 1.0), "Stir in ¾ cup milk.");
+    }
+
+    #[test]
+    fn a_step_reads_an_amount_as_the_ingredient_list_does() {
+        // 10 oz for 2 is 20 oz for 4: past a pound, so "1¼ lb" in the list, the steps and the Box alike.
+        assert_eq!(at("Add 10 oz chicken.", 2.0), "Add 1¼ lb chicken.");
+        let (amount, unit) = scale_amount(10.0, Unit::Oz, 2.0);
+        assert_eq!(amount_label(amount, unit), "1¼ lb");
+        // 6 tbsp is past ¼ cup: cups, never "6 tbsp".
+        assert_eq!(at("Drizzle 3 tbsp oil.", 2.0), "Drizzle ⅓ cup oil.");
     }
 
     #[test]

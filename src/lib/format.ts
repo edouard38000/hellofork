@@ -5,13 +5,15 @@ import { UNIT_LABEL } from "../contract";
 
 const FRACTIONS: Record<string, string> = { "0.25": "¼", "0.33": "⅓", "0.5": "½", "0.67": "⅔", "0.75": "¾" };
 
-/** 1.5 → "1½", 0.25 → "¼", 12 → "12", 2.4 → "2.4". */
+/** 1.5 → "1½", 0.25 → "¼", 0.67 → "⅔", 12 → "12", 2.4 → "2.4", 0.12 → "0.12": the core's `kitchen_number`
+ *  (crates/hellofork-core/src/shopping/build.rs), so an amount reads the same on every screen. */
 export function num(v: number): string {
-  const whole = Math.floor(v);
-  const frac = +(v - whole).toFixed(2);
-  const glyph = FRACTIONS[String(frac)];
+  const hundredths = Math.round(v * 100);
+  const whole = Math.floor(hundredths / 100);
+  const frac = hundredths - whole * 100;
+  const glyph = FRACTIONS[String(frac / 100)];
   if (glyph) return whole ? `${whole}${glyph}` : glyph;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, "");
+  return String(hundredths / 100);
 }
 
 const PLURAL: Partial<Record<Unit, string>> = { cup: "cups", clove: "cloves", can: "cans", pinch: "pinches" };

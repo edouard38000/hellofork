@@ -38,8 +38,8 @@ fn two_recipes_sharing_an_ingredient_merge_into_one_line() {
     let oil = line(&b, "Olive oil");
     assert_eq!(
         (oil.amount, oil.unit, oil.pantry),
-        (Some(4.0), Unit::Tbsp, true)
-    ); // 2 + 1 + 1
+        (Some(0.25), Unit::Cup, true)
+    ); // 2 + 1 + 1 tbsp: 4 tbsp reads ¼ cup on the unit ladder
     assert_eq!(b.lines.iter().filter(|l| l.name == "Salt").count(), 1);
     assert_eq!(b.recipe_ids.len(), 3);
 }
@@ -48,8 +48,9 @@ fn two_recipes_sharing_an_ingredient_merge_into_one_line() {
 fn amounts_scale_to_the_plans_people() {
     let b = week_box(4, &BoxMarks::default());
     let chicken = line(&b, "Boneless skinless chicken breasts");
-    assert_eq!((chicken.amount, chicken.unit), (Some(24.0), Unit::Oz));
-    assert_eq!(chicken.needs.as_deref(), Some("24 oz"));
+    // 24 oz reads 1½ lb, as on the recipe page for 4 (ticket 17, B2).
+    assert_eq!((chicken.amount, chicken.unit), (Some(1.5), Unit::Lb));
+    assert_eq!(chicken.needs.as_deref(), Some("1½ lb"));
     assert_eq!(line(&b, "Garlic").amount, Some(10.0));
     assert_eq!(line(&b, "Jasmine rice").amount, Some(1.5));
     assert_eq!(b.people, 4);

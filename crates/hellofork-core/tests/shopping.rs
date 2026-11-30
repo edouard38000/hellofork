@@ -2,6 +2,8 @@
 //! (English and US units; the French cases are dropped with the French rules). The cases that used
 //! the earlier shopping tool's Food.com fixture Catalogue (not shipped) use small Recipes written here in their shape.
 
+use hellofork_core::recipes::{scale_recipe, scale_step_text};
+use hellofork_core::shopping::amount_label;
 use hellofork_core::shopping::{
     BoxMarks, DEFAULT_STAPLES, Dimension, build_box, canonical_unit, clean_name, fold_accents,
     is_staple, normalise_name, parse_amount, parse_ingredient_line, parse_quantity, parse_size,
@@ -244,6 +246,115 @@ fn each_recipe_is_scaled_from_its_servings_to_the_people() {
         ]
     );
     assert_eq!(b.people, 3);
+}
+
+// --- One unit ladder (ticket 17, B2 / HK-32) -------------------------------------------------------------------
+
+#[test]
+fn the_same_amount_reads_the_same_on_the_recipe_page_in_cook_steps_and_in_the_box() {
+    let r = recipe(
+        "r",
+        2,
+        vec![
+            ing("chicken thighs", Some(10.0), Unit::Oz),
+            ing("honey", Some(3.0), Unit::Tbsp),
+            ing("cornstarch", Some(1.0), Unit::Tsp),
+            ing("jasmine rice", Some(0.75), Unit::Cup),
+            ing("chicken stock", Some(4.0), Unit::FlOz),
+            ing("ground beef", Some(0.5), Unit::Lb),
+            ing("tofu", Some(250.0), Unit::G),
+            ing("limes", Some(1.0), Unit::Count),
+        ],
+    );
+    for people in [2u8, 3, 4, 6] {
+        let page = scale_recipe(&r, people).recipe.draft.ingredients;
+        let b = boxed(people, std::slice::from_ref(&r));
+        assert_eq!(b.lines.len(), page.len());
+        for (ing, line) in page.iter().zip(&b.lines) {
+            assert_eq!(
+                (ing.amount, ing.unit),
+                (line.amount, line.unit),
+                "{} for {people}",
+                ing.name
+            );
+            let base = r
+                .draft
+                .ingredients
+                .iter()
+                .find(|i| i.name == ing.name)
+                .unwrap();
+            let written = format!(
+                "Add {} {}.",
+                base.amount.unwrap(),
+                amount_label(1.0, base.unit).trim_start_matches("1 ")
+            );
+            if base.unit != Unit::Count {
+                let factor = f64::from(people) / 2.0;
+                assert_eq!(
+                    scale_step_text(&written, factor),
+                    format!("Add {}.", amount_label(ing.amount.unwrap(), ing.unit)),
+                    "{} for {people}",
+                    ing.name
+                );
+            }
+        }
+    }
+    // The 4-serving 20 oz reads 1¼ lb everywhere, never "20 oz".
+    let b = boxed(4, std::slice::from_ref(&r));
+    assert_eq!((b.lines[0].amount, b.lines[0].unit), (Some(1.25), Unit::Lb));
+}
+
+#[test]
+fn a_merged_amount_never_steps_back_down_the_ladder() {
+    let recipes = [
+        recipe("a", 2, vec![ing("chicken breast", Some(10.0), Unit::Oz)]),
+        recipe("b", 4, vec![ing("chicken breasts", Some(4.0), Unit::Oz)]),
+    ];
+    let shown: Vec<(Option<f64>, Unit)> = [2u8, 3, 4, 6]
+        .iter()
+        .map(|p| {
+            let b = boxed(*p, &recipes);
+            (b.lines[0].amount, b.lines[0].unit)
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        vec![
+            (Some(12.0), Unit::Oz),
+            (Some(1.25), Unit::Lb), // 18 oz
+            (Some(1.5), Unit::Lb),
+            (Some(2.25), Unit::Lb),
+        ]
+    );
+}
+
+#[test]
+fn neutral_cooking_oils_are_one_line_in_cups_from_four_tablespoons() {
+    let b = boxed(
+        4,
+        &[
+            recipe("a", 3, vec![ing("Cooking oil", Some(1.0), Unit::Tbsp)]),
+            recipe("b", 2, vec![ing("Vegetable oil", Some(3.0), Unit::Tbsp)]),
+        ],
+    );
+    let oils: Vec<_> = b.lines.iter().filter(|l| l.name.ends_with("oil")).collect();
+    assert_eq!(oils.len(), 1, "{:#?}", b.lines);
+    // 1⅓ + 6 = 7⅓ tbsp: ½ cup, never "7⅓ tbsp".
+    assert_eq!(
+        (oils[0].name.as_str(), oils[0].amount, oils[0].unit),
+        ("Cooking oil", Some(0.5), Unit::Cup)
+    );
+    assert!(oils[0].pantry);
+    assert_eq!(oils[0].recipe_ids, vec!["a", "b"]);
+    // Olive oil has a taste of its own: its own line.
+    let b = boxed(
+        2,
+        &[
+            recipe("a", 2, vec![ing("olive oil", Some(1.0), Unit::Tbsp)]),
+            recipe("b", 2, vec![ing("vegetable oil", Some(1.0), Unit::Tbsp)]),
+        ],
+    );
+    assert_eq!(b.lines.len(), 2);
 }
 
 // --- Staples (Pantry items) ------------------------------------------------------------------------------------
@@ -754,7 +865,8 @@ fn the_live_lines_offering_options_keep_their_first_option_and_its_amount() {
     assert_eq!(
         order_lines(&b),
         vec![
-            ("Turkey gravy".into(), Some(0.6667), Unit::Cup),
+            // ⅔ cup on the unit ladder (kitchen fractions to two places), as the recipe page shows it.
+            ("Turkey gravy".into(), Some(0.67), Unit::Cup),
             ("Cream cheese".into(), Some(2.0), Unit::Oz),
             ("Chicken flavor stuffing mix".into(), Some(2.0), Unit::Oz),
         ]

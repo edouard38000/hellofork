@@ -365,12 +365,14 @@ async fn scale_takes_two_to_four_to_six_people_in_us_units() {
         // ingredient, 2, 3, 4, 6 people
         (
             "Boneless skinless chicken breasts",
-            ["12 oz", "18 oz", "1.5 lb", "2.25 lb"],
+            // 18 oz is past a pound: the unit ladder reads it in pounds (ticket 17, B2).
+            ["12 oz", "1.25 lb", "1.5 lb", "2.25 lb"],
         ),
         ("Jasmine rice", ["0.75 cup", "1 cup", "1.5 cup", "2.25 cup"]),
         ("Broccoli florets", ["8 oz", "12 oz", "1 lb", "1.5 lb"]),
         ("Garlic", ["3 clove", "5 clove", "6 clove", "9 clove"]),
-        ("Honey", ["2 tbsp", "3 tbsp", "0.25 cup", "6 tbsp"]),
+        // Never back down from cups to tbsp as servings go up (B2): 6 tbsp reads ⅓ cup.
+        ("Honey", ["2 tbsp", "3 tbsp", "0.25 cup", "0.33 cup"]),
         ("Rice vinegar", ["1 tbsp", "1.5 tbsp", "2 tbsp", "3 tbsp"]),
         ("Scallions", ["2 count", "3 count", "4 count", "6 count"]),
         ("Cornstarch", ["1 tsp", "1.5 tsp", "2 tsp", "1 tbsp"]),

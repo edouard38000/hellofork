@@ -5,7 +5,7 @@
 //! no parentheticals or comma notes ("garlic, minced" -> "garlic"), hyphens as spaces, without "freshly",
 //! "boneless", "skinless", a leading size word, trailing notes ("to taste", "divided"...) and adverb +
 //! preparation pairs ("finely chopped"). `normalise_name` = `clean_name` with accents folded and the last word
-//! singular: the key Box lines merge by.
+//! singular: the key Box lines merge by, with every neutral cooking oil as one ([`merge_key`]).
 //!
 //! Options: "X or Y", "X/Y", "X and/or Y", "X (or Y)", "X, or Y" are named after the first. An option that only
 //! describes takes its ingredient from another ("red or green bell pepper" -> "red bell pepper"), and a first
@@ -102,6 +102,29 @@ pub fn normalise_name(name: &str) -> String {
 
 pub(crate) fn key(shown: &str) -> String {
     singularise(&fold_accents(shown))
+}
+
+/// Neutral cooking oils, as keys: a cook uses any of them for the same job, so the Box buys one.
+const NEUTRAL_OILS: &[&str] = &[
+    "oil",
+    "cooking oil",
+    "vegetable oil",
+    "canola oil",
+    "neutral oil",
+    "sunflower oil",
+    "grapeseed oil",
+    "corn oil",
+    "safflower oil",
+];
+
+/// The key a Box line merges by: an ingredient's key, with every neutral cooking oil ("Cooking oil",
+/// "Vegetable oil", "canola oil") as one. Oils with a taste of their own (olive, sesame, peanut) stay apart.
+pub(crate) fn merge_key(key: String) -> String {
+    if NEUTRAL_OILS.contains(&key.as_str()) {
+        "cooking oil".into()
+    } else {
+        key
+    }
 }
 
 /// The name a Box line shows and Instacart is searched for: the first option the name offers, cleaned, not
@@ -719,4 +742,29 @@ fn with_kind(first: &str, last: &str) -> String {
         return first.into();
     }
     format!("{first} {kind_shown}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neutral_cooking_oils_merge_and_tasty_oils_stay_apart() {
+        for name in [
+            "Cooking oil",
+            "Vegetable oil",
+            "canola oil",
+            "oil",
+            "Sunflower Oil",
+        ] {
+            assert_eq!(merge_key(normalise_name(name)), "cooking oil", "{name}");
+        }
+        for name in ["olive oil", "sesame oil", "peanut oil", "chili oil"] {
+            assert_eq!(
+                merge_key(normalise_name(name)),
+                normalise_name(name),
+                "{name}"
+            );
+        }
+    }
 }

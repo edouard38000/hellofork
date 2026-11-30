@@ -5,7 +5,10 @@
 //!
 //! Merging: lines are keyed by (normalised name, dimension). All masses of one ingredient add up, all volumes
 //! add up, and each count unit (count, clove, can) adds up on its own; mass and volume are never converted into
-//! each other. A merged amount shows in the largest unit used (1 lb + 8 oz -> 1.5 lb). A use with no amount
+//! each other. Neutral cooking oils ("Cooking oil", "Vegetable oil", "canola oil") are one ingredient. Every
+//! amount reads through the unit ladder ([`kitchen_amount`]), as on the recipe page and in cook mode, so a
+//! 4-serving "1¼ lb" is never "20 oz" here (1 lb + 8 oz -> 1½ lb; 7⅓ tbsp of oil -> ½ cup); metric stays metric,
+//! pinches stay pinches and are not scaled, as on the recipe page. A use with no amount
 //! (to taste) joins that ingredient's first line; with no amount anywhere the line is "to taste". Lines keep the
 //! order in which ingredients first appear in the picks.
 //!
@@ -21,10 +24,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 
-use super::names::{key, named_options, normalise_name};
+use super::names::{key, merge_key, named_options, normalise_name};
 use super::search::product_name;
 use super::staples::{staple_of, staple_set};
 use super::units::{Dimension, dimension_of, factor, to_measure};
+use crate::recipes::scale::kitchen_amount;
 use crate::types::{BoxLine, Recipe, RecipeId, Unit, WeekBox, WeekId};
 
 /// The person's marks on a week's Box: Pantry moves and checklist ticks, by line id. Kept apart from the Box
@@ -117,10 +121,6 @@ impl Line {
     }
 }
 
-fn round4(v: f64) -> f64 {
-    (v * 10_000.0).round() / 10_000.0
-}
-
 /// "Boneless skinless chicken breasts" from "boneless skinless chicken breasts": the first letter up.
 fn capitalised(name: &str) -> String {
     let mut chars = name.chars();
@@ -155,10 +155,10 @@ pub fn build_box(
             let staple = staple_of(&ing.name, &staples);
             let is_pantry = ing.pantry || staple.is_some();
             let (k, name) = match staple {
-                Some(staple) => (staple.key, staple.shown),
+                Some(staple) => (merge_key(staple.key), staple.shown),
                 None => {
                     let display = named_options(&ing.name).swap_remove(0);
-                    (key(&display), display)
+                    (merge_key(key(&display)), display)
                 }
             };
             if !shown.contains_key(&k) {
@@ -213,6 +213,8 @@ pub fn build_box(
                     entries.last_mut().expect("just pushed")
                 }
             };
+            // A pinch is a pinch for any number of people, as on the recipe page.
+            let scale = if ing.unit == Unit::Pinch { 1.0 } else { scale };
             line.base_total += amount * scale * factor(unit);
             line.units.push(unit);
             line.add_recipe(&recipe.id);
@@ -258,18 +260,14 @@ fn finish(line: Line, marks: &BoxMarks) -> BoxLine {
     let id = format!("{}|{}", line.key, line.slot.id());
     let (amount, unit) = match &line.slot {
         Slot::ToTaste => (None, Unit::ToTaste),
-        Slot::Count(unit) => (Some(round4(line.base_total)), contract_unit(*unit)),
+        Slot::Count(unit) => {
+            let (amount, unit) = kitchen_amount(line.base_total, contract_unit(*unit));
+            (Some(amount), unit)
+        }
         Slot::Mass | Slot::Volume => {
-            let largest = line
-                .units
-                .iter()
-                .copied()
-                .max_by(|a, b| factor(*a).total_cmp(&factor(*b)))
-                .flatten();
-            (
-                Some(round4(line.base_total / factor(largest))),
-                contract_unit(largest),
-            )
+            let unit = ladder_start(&line.slot, &line.units);
+            let (amount, unit) = kitchen_amount(line.base_total / factor(canonical(unit)), unit);
+            (Some(amount), unit)
         }
     };
     let (count, needs) = count_and_needs(&line.key, amount, unit);
@@ -289,6 +287,19 @@ fn finish(line: Line, marks: &BoxMarks) -> BoxLine {
         search_phrase: line.search,
         count,
         needs,
+    }
+}
+
+/// The unit a merged mass or volume enters the ladder in: grams or millilitres when every use is metric,
+/// pinches when every use is a pinch, else ounces or teaspoons (the bottom of the US ladder).
+fn ladder_start(slot: &Slot, units: &[Option<&'static str>]) -> Unit {
+    let all = |u: &str| units.iter().all(|x| *x == Some(u));
+    match slot {
+        Slot::Mass if all("g") => Unit::G,
+        Slot::Mass => Unit::Oz,
+        _ if all("ml") => Unit::Ml,
+        _ if all("pinch") => Unit::Pinch,
+        _ => Unit::Tsp,
     }
 }
 
@@ -386,9 +397,8 @@ pub fn amount_label(amount: f64, unit: Unit) -> String {
 /// The kitchen fractions a label writes as one glyph, by hundredths: the front end's `num` (`src/lib/format.ts`).
 const GLYPHS: [(i64, &str); 5] = [(25, "¼"), (33, "⅓"), (50, "½"), (67, "⅔"), (75, "¾")];
 
-/// 1.5 → "1½", 0.25 → "¼", 0.6667 → "⅔", 12 → "12", 2.4 → "2.4", 0.12 → "0.12": the same glyphs as the
-/// ingredient list (`num` in `src/lib/format.ts`), but other decimals keep two places (`num` keeps one), so a
-/// size to check on Instacart loses nothing.
+/// 1.5 → "1½", 0.25 → "¼", 0.6667 → "⅔", 12 → "12", 2.4 → "2.4", 0.12 → "0.12": the same as `num` in
+/// `src/lib/format.ts`, so an amount reads the same on every screen.
 pub fn kitchen_number(v: f64) -> String {
     let hundredths = (v * 100.0).round() as i64;
     let (whole, frac) = (hundredths.div_euclid(100), hundredths.rem_euclid(100));
@@ -401,4 +411,36 @@ pub fn kitchen_number(v: f64) -> String {
     }
     let text = format!("{:.2}", hundredths as f64 / 100.0);
     text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_merged_amount_enters_the_ladder_at_its_bottom() {
+        let start = |slot, units: &[Option<&'static str>]| ladder_start(&slot, units);
+        assert_eq!(start(Slot::Mass, &[Some("lb"), Some("oz")]), Unit::Oz);
+        assert_eq!(start(Slot::Mass, &[Some("g"), Some("g")]), Unit::G);
+        assert_eq!(start(Slot::Mass, &[Some("g"), Some("oz")]), Unit::Oz);
+        assert_eq!(start(Slot::Volume, &[Some("cup"), Some("tbsp")]), Unit::Tsp);
+        assert_eq!(start(Slot::Volume, &[Some("ml")]), Unit::Ml);
+        assert_eq!(start(Slot::Volume, &[Some("pinch")]), Unit::Pinch);
+        assert_eq!(
+            start(Slot::Volume, &[Some("pinch"), Some("tsp")]),
+            Unit::Tsp
+        );
+    }
+
+    #[test]
+    fn needs_read_through_the_ladder_too() {
+        assert_eq!(
+            count_and_needs("chicken breast", Some(1.25), Unit::Lb),
+            (1, Some("1¼ lb".into()))
+        );
+        assert_eq!(
+            count_and_needs("vegetable oil", Some(0.5), Unit::Cup),
+            (1, None)
+        );
+    }
 }
