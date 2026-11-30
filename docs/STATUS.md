@@ -2,7 +2,7 @@
 
 **Owned by the orchestrator.** Every session reads this file on `main`
 (`git fetch origin main && git show origin/main:docs/STATUS.md`) **before starting a step and before opening a PR**.
-The orchestrator session (`<orchestrator-session-name>`, `<orchestrator-session-id>`) keeps it current. When you change
+The orchestrator session (`the meal-kit episode orchestrator`, `(session)` (this orchestrator; message it with SendMessage)) keeps it current. When you change
 anything another session depends on (the contract, a shared component, a decision), **message the orchestrator with
 SendMessage** (`to: <orchestrator-session-id>`). Don't edit this file yourself: the orchestrator relays the change to
 the sessions it affects.
@@ -12,22 +12,25 @@ the sessions it affects.
 | What | Value |
 |---|---|
 | App being cloned | the meal-kit service |
-| Core screen | <the one screen / feature we clone> |
+| Core screen | HelloFork v1: the whole a US meal-kit service flow as a desktop app |
 | Research | `docs/research/` |
-| Spec | #<spec-issue> |
-| Orchestrator session | `<orchestrator-session-id>` |
+| Spec | #1 |
+| Orchestrator session | `(session)` (this orchestrator; message it with SendMessage) |
 
 ## Clock
 
 | Phase | Mark | Time | Rule |
 |---|---|---|---|
-| Research (30 min) | Start | `<HH:MM>` | wheel spun, repo created |
+| Research (30 min) | Start | `2026-11-30` | wheel spun, repo created |
 | Research (30 min) | End | `<HH:MM>` (+30 min) | `docs/research/` notes, grill and spec done |
 | Build | Start | `<HH:MM>` | tickets out, agents dispatched |
 | Build | Target | `<HH:MM or none>` | optional; no fixed limit |
 | Build | Demo | `<HH:MM>` | `pnpm dev` on `main`, on camera |
 
 ## Shared facts (latest wins)
+
+- 2026-11-30: tickets #2–#16 filed. #2 (contract freeze) is building on the Mac; #3–#7 start when it merges. the home server was full at dispatch.
+- CI runs on the home server runner `self-hosted`.
 
 | What | Current truth | Since |
 |---|---|---|
