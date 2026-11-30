@@ -30,7 +30,7 @@ use crate::agent::AgentRunner;
 use crate::agent::prompts::{JSON_RETRY, VIDEO_IMPORT};
 use crate::api::CoreConfig;
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::menu::recipe_id;
+use crate::menu::{recipe_id, start_lock};
 use crate::recipes::check_draft;
 use crate::store::{Store, now};
 use crate::types::*;
@@ -294,25 +294,33 @@ async fn steps(
         origin,
         created_at: now(),
     };
-    let was_empty = store.menu(&week).await?.status == MenuStatus::Empty;
     store.save_recipe(&recipe).await?;
-    if was_empty {
-        // An imported card alone is a finished Menu. Set before `add_card`, which would otherwise open the Menu
-        // as `writing` and leave it there if anything after it failed.
-        store
-            .set_menu_status(&week, MenuStatus::Ready, None)
-            .await?;
-    }
-    if let Err(e) = store.add_card(&week, &card).await {
-        if was_empty {
-            let _ = store.set_menu_status(&week, MenuStatus::Empty, None).await;
-        }
-        return Err(e);
-    }
+    add_to_menu(store, &week, &card).await?;
     Ok(Ended::Done {
         title,
         recipe_id: id,
     })
+}
+
+/// Puts an imported card on `week`'s Menu. An empty Menu becomes `ready` with this one card; a Menu the Agent is
+/// still writing keeps writing, with this card at the end. Holds the Menu writer's start lock from the Menu read
+/// to the card landing, so "Write my Menu" can't start in between (and leave a Menu it is writing marked
+/// `ready`). Nothing under the lock takes it again.
+async fn add_to_menu(store: &Store, week: &str, card: &RecipeCard) -> Result<()> {
+    let _lock = start_lock().lock().await;
+    let was_empty = store.menu(week).await?.status == MenuStatus::Empty;
+    if was_empty {
+        // An imported card alone is a finished Menu. Set before `add_card`, which would otherwise open the Menu
+        // as `writing` and leave it there if anything after it failed.
+        store.set_menu_status(week, MenuStatus::Ready, None).await?;
+    }
+    if let Err(e) = store.add_card(week, card).await {
+        if was_empty {
+            let _ = store.set_menu_status(week, MenuStatus::Empty, None).await;
+        }
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// Saves the Job at a new step (3 steps: download, keyframes, Agent).
@@ -577,5 +585,52 @@ mod tests {
         assert!(check_reading(&mut r).is_err());
         r.outcome = Outcome::NoRecipe;
         assert!(check_reading(&mut r).is_ok());
+    }
+
+    /// The import waits for the Menu writer's start lock before it reads the Menu, so its card can't land between
+    /// a rewrite's checks and its start, and can't mark a Menu that is being written `ready`.
+    #[tokio::test]
+    async fn import_waits_for_the_menu_writers_start_lock() {
+        let store = Store::in_memory().await.unwrap();
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/recipes.json");
+        let recipes: Vec<Recipe> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let r = &recipes[0];
+        let card = card_for(
+            &r.id,
+            &r.draft,
+            r.photo.clone(),
+            Origin::VideoImport {
+                agent: AgentKind::Claude,
+                source_url: "https://example.com/v".into(),
+            },
+        );
+
+        let held = start_lock().lock().await;
+        let task = {
+            let store = store.clone();
+            tokio::spawn(async move { add_to_menu(&store, "2026-W50", &card).await })
+        };
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        assert!(
+            !task.is_finished(),
+            "the import ran while the lock was held"
+        );
+        assert!(store.cards("2026-W50").await.unwrap().is_empty());
+        // What "Write my Menu" does under the lock. An import that had read the Menu before the lock would still
+        // think it empty and mark it `ready` with no job.
+        store.start_menu("2026-W50", Some("j_w")).await.unwrap();
+
+        drop(held);
+        tokio::time::timeout(std::time::Duration::from_secs(5), task)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let menu = store.menu("2026-W50").await.unwrap();
+        assert_eq!(menu.cards.len(), 1);
+        assert_eq!(menu.status, MenuStatus::Writing);
+        assert_eq!(menu.job_id.as_deref(), Some("j_w"));
     }
 }
