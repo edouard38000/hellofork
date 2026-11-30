@@ -133,14 +133,26 @@ fn sample_args(method: &str) -> Value {
 
 /// Methods a ticket has filled in (they have their own tests). One line per method, so tickets merge cleanly.
 const BUILT: &[&str] = &[
+    // Ticket #3 (storage): tests/storage.rs.
+    "settings.get",
+    "settings.update",
+    "menu.getPlan",
+    "menu.savePlan",
+    "menu.listWeeks",
+    "menu.getMenu",
+    "menu.setPicks",
+    "menu.listPastWeeks",
+    "recipe.get",
+    "jobs.get",
     "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
     "settings.setPexelsKey", // ticket #6
 ];
 
 #[tokio::test]
-async fn every_method_is_a_not_built_yet_stub() {
+async fn every_unbuilt_method_is_a_not_built_yet_stub() {
+    let dir = tempfile::tempdir().unwrap();
     let core = Core::new(CoreConfig {
-        data_dir: std::env::temp_dir().join("hellofork-contract-test"),
+        data_dir: dir.path().to_path_buf(),
     });
     for method in api::METHOD_NAMES.iter().filter(|m| !BUILT.contains(m)) {
         let err = core
@@ -154,8 +166,9 @@ async fn every_method_is_a_not_built_yet_stub() {
 
 #[tokio::test]
 async fn bad_calls_name_the_problem() {
+    let dir = tempfile::tempdir().unwrap();
     let core = Core::new(CoreConfig {
-        data_dir: std::env::temp_dir().join("hellofork-contract-test"),
+        data_dir: dir.path().to_path_buf(),
     });
     let err = core.call("menu.nope", Value::Null).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::UnknownMethod);
@@ -264,23 +277,22 @@ fn agent_output_schemas_are_strict() {
 
 #[test]
 fn dev_cli_calls_a_method_and_prints_json() {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_hellofork-dev"))
-        .args([
-            "--data-dir",
-            std::env::temp_dir()
-                .join("hellofork-cli-test")
-                .to_str()
-                .unwrap(),
-        ])
-        .args(["call", "menu.getMenu", r#"{"week":"2026-W49"}"#])
-        .output()
-        .expect("runs");
+    let dir = tempfile::tempdir().unwrap();
+    let dev = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_hellofork-dev"))
+            .args(["--data-dir", dir.path().to_str().unwrap(), "call"])
+            .args(args)
+            .output()
+            .expect("runs")
+    };
+    let out = dev(&["menu.getMenu", r#"{"week":"2026-W49"}"#]);
+    assert_eq!(out.status.code(), Some(0));
+    let printed: Value = serde_json::from_slice(&out.stdout).expect("prints JSON");
+    assert_eq!(printed["status"], "empty");
+    let out = dev(&["menu.getMenu", r#"{"week":"2026-W99"}"#]);
     assert_eq!(out.status.code(), Some(1));
     let printed: Value = serde_json::from_slice(&out.stdout).expect("prints JSON");
-    assert_eq!(
-        printed,
-        json!({"code": "not_built_yet", "message": "menu.getMenu is not built yet"})
-    );
+    assert_eq!(printed["code"], "invalid_args");
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_hellofork-dev"))
         .args(["schema", "RecipeDraft"])
         .output()

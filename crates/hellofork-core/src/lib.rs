@@ -5,7 +5,10 @@ pub mod api;
 pub mod error;
 pub mod photos;
 pub mod schema;
+pub mod store;
 pub mod types;
+pub mod weeks;
 
 pub use api::{Core, CoreConfig};
 pub use error::{CoreError, ErrorCode, Result};
+pub use store::Store;

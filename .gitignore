@@ -9,3 +9,8 @@ target/
 .claude/worktrees/
 .hellofork-dev/
 !.env.example
+
+# Local SQLite stores (ticket #3)
+*.db
+*.db-wal
+*.db-shm

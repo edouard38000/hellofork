@@ -13,11 +13,14 @@ serde_json.workspace = true
 schemars.workspace = true
 thiserror.workspace = true
 anyhow.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync"] }
 clap.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
 reqwest.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 tokio = { workspace = true, features = ["net", "io-util"] }
 
 [[bin]]

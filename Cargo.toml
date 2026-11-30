@@ -18,5 +18,9 @@ thiserror = "2.0.21"
 anyhow = "1.0.104"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 clap = { version = "4.5.60", features = ["derive"] }
+# Local storage (ticket #3): the earlier recipe-video project's SQLite repo is built on sqlx; chrono gives ISO weeks.
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+tempfile = "3.27.0"
 # HTTP for the outside services (Pexels, Openverse). Default TLS (rustls + the OS trust store).
 reqwest = { version = "0.13.5", features = ["json", "query"] }

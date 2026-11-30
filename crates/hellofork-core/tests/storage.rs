@@ -1,0 +1,478 @@
+//! Local storage (ticket #3): the Plan, Settings, weeks, Menus, picks, Recipes, Orders and jobs survive a
+//! restart, weeks roll, and the storage-backed core API methods answer from the database.
+
+use std::path::{Path, PathBuf};
+
+use chrono::NaiveDate;
+use hellofork_core::types::*;
+use hellofork_core::{Core, CoreConfig, ErrorCode, Store, weeks};
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+fn fixture<T: DeserializeOwned>(name: &str) -> T {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../src/data/fixtures")
+        .join(name);
+    let text = std::fs::read_to_string(&path).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+fn core(dir: &Path) -> Core {
+    Core::new(CoreConfig {
+        data_dir: dir.to_path_buf(),
+    })
+}
+
+fn date(y: i32, m: u32, d: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+}
+
+/// The fixture Menu's cards, without their cooked marks.
+fn cards() -> Vec<RecipeCard> {
+    let menu: Menu = fixture("menu.json");
+    menu.cards
+        .into_iter()
+        .map(|c| RecipeCard { cooked: false, ..c })
+        .collect()
+}
+
+async fn put_menu(store: &Store, week: &str) {
+    store.start_menu(week, Some("j_menu")).await.unwrap();
+    for card in cards() {
+        store.add_card(week, &card).await.unwrap();
+    }
+    store
+        .set_menu_status(week, MenuStatus::Ready, None)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn data_saved_through_the_core_api_survives_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let this_week = weeks::week_id(weeks::today());
+    let plan: Plan = fixture("plan.json");
+    let recipes: Vec<Recipe> = fixture("recipes.json");
+    let job: Job = fixture::<Vec<Job>>("jobs.json").remove(0);
+    {
+        let core = core(dir.path());
+        assert_eq!(
+            core.call("menu.getPlan", Value::Null).await.unwrap(),
+            json!(null)
+        );
+        let saved = core
+            .call("menu.savePlan", json!({ "plan": plan }))
+            .await
+            .unwrap();
+        assert_eq!(saved, serde_json::to_value(&plan).unwrap());
+
+        let store = core.store().await.unwrap();
+        put_menu(store, &this_week).await;
+        for r in &recipes {
+            store.save_recipe(r).await.unwrap();
+        }
+        store.save_job(&job).await.unwrap();
+        let menu: Menu = serde_json::from_value(
+            core.call(
+                "menu.setPicks",
+                json!({ "week": this_week, "picks": ["r_lemon_butter_salmon", "r_honey_garlic_chicken"] }),
+            )
+            .await
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            menu.picks,
+            ["r_lemon_butter_salmon", "r_honey_garlic_chicken"]
+        );
+        core.call(
+            "settings.update",
+            json!({ "patch": { "agent": "claude", "postalCode": "94110", "onboarded": true } }),
+        )
+        .await
+        .unwrap();
+        core.call("settings.update", json!({ "patch": {} }))
+            .await
+            .unwrap();
+        core.call("settings.setPexelsKey", json!({ "key": "k" }))
+            .await
+            .unwrap();
+        // No close: the app may quit without one.
+    }
+
+    let core = core(dir.path());
+    let back: Option<Plan> =
+        serde_json::from_value(core.call("menu.getPlan", Value::Null).await.unwrap()).unwrap();
+    assert_eq!(back, Some(plan));
+
+    let menu: Menu = serde_json::from_value(
+        core.call("menu.getMenu", json!({ "week": this_week }))
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(menu.status, MenuStatus::Ready);
+    assert_eq!(menu.pick_limit, 3);
+    assert_eq!(menu.job_id, None);
+    assert_eq!(
+        menu.cards.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        cards().iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        "cards keep their order"
+    );
+    assert_eq!(
+        menu.picks,
+        ["r_lemon_butter_salmon", "r_honey_garlic_chicken"]
+    );
+
+    let recipe: Option<Recipe> = serde_json::from_value(
+        core.call("recipe.get", json!({ "id": "r_sweet_potato_tacos" }))
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        recipe.as_ref(),
+        recipes.iter().find(|r| r.id == "r_sweet_potato_tacos")
+    );
+    assert_eq!(
+        core.call("recipe.get", json!({ "id": "r_nope" }))
+            .await
+            .unwrap(),
+        json!(null)
+    );
+
+    let settings: Settings =
+        serde_json::from_value(core.call("settings.get", Value::Null).await.unwrap()).unwrap();
+    assert_eq!(settings.agent, Some(AgentKind::Claude));
+    assert_eq!(settings.postal_code.as_deref(), Some("94110"));
+    assert!(settings.onboarded);
+    assert!(settings.pexels_key_set, "the Pexels key survives too");
+
+    let got: Job = serde_json::from_value(
+        core.call("jobs.get", json!({ "id": job.id }))
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(got, job);
+    let err = core
+        .call("jobs.get", json!({ "id": "j_nope" }))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotFound);
+
+    let tabs: Vec<WeekSummary> =
+        serde_json::from_value(core.call("menu.listWeeks", Value::Null).await.unwrap()).unwrap();
+    assert_eq!(tabs.len(), 3);
+    assert_eq!(tabs[0].id, this_week);
+    assert_eq!(tabs[0].kind, WeekKind::Current);
+    assert_eq!(tabs[0].picks, 2);
+    assert_eq!(tabs[1].kind, WeekKind::Upcoming);
+    assert_eq!(tabs[1].menu_status, MenuStatus::Empty);
+}
+
+#[tokio::test]
+async fn weeks_roll_into_past_weeks() {
+    let store = Store::in_memory().await.unwrap();
+    for week in ["2026-W47", "2026-W48", "2026-W49", "2026-W50"] {
+        put_menu(&store, week).await;
+    }
+    let monday_w48 = date(2026, 11, 23);
+    store
+        .set_picks(
+            "2026-W48",
+            &[
+                "r_steak_fajita_bowls".into(),
+                "r_honey_garlic_chicken".into(),
+            ],
+            monday_w48,
+        )
+        .await
+        .unwrap();
+    store
+        .set_cooked("2026-W48", "r_honey_garlic_chicken", true)
+        .await
+        .unwrap();
+    let mut order: OrderResult = fixture("order-result.json");
+    order.week = "2026-W48".into();
+    store.save_order(&order).await.unwrap();
+
+    // Tuesday of 2026-W49.
+    let today = date(2026, 12, 1);
+    let tabs = store.list_weeks(today).await.unwrap();
+    let ids: Vec<_> = tabs.iter().map(|w| w.id.as_str()).collect();
+    assert_eq!(ids, ["2026-W49", "2026-W50", "2026-W51"]);
+    assert_eq!(
+        tabs.iter().map(|w| w.kind).collect::<Vec<_>>(),
+        [WeekKind::Current, WeekKind::Upcoming, WeekKind::Upcoming]
+    );
+    assert_eq!(tabs[0].label, "Nov 30 – Dec 6");
+    assert_eq!(tabs[0].start_date, "2026-11-30");
+    assert_eq!(tabs[0].end_date, "2026-12-06");
+    assert_eq!(tabs[1].menu_status, MenuStatus::Ready);
+    assert_eq!(tabs[2].menu_status, MenuStatus::Empty);
+
+    let past = store.past_weeks(today).await.unwrap();
+    let ids: Vec<_> = past.iter().map(|p| p.week.id.as_str()).collect();
+    assert_eq!(ids, ["2026-W48", "2026-W47"], "newest first");
+    let w48 = &past[0];
+    assert_eq!(w48.week.kind, WeekKind::Past);
+    assert_eq!(w48.week.label, "Nov 23 – 29");
+    assert_eq!((w48.week.picks, w48.week.cooked), (2, 1));
+    assert!(w48.week.ordered);
+    assert_eq!(
+        w48.picks
+            .iter()
+            .map(|c| (c.id.as_str(), c.cooked))
+            .collect::<Vec<_>>(),
+        [
+            ("r_steak_fajita_bowls", false),
+            ("r_honey_garlic_chicken", true)
+        ]
+    );
+    assert_eq!(w48.order.as_ref(), Some(&order));
+    assert!(past[1].picks.is_empty() && past[1].order.is_none());
+
+    // A week later, this week is a Past week and the tabs move on.
+    let next_week = date(2026, 12, 8);
+    let ids: Vec<_> = store
+        .list_weeks(next_week)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|w| w.id)
+        .collect();
+    assert_eq!(ids, ["2026-W50", "2026-W51", "2026-W52"]);
+    let past = store.past_weeks(next_week).await.unwrap();
+    assert_eq!(past[0].week.id, "2026-W49");
+}
+
+#[tokio::test]
+async fn picks_follow_the_plan() {
+    let store = Store::in_memory().await.unwrap();
+    let today = date(2026, 12, 1);
+    put_menu(&store, "2026-W49").await;
+    let pick = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let all = pick(&[
+        "r_honey_garlic_chicken",
+        "r_sweet_potato_tacos",
+        "r_lemon_butter_salmon",
+        "r_steak_fajita_bowls",
+    ]);
+
+    // No Plan yet: 3 per week.
+    let err = store.set_picks("2026-W49", &all, today).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    let mut plan: Plan = fixture("plan.json");
+    plan.recipes_per_week = 4;
+    store.save_plan(&plan).await.unwrap();
+    let menu = store.set_picks("2026-W49", &all, today).await.unwrap();
+    assert_eq!((menu.picks.len(), menu.pick_limit), (4, 4));
+
+    let err = store
+        .set_picks("2026-W49", &pick(&["r_nope"]), today)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotFound);
+    let twice = pick(&["r_sweet_potato_tacos", "r_sweet_potato_tacos"]);
+    let err = store
+        .set_picks("2026-W49", &twice, today)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    let err = store
+        .set_picks("2026-W49", &[], date(2026, 12, 8))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid, "past weeks can't change");
+    let err = store.set_picks("2026-W99", &[], today).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidArgs);
+
+    // Clearing picks works; failed calls changed nothing.
+    assert_eq!(store.picks("2026-W49").await.unwrap(), all);
+    let menu = store.set_picks("2026-W49", &[], today).await.unwrap();
+    assert!(menu.picks.is_empty());
+
+    plan.people = 5;
+    assert_eq!(
+        store.save_plan(&plan).await.unwrap_err().code,
+        ErrorCode::Invalid
+    );
+}
+
+#[tokio::test]
+async fn cards_recipes_photos_and_swaps() {
+    let store = Store::in_memory().await.unwrap();
+    let today = date(2026, 12, 1);
+    store
+        .start_menu("2026-W50", Some("j_menu_w50"))
+        .await
+        .unwrap();
+    let mut card = cards().remove(0);
+    card.recipe_status = RecipeStatus::Card;
+    card.photo = None;
+    store.add_card("2026-W50", &card).await.unwrap();
+    let menu = store.menu("2026-W50").await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Writing);
+    assert_eq!(menu.job_id.as_deref(), Some("j_menu_w50"));
+    assert_eq!(menu.cards, [card.clone()]);
+
+    // Writing the full Recipe marks its card ready; a photo lands on card and Recipe.
+    store
+        .set_recipe_status(&card.id, RecipeStatus::Writing)
+        .await
+        .unwrap();
+    let recipe = fixture::<Vec<Recipe>>("recipes.json").remove(0);
+    assert_eq!(recipe.id, card.id);
+    store.save_recipe(&recipe).await.unwrap();
+    assert_eq!(
+        store
+            .card("2026-W50", &card.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .recipe_status,
+        RecipeStatus::Ready
+    );
+    let photo = cards()[0].photo.clone().unwrap();
+    store.set_photo(&card.id, Some(&photo)).await.unwrap();
+    assert_eq!(
+        store
+            .card("2026-W50", &card.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .photo,
+        Some(photo.clone())
+    );
+    assert_eq!(
+        store.recipe(&card.id).await.unwrap().unwrap().photo,
+        Some(photo)
+    );
+
+    // A swap keeps the place and moves the pick to the new card.
+    let second = cards().remove(1);
+    store.add_card("2026-W50", &second).await.unwrap();
+    store
+        .set_picks("2026-W50", &[card.id.clone()], today)
+        .await
+        .unwrap();
+    let swapped = cards().remove(3);
+    store
+        .replace_card("2026-W50", &card.id, &swapped)
+        .await
+        .unwrap();
+    let menu = store.menu("2026-W50").await.unwrap();
+    assert_eq!(
+        menu.cards.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        [swapped.id.as_str(), second.id.as_str()]
+    );
+    assert_eq!(menu.picks, std::slice::from_ref(&swapped.id));
+    let err = store
+        .replace_card("2026-W50", &swapped.id, &second)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid, "no two cards with one id");
+
+    // Cooked marks belong to the week.
+    let c = store
+        .set_cooked("2026-W50", &second.id, true)
+        .await
+        .unwrap();
+    assert!(c.cooked);
+    put_menu(&store, "2026-W51").await;
+    assert!(
+        !store
+            .card("2026-W51", &second.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .cooked
+    );
+    assert_eq!(
+        store
+            .set_cooked("2026-W50", "r_nope", true)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
+}
+
+#[tokio::test]
+async fn settings_defaults_patch_and_pexels_key() {
+    let store = Store::in_memory().await.unwrap();
+    let s = store.settings().await.unwrap();
+    assert!(!s.onboarded && !s.pexels_key_set && s.agent.is_none());
+    assert!(s.staples.contains(&"salt".to_string()));
+
+    let s = store.set_pexels_key(Some("  secret  ")).await.unwrap();
+    assert!(s.pexels_key_set);
+    assert_eq!(store.pexels_key().await.unwrap().as_deref(), Some("secret"));
+    assert!(!serde_json::to_string(&s).unwrap().contains("secret"));
+
+    let patch: SettingsPatch = serde_json::from_value(json!({
+        "agent": "codex", "cookieBrowser": "firefox", "staples": ["salt"]
+    }))
+    .unwrap();
+    let s = store.update_settings(patch).await.unwrap();
+    assert_eq!(s.agent, Some(AgentKind::Codex));
+    assert_eq!(s.cookie_browser, Some(CookieBrowser::Firefox));
+    assert_eq!(s.staples, ["salt"]);
+    assert!(s.pexels_key_set, "a patch keeps the key");
+
+    let patch: SettingsPatch = serde_json::from_value(json!({ "cookieBrowser": null })).unwrap();
+    let s = store.update_settings(patch).await.unwrap();
+    assert_eq!(s.cookie_browser, None);
+    assert_eq!(s.agent, Some(AgentKind::Codex), "absent fields stay");
+
+    let s = store.set_pexels_key(None).await.unwrap();
+    assert!(!s.pexels_key_set);
+    assert_eq!(store.pexels_key().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn jobs_boxes_and_orders() {
+    let store = Store::in_memory().await.unwrap();
+    let jobs: Vec<Job> = fixture("jobs.json");
+    for job in &jobs {
+        store.save_job(job).await.unwrap();
+    }
+    let unfinished = store.unfinished_jobs().await.unwrap();
+    assert!(unfinished.iter().all(|j| !matches!(
+        j.status,
+        JobStatus::Done | JobStatus::NoRecipe | JobStatus::Failed | JobStatus::Cancelled
+    )));
+    assert!(unfinished.iter().any(|j| j.id == "j_menu_w50"));
+
+    let mut job = jobs[0].clone();
+    job.status = JobStatus::Done;
+    store.save_job(&job).await.unwrap();
+    assert_eq!(store.job(&job.id).await.unwrap(), Some(job.clone()));
+    assert!(
+        !store
+            .unfinished_jobs()
+            .await
+            .unwrap()
+            .iter()
+            .any(|j| j.id == job.id)
+    );
+    assert_eq!(store.recent_jobs(100).await.unwrap().len(), jobs.len());
+
+    let week_box: WeekBox = fixture("box.json");
+    assert_eq!(store.week_box(&week_box.week).await.unwrap(), None);
+    store.save_box(&week_box).await.unwrap();
+    assert_eq!(
+        store.week_box(&week_box.week).await.unwrap(),
+        Some(week_box)
+    );
+
+    let order: OrderResult = fixture("order-result.json");
+    store.save_order(&order).await.unwrap();
+    assert_eq!(store.order(&order.id).await.unwrap(), Some(order.clone()));
+    let mut later = order.clone();
+    later.id = "o_later".into();
+    later.finished_at = "2030-01-01T00:00:00Z".into();
+    store.save_order(&later).await.unwrap();
+    assert_eq!(store.latest_order(&order.week).await.unwrap(), Some(later));
+}

@@ -7,8 +7,8 @@ use crate::types::*;
 
 impl Core {
     /// `recipe.get`: The full Recipe, or `None` while its card's Recipe is still being written.
-    pub async fn get_recipe(&self, _id: RecipeId) -> Result<Option<Recipe>> {
-        Err(CoreError::not_built_yet("recipe.get"))
+    pub async fn get_recipe(&self, id: RecipeId) -> Result<Option<Recipe>> {
+        self.store().await?.recipe(&id).await
     }
 
     /// `recipe.write`: Writes (or rewrites) this card's full Recipe now, ahead of the queue.

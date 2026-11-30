@@ -4,26 +4,28 @@
 use super::Core;
 use crate::error::{CoreError, Result};
 use crate::types::*;
+use crate::weeks;
 
 impl Core {
     /// `menu.getPlan`: The saved Plan, or `None` before the Plan picker.
     pub async fn get_plan(&self) -> Result<Option<Plan>> {
-        Err(CoreError::not_built_yet("menu.getPlan"))
+        self.store().await?.plan().await
     }
 
     /// `menu.savePlan`: Saves the Plan.
-    pub async fn save_plan(&self, _plan: Plan) -> Result<Plan> {
-        Err(CoreError::not_built_yet("menu.savePlan"))
+    pub async fn save_plan(&self, plan: Plan) -> Result<Plan> {
+        self.store().await?.save_plan(&plan).await?;
+        Ok(plan)
     }
 
     /// `menu.listWeeks`: This week and the next two, for the Menu tabs.
     pub async fn list_weeks(&self) -> Result<Vec<WeekSummary>> {
-        Err(CoreError::not_built_yet("menu.listWeeks"))
+        self.store().await?.list_weeks(weeks::today()).await
     }
 
     /// `menu.getMenu`: A week's Menu (status `empty` when none was written yet). Poll it while `writing`.
-    pub async fn get_menu(&self, _week: WeekId) -> Result<Menu> {
-        Err(CoreError::not_built_yet("menu.getMenu"))
+    pub async fn get_menu(&self, week: WeekId) -> Result<Menu> {
+        self.store().await?.menu(&week).await
     }
 
     /// `menu.writeMenu`: Starts the Agent writing the week's cards (about 3x recipes per week), then the full Recipes.
@@ -32,8 +34,11 @@ impl Core {
     }
 
     /// `menu.setPicks`: Sets the week's picks (at most the Plan's recipes per week).
-    pub async fn set_picks(&self, _week: WeekId, _picks: Vec<RecipeId>) -> Result<Menu> {
-        Err(CoreError::not_built_yet("menu.setPicks"))
+    pub async fn set_picks(&self, week: WeekId, picks: Vec<RecipeId>) -> Result<Menu> {
+        self.store()
+            .await?
+            .set_picks(&week, &picks, weeks::today())
+            .await
     }
 
     /// `menu.swapCard`: Starts the Agent writing a replacement for one card.
@@ -43,7 +48,7 @@ impl Core {
 
     /// `menu.listPastWeeks`: Earlier weeks with their picks, cooked marks and Order, newest first.
     pub async fn list_past_weeks(&self) -> Result<Vec<PastWeek>> {
-        Err(CoreError::not_built_yet("menu.listPastWeeks"))
+        self.store().await?.past_weeks(weeks::today()).await
     }
 
     /// `menu.addToWeek`: Puts an existing Recipe on a week's Menu (Past weeks re-add) without a new Agent run.

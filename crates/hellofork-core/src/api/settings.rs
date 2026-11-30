@@ -2,41 +2,34 @@
 //! locally. Owners: ticket #3 (storage), #5 (Agent, Store), #6 (Pexels key), #12 (cookies).
 
 use super::Core;
-use crate::error::{CoreError, ErrorCode, Result};
+use crate::error::{CoreError, Result};
 use crate::photos::PexelsKeyStore;
 use crate::types::*;
 
 impl Core {
-    /// `settings.get`: The saved Settings (defaults before onboarding).
+    /// `settings.get`: The saved Settings (defaults before onboarding). `pexelsKeySet` follows the key file
+    /// that `photos.find` reads (`crate::photos::FileKeyStore`).
     pub async fn get_settings(&self) -> Result<Settings> {
-        Err(CoreError::not_built_yet("settings.get"))
+        let settings = self.store().await?.settings().await?;
+        Ok(self.with_pexels_key_state(settings))
     }
 
     /// `settings.update`: Changes the fields present in `patch`.
-    pub async fn update_settings(&self, _patch: SettingsPatch) -> Result<Settings> {
-        Err(CoreError::not_built_yet("settings.update"))
+    pub async fn update_settings(&self, patch: SettingsPatch) -> Result<Settings> {
+        let settings = self.store().await?.update_settings(patch).await?;
+        Ok(self.with_pexels_key_state(settings))
     }
 
     /// `settings.setPexelsKey`: Saves (or clears, with `None`) the person's Pexels key. Never returned.
     pub async fn set_pexels_key(&self, key: Option<String>) -> Result<Settings> {
         self.pexels_key_store().save(key.as_deref())?;
-        match self.get_settings().await {
-            Ok(settings) => Ok(Settings {
-                pexels_key_set: self.pexels_key_set(),
-                ..settings
-            }),
-            // Until the storage ticket (#3) fills in `settings.get`, answer with defaults and the key's state.
-            Err(e) if e.code == ErrorCode::NotBuiltYet => Ok(Settings {
-                agent: None,
-                reach: None,
-                store: None,
-                postal_code: None,
-                pexels_key_set: self.pexels_key_set(),
-                cookie_browser: None,
-                staples: Vec::new(),
-                onboarded: false,
-            }),
-            Err(e) => Err(e),
+        self.get_settings().await
+    }
+
+    fn with_pexels_key_state(&self, settings: Settings) -> Settings {
+        Settings {
+            pexels_key_set: self.pexels_key_set(),
+            ..settings
         }
     }
 

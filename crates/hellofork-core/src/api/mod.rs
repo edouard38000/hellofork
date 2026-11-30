@@ -20,6 +20,11 @@ pub use methods::{DESKTOP_ONLY, METHOD_NAMES, allowed_on_phone};
 
 use std::path::PathBuf;
 
+use tokio::sync::OnceCell;
+
+use crate::error::Result;
+use crate::store::Store;
+
 /// Where the core keeps its data.
 #[derive(Debug, Clone)]
 pub struct CoreConfig {
@@ -31,14 +36,26 @@ pub struct CoreConfig {
 #[derive(Debug)]
 pub struct Core {
     config: CoreConfig,
+    store: OnceCell<Store>,
 }
 
 impl Core {
     pub fn new(config: CoreConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            store: OnceCell::new(),
+        }
     }
 
     pub fn config(&self) -> &CoreConfig {
         &self.config
+    }
+
+    /// The local store (`<data_dir>/hellofork.db`), opened on first use. Every service reads and writes
+    /// the person's data through it.
+    pub async fn store(&self) -> Result<&Store> {
+        self.store
+            .get_or_try_init(|| Store::open(&self.config.data_dir))
+            .await
     }
 }

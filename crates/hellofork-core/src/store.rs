@@ -1,0 +1,875 @@
+//! Local storage: everything the person does is kept on their computer in one SQLite file
+//! (`<data dir>/hellofork.db`). Lifted from the earlier recipe-video project's SQLite repo (`app/src/repo.rs`, sqlx with
+//! migrations under `migrations/`): contract types are stored as their JSON, ids and weeks are columns.
+//!
+//! [`Store`] is the storage API every service uses: the core API methods in `api/` read and write through
+//! it, and feature tickets (Menu writing, swaps, photos, Box, Order, Video import) call its typed methods.
+//! Cheap to clone (a pool handle).
+
+use std::path::Path;
+use std::str::FromStr;
+
+use chrono::{NaiveDate, SecondsFormat, Utc};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use sqlx::Row;
+use sqlx::sqlite::{
+    SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions, SqliteRow,
+};
+
+use crate::error::{CoreError, ErrorCode, Result};
+use crate::types::*;
+use crate::weeks;
+
+static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
+
+/// The database file's name inside the data folder.
+pub const DB_FILE: &str = "hellofork.db";
+
+/// Recipes per week before a Plan is saved.
+pub const DEFAULT_PICK_LIMIT: u8 = 3;
+
+/// The Pantry staples Settings start with (ingredient names left out of the Order by default).
+pub const DEFAULT_STAPLES: &[&str] = &[
+    "salt",
+    "black pepper",
+    "olive oil",
+    "vegetable oil",
+    "sugar",
+    "all-purpose flour",
+];
+
+fn db(e: impl std::fmt::Display) -> CoreError {
+    CoreError::internal(format!("sqlite: {e}"))
+}
+
+fn not_found(what: impl std::fmt::Display) -> CoreError {
+    CoreError::new(ErrorCode::NotFound, format!("{what} not found"))
+}
+
+fn invalid(message: impl Into<String>) -> CoreError {
+    CoreError::new(ErrorCode::Invalid, message)
+}
+
+fn to_json<T: Serialize>(value: &T) -> Result<String> {
+    Ok(serde_json::to_string(value)?)
+}
+
+fn from_json<T: DeserializeOwned>(text: &str) -> Result<T> {
+    Ok(serde_json::from_str(text)?)
+}
+
+fn body<T: DeserializeOwned>(row: &SqliteRow) -> Result<T> {
+    from_json(row.get::<&str, _>("body"))
+}
+
+/// A snake_case enum's JSON string ("writing").
+fn enum_str<T: Serialize>(value: &T) -> Result<String> {
+    match serde_json::to_value(value)? {
+        serde_json::Value::String(s) => Ok(s),
+        other => Err(CoreError::internal(format!("not a unit enum: {other}"))),
+    }
+}
+
+fn enum_from<T: DeserializeOwned>(s: &str) -> Result<T> {
+    Ok(serde_json::from_value(serde_json::Value::String(
+        s.to_string(),
+    ))?)
+}
+
+/// Now, as the contract's RFC 3339 timestamp.
+pub fn now() -> Timestamp {
+    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+}
+
+/// The Settings before onboarding.
+pub fn default_settings() -> Settings {
+    Settings {
+        agent: None,
+        reach: None,
+        store: None,
+        postal_code: None,
+        pexels_key_set: false,
+        cookie_browser: None,
+        staples: DEFAULT_STAPLES.iter().map(|s| s.to_string()).collect(),
+        onboarded: false,
+    }
+}
+
+/// Checks a Plan against the Plan picker's rules.
+pub fn validate_plan(plan: &Plan) -> Result<()> {
+    if plan.preferences.is_empty() || plan.preferences.len() > 6 {
+        return Err(invalid("pick 1 to 6 preferences"));
+    }
+    let unique: std::collections::HashSet<_> = plan.preferences.iter().collect();
+    if unique.len() != plan.preferences.len() {
+        return Err(invalid("a preference is picked twice"));
+    }
+    if ![2, 3, 4, 6].contains(&plan.people) {
+        return Err(invalid("people must be 2, 3, 4 or 6"));
+    }
+    if !(2..=6).contains(&plan.recipes_per_week) {
+        return Err(invalid("recipes per week must be 2 to 6"));
+    }
+    Ok(())
+}
+
+/// SQLite persistence for HelloFork.
+#[derive(Debug, Clone)]
+pub struct Store {
+    pool: SqlitePool,
+}
+
+impl Store {
+    /// Opens (creating it and the folder if missing) `<data_dir>/hellofork.db` and runs the migrations.
+    pub async fn open(data_dir: &Path) -> Result<Self> {
+        std::fs::create_dir_all(data_dir)
+            .map_err(|e| CoreError::internal(format!("{}: {e}", data_dir.display())))?;
+        Self::open_file(&data_dir.join(DB_FILE)).await
+    }
+
+    /// Opens (creating if missing) the database file at `path` and runs the migrations.
+    pub async fn open_file(path: &Path) -> Result<Self> {
+        let options = SqliteConnectOptions::new()
+            .filename(path)
+            .create_if_missing(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(4)
+            .connect_with(options)
+            .await
+            .map_err(db)?;
+        Self::migrate(pool).await
+    }
+
+    /// A fresh in-memory database (unit tests). One connection that never expires, so the data lives as
+    /// long as the store.
+    pub async fn in_memory() -> Result<Self> {
+        let options = SqliteConnectOptions::from_str("sqlite::memory:")
+            .map_err(db)?
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .min_connections(1)
+            .idle_timeout(None)
+            .max_lifetime(None)
+            .connect_with(options)
+            .await
+            .map_err(db)?;
+        Self::migrate(pool).await
+    }
+
+    async fn migrate(pool: SqlitePool) -> Result<Self> {
+        MIGRATOR.run(&pool).await.map_err(db)?;
+        Ok(Self { pool })
+    }
+
+    /// Closes the pool (waits for open connections). Dropping the store also closes it, eventually.
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+
+    // ---------------------------------------------------------------- Plan
+
+    /// The saved Plan, or `None` before the Plan picker.
+    pub async fn plan(&self) -> Result<Option<Plan>> {
+        let row = sqlx::query("SELECT body FROM plan WHERE id = 1")
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    /// Saves the Plan (checked with [`validate_plan`]).
+    pub async fn save_plan(&self, plan: &Plan) -> Result<()> {
+        validate_plan(plan)?;
+        sqlx::query("INSERT OR REPLACE INTO plan (id, body) VALUES (1, ?)")
+            .bind(to_json(plan)?)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(())
+    }
+
+    /// How many picks a week allows: the Plan's recipes per week (3 before a Plan is saved).
+    pub async fn pick_limit(&self) -> Result<u8> {
+        Ok(self
+            .plan()
+            .await?
+            .map_or(DEFAULT_PICK_LIMIT, |p| p.recipes_per_week))
+    }
+
+    // ---------------------------------------------------------------- Settings
+
+    /// The saved Settings ([`default_settings`] before onboarding). `pexelsKeySet` reflects the stored key.
+    pub async fn settings(&self) -> Result<Settings> {
+        let row = sqlx::query("SELECT body, pexels_key FROM settings WHERE id = 1")
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        let Some(row) = row else {
+            return Ok(default_settings());
+        };
+        let mut settings: Settings = body(&row)?;
+        settings.pexels_key_set = row
+            .get::<Option<String>, _>("pexels_key")
+            .is_some_and(|k| !k.is_empty());
+        Ok(settings)
+    }
+
+    /// Saves Settings as given (except `pexelsKeySet`, which always follows the stored key).
+    pub async fn save_settings(&self, settings: &Settings) -> Result<Settings> {
+        let mut stored = settings.clone();
+        stored.pexels_key_set = false;
+        sqlx::query(
+            "INSERT INTO settings (id, body) VALUES (1, ?)
+             ON CONFLICT(id) DO UPDATE SET body = excluded.body",
+        )
+        .bind(to_json(&stored)?)
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        self.settings().await
+    }
+
+    /// Changes the fields present in `patch` (a `null` clears the field) and returns the new Settings.
+    /// The read and the write share one transaction that takes the write lock first, so two patches sent
+    /// together (desktop and phone, or onboarding's quick steps) can't undo each other.
+    pub async fn update_settings(&self, patch: SettingsPatch) -> Result<Settings> {
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        sqlx::query("INSERT INTO settings (id, body) VALUES (1, ?) ON CONFLICT(id) DO NOTHING")
+            .bind(to_json(&default_settings())?)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        let row = sqlx::query("SELECT body FROM settings WHERE id = 1")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+        let mut s: Settings = body(&row)?;
+        let SettingsPatch {
+            agent,
+            reach,
+            store,
+            postal_code,
+            cookie_browser,
+            staples,
+            onboarded,
+        } = patch;
+        if let Some(v) = agent {
+            s.agent = v;
+        }
+        if let Some(v) = reach {
+            s.reach = v;
+        }
+        if let Some(v) = store {
+            s.store = v;
+        }
+        if let Some(v) = postal_code {
+            s.postal_code = v;
+        }
+        if let Some(v) = cookie_browser {
+            s.cookie_browser = v;
+        }
+        if let Some(v) = staples {
+            s.staples = v;
+        }
+        if let Some(v) = onboarded {
+            s.onboarded = v;
+        }
+        s.pexels_key_set = false;
+        sqlx::query("UPDATE settings SET body = ? WHERE id = 1")
+            .bind(to_json(&s)?)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        self.settings().await
+    }
+
+    /// The person's Pexels key, for the Photos service only. Never sent to the front end.
+    pub async fn pexels_key(&self) -> Result<Option<String>> {
+        let row = sqlx::query("SELECT pexels_key FROM settings WHERE id = 1")
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(row
+            .and_then(|r| r.get::<Option<String>, _>("pexels_key"))
+            .filter(|k| !k.is_empty()))
+    }
+
+    /// Saves (or clears, with `None`) the Pexels key and returns the Settings.
+    pub async fn set_pexels_key(&self, key: Option<&str>) -> Result<Settings> {
+        let key = key.map(str::trim).filter(|k| !k.is_empty());
+        sqlx::query(
+            "INSERT INTO settings (id, body, pexels_key) VALUES (1, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET pexels_key = excluded.pexels_key",
+        )
+        .bind(to_json(&default_settings())?)
+        .bind(key)
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        self.settings().await
+    }
+
+    // ---------------------------------------------------------------- Recipes
+
+    /// Saves a full Recipe (insert or replace). Every card with its id, in any week, becomes `ready`.
+    pub async fn save_recipe(&self, recipe: &Recipe) -> Result<()> {
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        sqlx::query(
+            "INSERT INTO recipes (id, created_at, body) VALUES (?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET body = excluded.body",
+        )
+        .bind(&recipe.id)
+        .bind(&recipe.created_at)
+        .bind(to_json(recipe)?)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        sqlx::query(
+            "UPDATE menu_cards SET body = json_set(body, '$.recipeStatus', 'ready')
+             WHERE recipe_id = ?",
+        )
+        .bind(&recipe.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(())
+    }
+
+    /// A full Recipe, or `None` when it isn't written yet.
+    pub async fn recipe(&self, id: &str) -> Result<Option<Recipe>> {
+        let row = sqlx::query("SELECT body FROM recipes WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    /// Every saved Recipe, newest first.
+    pub async fn recipes(&self) -> Result<Vec<Recipe>> {
+        let rows = sqlx::query("SELECT body FROM recipes ORDER BY created_at DESC, rowid DESC")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(db)?;
+        rows.iter().map(body).collect()
+    }
+
+    // ---------------------------------------------------------------- Menus and cards
+
+    /// A week's Menu (status `empty`, no cards, when none was written yet).
+    pub async fn menu(&self, week: &str) -> Result<Menu> {
+        let week = weeks::parse(week)?;
+        let pick_limit = self.pick_limit().await?;
+        let row = sqlx::query("SELECT status, job_id FROM menus WHERE week = ?")
+            .bind(&week)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        let (status, job_id) = match row {
+            Some(r) => (
+                enum_from(r.get::<&str, _>("status"))?,
+                r.get::<Option<String>, _>("job_id"),
+            ),
+            None => (MenuStatus::Empty, None),
+        };
+        Ok(Menu {
+            cards: self.cards(&week).await?,
+            picks: self.picks(&week).await?,
+            week,
+            status,
+            pick_limit,
+            job_id,
+        })
+    }
+
+    /// A week's cards, in display order, with their cooked marks.
+    pub async fn cards(&self, week: &str) -> Result<Vec<RecipeCard>> {
+        let rows = sqlx::query(
+            "SELECT body, cooked FROM menu_cards WHERE week = ? ORDER BY position, rowid",
+        )
+        .bind(week)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                let mut card: RecipeCard = body(r)?;
+                card.cooked = r.get::<i64, _>("cooked") != 0;
+                Ok(card)
+            })
+            .collect()
+    }
+
+    /// One card of a week's Menu.
+    pub async fn card(&self, week: &str, recipe_id: &str) -> Result<Option<RecipeCard>> {
+        let row =
+            sqlx::query("SELECT body, cooked FROM menu_cards WHERE week = ? AND recipe_id = ?")
+                .bind(week)
+                .bind(recipe_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(db)?;
+        row.map(|r| {
+            let mut card: RecipeCard = body(&r)?;
+            card.cooked = r.get::<i64, _>("cooked") != 0;
+            Ok(card)
+        })
+        .transpose()
+    }
+
+    /// A week's picks, in the order picked.
+    pub async fn picks(&self, week: &str) -> Result<Vec<RecipeId>> {
+        let rows = sqlx::query("SELECT recipe_id FROM picks WHERE week = ? ORDER BY position")
+            .bind(week)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(rows.iter().map(|r| r.get("recipe_id")).collect())
+    }
+
+    /// Sets a week's Menu status and job (creating the Menu row if needed); cards and picks stay.
+    pub async fn set_menu_status(
+        &self,
+        week: &str,
+        status: MenuStatus,
+        job_id: Option<&str>,
+    ) -> Result<()> {
+        let week = weeks::parse(week)?;
+        sqlx::query(
+            "INSERT INTO menus (week, status, job_id, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT(week) DO UPDATE SET status = excluded.status, job_id = excluded.job_id,
+                                             updated_at = excluded.updated_at",
+        )
+        .bind(&week)
+        .bind(enum_str(&status)?)
+        .bind(job_id)
+        .bind(now())
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    /// Starts (or restarts) writing a week's Menu: clears its cards and picks, status `writing`.
+    pub async fn start_menu(&self, week: &str, job_id: Option<&str>) -> Result<()> {
+        let week = weeks::parse(week)?;
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        for sql in [
+            "DELETE FROM menu_cards WHERE week = ?",
+            "DELETE FROM picks WHERE week = ?",
+        ] {
+            sqlx::query(sql)
+                .bind(&week)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+        }
+        sqlx::query(
+            "INSERT OR REPLACE INTO menus (week, status, job_id, updated_at) VALUES (?, ?, ?, ?)",
+        )
+        .bind(&week)
+        .bind(enum_str(&MenuStatus::Writing)?)
+        .bind(job_id)
+        .bind(now())
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(())
+    }
+
+    /// Adds a card at the end of a week's Menu (creating the Menu as `writing` if needed). A card with the
+    /// same id already on that Menu is replaced in place, keeping its cooked mark.
+    pub async fn add_card(&self, week: &str, card: &RecipeCard) -> Result<()> {
+        let week = weeks::parse(week)?;
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        sqlx::query(
+            "INSERT OR IGNORE INTO menus (week, status, job_id, updated_at)
+             VALUES (?, 'writing', NULL, ?)",
+        )
+        .bind(&week)
+        .bind(now())
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        sqlx::query(
+            "INSERT INTO menu_cards (week, recipe_id, position, cooked, body)
+             VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM menu_cards WHERE week = ?), ?, ?)
+             ON CONFLICT(week, recipe_id) DO UPDATE SET body = excluded.body",
+        )
+        .bind(&week)
+        .bind(&card.id)
+        .bind(&week)
+        .bind(card.cooked)
+        .bind(to_json(&card_body(card))?)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(())
+    }
+
+    /// Replaces a card already on a week's Menu (same id), keeping its place and cooked mark.
+    pub async fn update_card(&self, week: &str, card: &RecipeCard) -> Result<()> {
+        let done = sqlx::query("UPDATE menu_cards SET body = ? WHERE week = ? AND recipe_id = ?")
+            .bind(to_json(&card_body(card))?)
+            .bind(week)
+            .bind(&card.id)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        if done.rows_affected() == 0 {
+            return Err(not_found(format!("card {} in {week}", card.id)));
+        }
+        Ok(())
+    }
+
+    /// Swaps one card for another in the same place. The old card's pick (if any) goes to the new card.
+    /// The new card's id must not already be on that week's Menu.
+    pub async fn replace_card(&self, week: &str, old_id: &str, card: &RecipeCard) -> Result<()> {
+        if card.id != old_id && self.card(week, &card.id).await?.is_some() {
+            return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
+        }
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        let done = sqlx::query(
+            "UPDATE menu_cards SET recipe_id = ?, cooked = 0, body = ? WHERE week = ? AND recipe_id = ?",
+        )
+        .bind(&card.id)
+        .bind(to_json(&card_body(card))?)
+        .bind(week)
+        .bind(old_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        if done.rows_affected() == 0 {
+            return Err(not_found(format!("card {old_id} in {week}")));
+        }
+        sqlx::query("UPDATE picks SET recipe_id = ? WHERE week = ? AND recipe_id = ?")
+            .bind(&card.id)
+            .bind(week)
+            .bind(old_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(())
+    }
+
+    /// Sets the full-Recipe status on every card with this id, in every week.
+    pub async fn set_recipe_status(&self, recipe_id: &str, status: RecipeStatus) -> Result<()> {
+        sqlx::query(
+            "UPDATE menu_cards SET body = json_set(body, '$.recipeStatus', ?) WHERE recipe_id = ?",
+        )
+        .bind(enum_str(&status)?)
+        .bind(recipe_id)
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    /// Sets the dish photo on every card with this id and on its full Recipe, if written.
+    pub async fn set_photo(&self, recipe_id: &str, photo: Option<&Photo>) -> Result<()> {
+        let photo = to_json(&photo)?;
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        for sql in [
+            "UPDATE menu_cards SET body = json_set(body, '$.photo', json(?)) WHERE recipe_id = ?",
+            "UPDATE recipes SET body = json_set(body, '$.photo', json(?)) WHERE id = ?",
+        ] {
+            sqlx::query(sql)
+                .bind(&photo)
+                .bind(recipe_id)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+        }
+        tx.commit().await.map_err(db)?;
+        Ok(())
+    }
+
+    /// Sets a week's picks. Each pick must be a card on that week's Menu, at most the Plan's recipes per
+    /// week, no repeats; Past weeks can't change.
+    pub async fn set_picks(
+        &self,
+        week: &str,
+        picks: &[RecipeId],
+        today: NaiveDate,
+    ) -> Result<Menu> {
+        let week = weeks::parse(week)?;
+        if weeks::kind(&week, today)? == WeekKind::Past {
+            return Err(invalid("a past week's picks can't change"));
+        }
+        let limit = self.pick_limit().await?;
+        if picks.len() > limit as usize {
+            return Err(invalid(format!(
+                "your Plan allows {limit} recipes per week"
+            )));
+        }
+        // Write first (takes the write lock), then check against the cards inside the same transaction, so
+        // a Menu rewrite or swap can't slip in between. Any error rolls the transaction back.
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        sqlx::query("DELETE FROM picks WHERE week = ?")
+            .bind(&week)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        let cards: Vec<String> =
+            sqlx::query_scalar("SELECT recipe_id FROM menu_cards WHERE week = ?")
+                .bind(&week)
+                .fetch_all(&mut *tx)
+                .await
+                .map_err(db)?;
+        for (i, pick) in picks.iter().enumerate() {
+            if picks[..i].contains(pick) {
+                return Err(invalid(format!("{pick} is picked twice")));
+            }
+            if !cards.contains(pick) {
+                return Err(not_found(format!("card {pick} in {week}")));
+            }
+        }
+        for (i, pick) in picks.iter().enumerate() {
+            sqlx::query("INSERT INTO picks (week, recipe_id, position) VALUES (?, ?, ?)")
+                .bind(&week)
+                .bind(pick)
+                .bind(i as i64)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+        }
+        tx.commit().await.map_err(db)?;
+        self.menu(&week).await
+    }
+
+    /// Marks a card cooked (or not) in its week and returns the updated card.
+    pub async fn set_cooked(
+        &self,
+        week: &str,
+        recipe_id: &str,
+        cooked: bool,
+    ) -> Result<RecipeCard> {
+        let week = weeks::parse(week)?;
+        let done = sqlx::query("UPDATE menu_cards SET cooked = ? WHERE week = ? AND recipe_id = ?")
+            .bind(cooked)
+            .bind(&week)
+            .bind(recipe_id)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        if done.rows_affected() == 0 {
+            return Err(not_found(format!("card {recipe_id} in {week}")));
+        }
+        self.card(&week, recipe_id)
+            .await?
+            .ok_or_else(|| not_found(format!("card {recipe_id} in {week}")))
+    }
+
+    // ---------------------------------------------------------------- Weeks
+
+    /// One week's tab or Past weeks summary, seen from `today`.
+    pub async fn week_summary(&self, week: &str, today: NaiveDate) -> Result<WeekSummary> {
+        let week = weeks::parse(week)?;
+        let (start_date, end_date, label) = weeks::dates(&week)?;
+        let row = sqlx::query(
+            "SELECT
+               (SELECT status FROM menus WHERE week = ?1) AS status,
+               (SELECT COUNT(*) FROM picks WHERE week = ?1) AS picks,
+               (SELECT COUNT(*) FROM menu_cards WHERE week = ?1 AND cooked = 1) AS cooked,
+               EXISTS (SELECT 1 FROM orders WHERE week = ?1) AS ordered",
+        )
+        .bind(&week)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db)?;
+        let menu_status = match row.get::<Option<&str>, _>("status") {
+            Some(s) => enum_from(s)?,
+            None => MenuStatus::Empty,
+        };
+        Ok(WeekSummary {
+            kind: weeks::kind(&week, today)?,
+            start_date,
+            end_date,
+            label,
+            menu_status,
+            picks: row.get::<i64, _>("picks") as u32,
+            cooked: row.get::<i64, _>("cooked") as u32,
+            ordered: row.get::<bool, _>("ordered"),
+            id: week,
+        })
+    }
+
+    /// The Menu tabs: this week and the next two.
+    pub async fn list_weeks(&self, today: NaiveDate) -> Result<Vec<WeekSummary>> {
+        let mut out = Vec::with_capacity(weeks::TAB_WEEKS);
+        for week in weeks::tab_weeks(today) {
+            out.push(self.week_summary(&week, today).await?);
+        }
+        Ok(out)
+    }
+
+    /// Every week before this one that has a Menu or an Order, newest first, with its picked cards (and
+    /// their cooked marks) and its latest Order.
+    pub async fn past_weeks(&self, today: NaiveDate) -> Result<Vec<PastWeek>> {
+        let this_week = weeks::week_id(today);
+        let rows =
+            sqlx::query("SELECT week FROM menus UNION SELECT week FROM orders ORDER BY week DESC")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(db)?;
+        let mut out = Vec::new();
+        for row in rows {
+            let week: String = row.get("week");
+            // Ids sort as dates ("2026-W09" < "2026-W49" < "2027-W01").
+            if week >= this_week {
+                continue;
+            }
+            let cards = self.cards(&week).await?;
+            let picks = self
+                .picks(&week)
+                .await?
+                .into_iter()
+                .filter_map(|id| cards.iter().find(|c| c.id == id).cloned())
+                .collect();
+            out.push(PastWeek {
+                week: self.week_summary(&week, today).await?,
+                picks,
+                order: self.latest_order(&week).await?,
+            });
+        }
+        Ok(out)
+    }
+
+    // ---------------------------------------------------------------- Box
+
+    /// Saves a week's Box (Pantry moves and checklist ticks included).
+    pub async fn save_box(&self, week_box: &WeekBox) -> Result<()> {
+        let week = weeks::parse(&week_box.week)?;
+        sqlx::query("INSERT OR REPLACE INTO boxes (week, body) VALUES (?, ?)")
+            .bind(&week)
+            .bind(to_json(week_box)?)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(())
+    }
+
+    /// A week's saved Box, if one was built.
+    pub async fn week_box(&self, week: &str) -> Result<Option<WeekBox>> {
+        let row = sqlx::query("SELECT body FROM boxes WHERE week = ?")
+            .bind(week)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    // ---------------------------------------------------------------- Orders
+
+    /// Saves what an Order did (insert or replace by id).
+    pub async fn save_order(&self, order: &OrderResult) -> Result<()> {
+        let week = weeks::parse(&order.week)?;
+        sqlx::query(
+            "INSERT OR REPLACE INTO orders (id, week, finished_at, body) VALUES (?, ?, ?, ?)",
+        )
+        .bind(&order.id)
+        .bind(&week)
+        .bind(&order.finished_at)
+        .bind(to_json(order)?)
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    pub async fn order(&self, id: &str) -> Result<Option<OrderResult>> {
+        let row = sqlx::query("SELECT body FROM orders WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    /// A week's most recent Order.
+    pub async fn latest_order(&self, week: &str) -> Result<Option<OrderResult>> {
+        let row = sqlx::query(
+            "SELECT body FROM orders WHERE week = ? ORDER BY finished_at DESC, rowid DESC LIMIT 1",
+        )
+        .bind(week)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    // ---------------------------------------------------------------- Jobs
+
+    /// Saves a job (insert or update by id). Keep `createdAt` as first saved: the sort column keeps the
+    /// first value. Timestamps sort as text, so write them with [`now`] (whole seconds, `Z`).
+    pub async fn save_job(&self, job: &Job) -> Result<()> {
+        sqlx::query(
+            "INSERT INTO jobs (id, kind, status, week, created_at, updated_at, body)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET status = excluded.status, week = excluded.week,
+                 updated_at = excluded.updated_at, body = excluded.body",
+        )
+        .bind(&job.id)
+        .bind(enum_str(&job.kind)?)
+        .bind(enum_str(&job.status)?)
+        .bind(&job.week)
+        .bind(&job.created_at)
+        .bind(&job.updated_at)
+        .bind(to_json(job)?)
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    pub async fn job(&self, id: &str) -> Result<Option<Job>> {
+        let row = sqlx::query("SELECT body FROM jobs WHERE id = ?")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db)?;
+        row.as_ref().map(body).transpose()
+    }
+
+    /// Jobs not in a final status (done, no_recipe, failed, cancelled), oldest first: what to resume or
+    /// mark failed after a restart.
+    pub async fn unfinished_jobs(&self) -> Result<Vec<Job>> {
+        let rows = sqlx::query(
+            "SELECT body FROM jobs
+             WHERE status NOT IN ('done', 'no_recipe', 'failed', 'cancelled')
+             ORDER BY created_at, rowid",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        rows.iter().map(body).collect()
+    }
+
+    /// The most recent jobs, newest first.
+    pub async fn recent_jobs(&self, limit: u32) -> Result<Vec<Job>> {
+        let rows =
+            sqlx::query("SELECT body FROM jobs ORDER BY created_at DESC, rowid DESC LIMIT ?")
+                .bind(i64::from(limit))
+                .fetch_all(&self.pool)
+                .await
+                .map_err(db)?;
+        rows.iter().map(body).collect()
+    }
+}
+
+/// A card as stored: the week-specific `cooked` mark lives in its own column.
+fn card_body(card: &RecipeCard) -> RecipeCard {
+    RecipeCard {
+        cooked: false,
+        ..card.clone()
+    }
+}
