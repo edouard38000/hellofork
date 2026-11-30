@@ -34,8 +34,9 @@ fn running() -> &'static Mutex<HashMap<String, (JobKind, String)>> {
     RUNNING.get_or_init(Default::default)
 }
 
-/// Serializes "check what runs, then start": two presses (desktop and phone) can't both start a job.
-fn start_lock() -> &'static tokio::sync::Mutex<()> {
+/// Serializes "check what runs, then start": two presses (desktop and phone) can't both start a job. Past
+/// weeks' re-add takes it too, so a brought-back card can't land between a rewrite's checks and its start.
+pub(crate) fn start_lock() -> &'static tokio::sync::Mutex<()> {
     static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(Default::default)
 }
@@ -89,8 +90,8 @@ pub struct MenuWriter {
 }
 
 impl MenuWriter {
-    /// Starts writing `week`'s Menu: clears its cards and picks, saves a `menu` Job and runs it in the
-    /// background. A Menu already being written returns its running Job instead of starting a second one.
+    /// Starts writing `week`'s Menu: clears the Agent's cards and their picks (cards the person brought there,
+    /// from Past weeks or a video, stay with their picks), saves a `menu` Job and runs it in the background. A Menu already being written returns its running Job instead of starting a second one.
     pub async fn start_menu(&self, week: &str) -> Result<Job> {
         let week = weeks::parse(week)?;
         if weeks::kind(&week, weeks::today())? == WeekKind::Past {
@@ -231,7 +232,15 @@ impl MenuWriter {
             .runner
             .run_json::<MenuDraft>(self.agent, &prompt, &[], &[])
             .await?;
-        let cards = cards_from_draft(draft, plan, self.agent, &HashSet::new());
+        // Not a dish the person already brought onto this Menu.
+        let kept: HashSet<String> = self
+            .store
+            .cards(week)
+            .await?
+            .iter()
+            .map(|c| norm(&c.title))
+            .collect();
+        let cards = cards_from_draft(draft, plan, self.agent, &kept);
         if cards.is_empty() {
             return Err(CoreError::new(
                 ErrorCode::AgentFailed,

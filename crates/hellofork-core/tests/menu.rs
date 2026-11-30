@@ -373,3 +373,112 @@ async fn a_menu_left_writing_by_a_closed_app_becomes_failed() {
     assert_eq!(err.code, ErrorCode::Invalid);
     assert_eq!(finish(&w.store, &again.id).await.status, JobStatus::Done);
 }
+
+/// The fixture Recipes (`src/data/fixtures/recipes.json`): Honey Garlic Chicken (the Agent's) and Lemon
+/// Butter Salmon (a Video import) among them.
+fn fixture_recipes() -> Vec<Recipe> {
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/recipes.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn a_new_menu_keeps_the_cards_the_person_brought_and_their_picks() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    fake.answer(2, &six_cards());
+    let w = writer(&fake, false).await;
+    w.store
+        .save_plan(&Plan {
+            recipes_per_week: 3,
+            ..plan()
+        })
+        .await
+        .unwrap();
+    // Next week: the other tests swap on this week, and a running swap (process-wide) blocks a Menu write.
+    let week = weeks::shift(&this_week(), 1).unwrap();
+    let job = w.start_menu(&week).await.unwrap();
+    assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+    let agent_pick = w.store.menu(&week).await.unwrap().cards[1].clone();
+
+    // Brought back from Past weeks ("Cook again") and imported from a video.
+    let recipes = fixture_recipes();
+    for r in &recipes {
+        w.store.save_recipe(r).await.unwrap();
+    }
+    hellofork_core::past_weeks::add_to_week(
+        &w.store,
+        "r_honey_garlic_chicken",
+        &week,
+        weeks::today(),
+    )
+    .await
+    .unwrap();
+    let salmon = recipes
+        .iter()
+        .find(|r| r.id == "r_lemon_butter_salmon")
+        .unwrap();
+    let video_card = hellofork_core::video::card_for(
+        &salmon.id,
+        &salmon.draft,
+        salmon.photo.clone(),
+        salmon.origin.clone(),
+    );
+    w.store.add_card(&week, &video_card).await.unwrap();
+    let picks = vec![
+        agent_pick.id.clone(),
+        "r_honey_garlic_chicken".to_string(),
+        "r_lemon_butter_salmon".to_string(),
+    ];
+    w.store
+        .set_picks(&week, &picks, weeks::today())
+        .await
+        .unwrap();
+
+    // "Write a new Menu": the Agent's cards go, with their pick; the person's stay, picked.
+    let job = w.start_menu(&week).await.unwrap();
+    let writing = w.store.menu(&week).await.unwrap();
+    assert_eq!(writing.status, MenuStatus::Writing);
+    let kept: Vec<&str> = writing.cards.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(kept, ["r_honey_garlic_chicken", "r_lemon_butter_salmon"]);
+    assert_eq!(
+        writing.picks,
+        ["r_honey_garlic_chicken", "r_lemon_butter_salmon"]
+    );
+
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+    let menu = w.store.menu(&week).await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Ready);
+    assert_eq!(
+        menu.picks,
+        ["r_honey_garlic_chicken", "r_lemon_butter_salmon"]
+    );
+    assert!(menu.cards.iter().all(|c| c.id != agent_pick.id));
+    let titles: Vec<&str> = menu.cards.iter().map(|c| c.title.as_str()).collect();
+    // The kept cards first, then the Agent's new ones, without a second Honey Garlic Chicken.
+    assert_eq!(
+        titles,
+        [
+            "Honey Garlic Chicken",
+            "Lemon Butter Salmon",
+            "Seared Salmon Rice Bowl",
+            "Black Bean Tacos",
+            "Beef & Broccoli Stir-Fry",
+            "Shrimp Scampi Linguine",
+            "Turkey Chili",
+        ]
+    );
+    assert!(fake.prompt(2).contains("Write 9 recipe cards"));
+
+    // A third write still keeps them: they stay the person's.
+    fake.answer(3, &six_cards());
+    let job = w.start_menu(&week).await.unwrap();
+    assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+    let menu = w.store.menu(&week).await.unwrap();
+    assert_eq!(
+        menu.picks,
+        ["r_honey_garlic_chicken", "r_lemon_butter_salmon"]
+    );
+    assert_eq!(menu.cards.len(), 7);
+}

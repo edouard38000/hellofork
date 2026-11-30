@@ -470,13 +470,15 @@ impl Store {
         Ok(())
     }
 
-    /// Starts (or restarts) writing a week's Menu: clears its cards and picks, status `writing`.
+    /// Starts (or restarts) writing a week's Menu, status `writing`: clears the Agent's cards and their
+    /// picks. Cards the person brought there ([`CardSource::Person`]) stay, in their places, with their picks.
     pub async fn start_menu(&self, week: &str, job_id: Option<&str>) -> Result<()> {
         let week = weeks::parse(week)?;
         let mut tx = self.pool.begin().await.map_err(db)?;
         for sql in [
-            "DELETE FROM menu_cards WHERE week = ?",
-            "DELETE FROM picks WHERE week = ?",
+            "DELETE FROM menu_cards WHERE week = ?1 AND source = 'agent'",
+            "DELETE FROM picks WHERE week = ?1
+               AND recipe_id NOT IN (SELECT recipe_id FROM menu_cards WHERE week = ?1)",
         ] {
             sqlx::query(sql)
                 .bind(&week)
@@ -484,8 +486,11 @@ impl Store {
                 .await
                 .map_err(db)?;
         }
+        // An upsert, not `INSERT OR REPLACE`: replacing the Menu row would cascade-delete its kept cards.
         sqlx::query(
-            "INSERT OR REPLACE INTO menus (week, status, job_id, updated_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO menus (week, status, job_id, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT(week) DO UPDATE SET status = excluded.status, job_id = excluded.job_id,
+                                             updated_at = excluded.updated_at",
         )
         .bind(&week)
         .bind(enum_str(&MenuStatus::Writing)?)
@@ -498,9 +503,21 @@ impl Store {
         Ok(())
     }
 
-    /// Adds a card at the end of a week's Menu (creating the Menu as `writing` if needed). A card with the
-    /// same id already on that Menu is replaced in place, keeping its cooked mark.
+    /// Adds a card at the end of a week's Menu (creating the Menu as `writing` if needed), from
+    /// [`CardSource::of`] its origin. A card with the same id already on that Menu is replaced in place,
+    /// keeping its cooked mark.
     pub async fn add_card(&self, week: &str, card: &RecipeCard) -> Result<()> {
+        self.add_card_from(week, card, CardSource::of(card)).await
+    }
+
+    /// [`Store::add_card`], saying who put the card there. A card already on that Menu keeps `person` once it
+    /// has it.
+    pub async fn add_card_from(
+        &self,
+        week: &str,
+        card: &RecipeCard,
+        source: CardSource,
+    ) -> Result<()> {
         let week = weeks::parse(week)?;
         let mut tx = self.pool.begin().await.map_err(db)?;
         sqlx::query(
@@ -513,15 +530,17 @@ impl Store {
         .await
         .map_err(db)?;
         sqlx::query(
-            "INSERT INTO menu_cards (week, recipe_id, position, cooked, body)
-             VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM menu_cards WHERE week = ?), ?, ?)
-             ON CONFLICT(week, recipe_id) DO UPDATE SET body = excluded.body",
+            "INSERT INTO menu_cards (week, recipe_id, position, cooked, body, source)
+             VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM menu_cards WHERE week = ?), ?, ?, ?)
+             ON CONFLICT(week, recipe_id) DO UPDATE SET body = excluded.body,
+                 source = CASE WHEN excluded.source = 'person' THEN 'person' ELSE menu_cards.source END",
         )
         .bind(&week)
         .bind(&card.id)
         .bind(&week)
         .bind(card.cooked)
         .bind(to_json(&card_body(card))?)
+        .bind(source.as_str())
         .execute(&mut *tx)
         .await
         .map_err(db)?;
@@ -545,14 +564,16 @@ impl Store {
     }
 
     /// Swaps one card for another in the same place. The old card's pick (if any) goes to the new card.
-    /// The new card's id must not already be on that week's Menu.
+    /// The new card's id must not already be on that week's Menu. The new card is the Agent's
+    /// ([`CardSource::Agent`]), whoever put the old one there.
     pub async fn replace_card(&self, week: &str, old_id: &str, card: &RecipeCard) -> Result<()> {
         if card.id != old_id && self.card(week, &card.id).await?.is_some() {
             return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
         }
         let mut tx = self.pool.begin().await.map_err(db)?;
         let done = sqlx::query(
-            "UPDATE menu_cards SET recipe_id = ?, cooked = 0, body = ? WHERE week = ? AND recipe_id = ?",
+            "UPDATE menu_cards SET recipe_id = ?, cooked = 0, body = ?, source = 'agent'
+             WHERE week = ? AND recipe_id = ?",
         )
         .bind(&card.id)
         .bind(to_json(&card_body(card))?)
@@ -911,6 +932,34 @@ impl Store {
                 .await
                 .map_err(db)?;
         rows.iter().map(body).collect()
+    }
+}
+
+/// Who put a card on its week's Menu (the `menu_cards.source` column; storage only, not in the contract).
+/// Writing a new Menu replaces the Agent's cards and keeps the person's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardSource {
+    /// Written by the Agent for that Menu (a Menu write or a swap).
+    Agent,
+    /// Brought there by the person: Past weeks' "Cook again" or Video import.
+    Person,
+}
+
+impl CardSource {
+    /// From the card's origin: a Video import card is the person's, any other the Agent's. A card brought
+    /// back from Past weeks says [`CardSource::Person`] itself ([`Store::add_card_from`]).
+    pub fn of(card: &RecipeCard) -> Self {
+        match card.origin {
+            Origin::VideoImport { .. } => Self::Person,
+            Origin::Agent { .. } => Self::Agent,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Agent => "agent",
+            Self::Person => "person",
+        }
     }
 }
 
