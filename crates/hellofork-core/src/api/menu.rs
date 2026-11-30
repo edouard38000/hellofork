@@ -61,8 +61,8 @@ impl Core {
     }
 
     /// `menu.addToWeek`: Puts an existing Recipe on a week's Menu (Past weeks re-add) without a new Agent run.
-    pub async fn add_to_week(&self, _recipe_id: RecipeId, _week: WeekId) -> Result<Menu> {
-        Err(CoreError::not_built_yet("menu.addToWeek"))
+    pub async fn add_to_week(&self, recipe_id: RecipeId, week: WeekId) -> Result<Menu> {
+        crate::past_weeks::add_to_week(self.store().await?, &recipe_id, &week, weeks::today()).await
     }
 
     /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent, the store and the Photos service.

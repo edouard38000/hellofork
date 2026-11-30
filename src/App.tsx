@@ -12,6 +12,7 @@ import { Wordmark } from "./ui/components";
 import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
 import { ConnectInstacart } from "./screens/ConnectInstacart/ConnectInstacart";
 import { MenuScreen } from "./screens/Menu/MenuScreen";
+import { PastWeeksScreen } from "./screens/PastWeeks/PastWeeksScreen";
 import { PlanPicker } from "./screens/PlanPicker/PlanPicker";
 import { PickStore } from "./screens/PickStore/PickStore";
 import { Settings } from "./screens/Settings/Settings";
@@ -58,6 +59,7 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   plan: () => <PlanPicker />,
   menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
   "video-import": () => <VideoImportScreen />,
+  "past-weeks": () => <PastWeeksScreen />,
 };
 
 export function App() {

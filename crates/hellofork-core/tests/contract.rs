@@ -175,6 +175,8 @@ const BUILT: &[&str] = &[
     // Ticket #12 (Video import): tests/video_import.rs. They run yt-dlp, ffmpeg and the Agent.
     "videoImport.start",
     "videoImport.list",
+    // Ticket #11 (Past weeks re-add): tests/past_weeks.rs.
+    "menu.addToWeek",
 ];
 
 #[tokio::test]
