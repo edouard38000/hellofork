@@ -144,9 +144,3 @@
     min-width: 0;
   }
 }
-.box__writing {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--hf-text-16);
-}

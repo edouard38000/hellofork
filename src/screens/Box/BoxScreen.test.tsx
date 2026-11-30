@@ -111,3 +111,71 @@ test("the Box picks up a recipe once it's written, then the Order comes back", a
   expect(await screen.findByRole("link", { name: /Order \d+ items/ }, { timeout: 6000 })).toBeInTheDocument();
   expect(screen.queryByText(/still being written/)).not.toBeInTheDocument();
 }, 10000);
+
+// Picks the Box is still missing (B4): picks whose Recipe isn't in the Box.
+function addPicks(fakes: ReturnType<typeof createFakeAdapters>, n: number, status: "writing" | "failed") {
+  // The last `n` picks lose their Recipe: out of the Box, their cards `status`.
+  const menu = fakes.store.menus.get("2026-W49")!;
+  const box = fakes.store.boxes.get("2026-W49")!;
+  const ids = menu.picks.slice(-n);
+  fakes.store.menus.set("2026-W49", { ...menu, cards: menu.cards.map((c) => (ids.includes(c.id) ? { ...c, recipeStatus: status } : c)) });
+  fakes.store.boxes.set("2026-W49", { ...box, recipeIds: box.recipeIds.filter((id) => !ids.includes(id)) });
+  return menu.cards.filter((c) => ids.includes(c.id));
+}
+// Every Box line moved to the Pantry, so the Order has nothing to buy.
+function allPantry(fakes: ReturnType<typeof createFakeAdapters>) {
+  const box = fakes.store.boxes.get("2026-W49")!;
+  fakes.store.boxes.set("2026-W49", { ...box, lines: box.lines.map((l) => ({ ...l, pantry: true })) });
+}
+
+test("with unwritten picks the Box shows the waiting state, never 'Nothing to buy'", async () => {
+  const fakes = createFakeAdapters();
+  allPantry(fakes);
+  addPicks(fakes, 2, "writing");
+  render(
+    <AdaptersProvider value={fakes}>
+      <BoxScreen week="2026-W49" />
+    </AdaptersProvider>,
+  );
+  expect(await screen.findByText(/2 picked recipes are still being written/)).toBeInTheDocument();
+  expect(screen.queryByText(/Nothing to buy/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Waiting for 2 recipes/ })).toBeDisabled();
+});
+
+test("with a failed pick the Box never says 'Nothing to buy' either", async () => {
+  const fakes = createFakeAdapters();
+  allPantry(fakes);
+  addPicks(fakes, 1, "failed");
+  render(
+    <AdaptersProvider value={fakes}>
+      <BoxScreen week="2026-W49" />
+    </AdaptersProvider>,
+  );
+  expect(await screen.findByText(/1 picked recipe couldn't be written/)).toBeInTheDocument();
+  expect(screen.queryByText(/Nothing to buy/)).not.toBeInTheDocument();
+});
+
+test("'Nothing to buy' shows once every pick is written and every line is a Pantry item", async () => {
+  const fakes = createFakeAdapters();
+  allPantry(fakes);
+  render(
+    <AdaptersProvider value={fakes}>
+      <BoxScreen week="2026-W49" />
+    </AdaptersProvider>,
+  );
+  expect(await screen.findByText("Nothing to buy: every item is in your Pantry.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Nothing to order/ })).toBeDisabled();
+  expect(screen.queryByText(/still being written|couldn't be written/)).not.toBeInTheDocument();
+});
+
+test("a failed pick offers 'Try again', which asks the Agent to write it again", async () => {
+  const fakes = createFakeAdapters();
+  const [card] = addPicks(fakes, 1, "failed");
+  render(
+    <AdaptersProvider value={fakes}>
+      <BoxScreen week="2026-W49" />
+    </AdaptersProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: `Try again: ${card.title}` }));
+  await waitFor(() => expect([...fakes.store.jobs.values()].some((j) => j.kind === "recipe" && j.recipeId === card.id)).toBe(true));
+});

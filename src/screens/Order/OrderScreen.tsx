@@ -3,13 +3,17 @@
 // (keep them, empty it, or stop) and nothing is added until the person answers. When it is done, the OrderResult
 // lists what was added, what was already there and what wasn't found, and the big button opens Instacart's checkout
 // in the browser (settings.openExternal). HelloFork never checks out or pays. A list-only Agent gets the Store list:
-// one Instacart search link per Order line, no Agent run.
+// one Instacart search link per Order line, no Agent run. While a picked Recipe isn't in the Box yet (still being
+// written, or failed), the Order holds however the screen is reached: the same waiting text as the Box, the fill
+// button disabled and no Store list (ticket #52; the core refuses order.start too).
 import { useEffect, useRef, useState } from "react";
 import type { CartAnswer, Job, MissedLine, OrderResult, StoreList, WeekId } from "../../contract";
 import { useAdapters } from "../../adapters";
+import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import { PickHoldNotice, usePickHold } from "../Box/pickHold";
 import "./order.css";
 
 const POLL_MS = 1000;
@@ -188,7 +192,7 @@ function CartSheet({ job, onAnswer, busy }: { job: Job; onAnswer: (a: CartAnswer
   );
 }
 
-function FillView({ week, storeName }: { week: WeekId; storeName: string }) {
+function FillView({ week, storeName, held }: { week: WeekId; storeName: string; held: boolean }) {
   const { order, jobs } = useAdapters();
   const previous = useAsync(() => order.getResult(week), [week]);
   const [job, setJob] = useState<Job | null>(null);
@@ -242,7 +246,10 @@ function FillView({ week, storeName }: { week: WeekId; storeName: string }) {
       (e: unknown) => alive.current && setError({ text: message(e), retry }),
     ).finally(() => alive.current && setBusy(false));
   };
-  const start = () => run(order.start(week), start);
+  const start = () => {
+    if (held) return;
+    run(order.start(week), start);
+  };
   const answer = (a: CartAnswer) => {
     if (!job) return;
     const again = () => answer(a);
@@ -280,7 +287,7 @@ function FillView({ week, storeName }: { week: WeekId; storeName: string }) {
         </div>
       ) : (
         <div className="order__bar">
-          <button type="button" className="btn btn--primary btn--block order__fill" onClick={start} disabled={busy}>
+          <button type="button" className="btn btn--primary btn--block order__fill" onClick={start} disabled={busy || held}>
             <Icon name="basket" size={22} /> {result ? `Fill my ${storeName} cart again` : `Fill my ${storeName} cart`}
           </button>
         </div>
@@ -303,6 +310,38 @@ function ListView({ week }: { week: WeekId }) {
   return <StoreListView list={list.data} />;
 }
 
+/** The Order for a week: held while a pick isn't in the Box, then the fill button or the Store list. */
+function OrderBody({ week, full, storeName }: { week: WeekId; full: boolean; storeName: string }) {
+  const { order } = useAdapters();
+  const box = useAsync(() => order.getBox(week), [week]);
+  const { setData: setBox } = box;
+  const hold = usePickHold(week, box.data?.recipeIds, () => {
+    order.getBox(week).then(setBox, () => {});
+  });
+  const held = hold.held || !!box.error;
+  const missing = hold.writing.length + hold.failed.length;
+  return (
+    <>
+      {box.error ? <ErrorState message={`Can't check your box: ${box.error}`} onRetry={box.reload} /> : null}
+      <PickHoldNotice hold={hold} week={week} />
+      {missing ? (
+        <p>
+          <a className="btn btn--secondary" href={href({ screen: "box", week })}>
+            <Icon name="back" size={18} /> Back to your box
+          </a>
+        </p>
+      ) : null}
+      {!hold.ready && !hold.error && !box.error ? (
+        <Spinner label="Checking your recipes" />
+      ) : full ? (
+        <FillView week={week} storeName={storeName} held={held} />
+      ) : !held ? (
+        <ListView week={week} />
+      ) : null}
+    </>
+  );
+}
+
 /** The Order screen for a week, or this week when the route names none. */
 export function OrderScreen({ week }: { week?: WeekId }) {
   const { menu, settings } = useAdapters();
@@ -317,8 +356,7 @@ export function OrderScreen({ week }: { week?: WeekId }) {
   if (weeks.error) body = <ErrorState message={weeks.error} onRetry={weeks.reload} />;
   else if (prefs.error) body = <ErrorState message={prefs.error} onRetry={prefs.reload} />;
   else if (!current || !s) body = <Spinner label="Loading your Order" />;
-  else if (full) body = <FillView week={current} storeName={s.store?.name ?? "Instacart"} />;
-  else body = <ListView week={current} />;
+  else body = <OrderBody week={current} full={full} storeName={s.store?.name ?? "Instacart"} />;
 
   return (
     <section className="order" aria-labelledby="screen-title">

@@ -1,0 +1,25 @@
+/* The hold on the Order (pickHold.tsx), shown on the Box and the Order screen alike. */
+
+.hold__writing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--hf-text-16);
+}
+.hold__failed {
+  font-size: var(--hf-text-16);
+}
+.hold__failed-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hold__failed-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}

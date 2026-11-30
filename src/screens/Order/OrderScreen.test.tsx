@@ -1,7 +1,7 @@
 // The Order screen against the test-only fake adapters (shared fixtures): the cart question before anything is
 // added, the result with its checkout button, and the Store list for a list-only Agent. Links open through
 // settings.openExternal, never in the app.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { OrderScreen } from "./OrderScreen";
@@ -91,4 +91,98 @@ test("a running Order is picked up again after leaving the screen", async () => 
     </AdaptersProvider>,
   );
   expect(await screen.findByRole("dialog", { name: "Your cart already has items" })).toBeInTheDocument();
+});
+
+// Picks the Box is still missing (B5): picks whose Recipe isn't in the Box.
+function addPicks(f: ReturnType<typeof createFakeAdapters>, n: number, status: "writing" | "failed") {
+  // The last `n` picks lose their Recipe: out of the Box, their cards `status`.
+  const menu = f.store.menus.get("2026-W49")!;
+  const box = f.store.boxes.get("2026-W49")!;
+  const ids = menu.picks.slice(-n);
+  f.store.menus.set("2026-W49", { ...menu, cards: menu.cards.map((c) => (ids.includes(c.id) ? { ...c, recipeStatus: status } : c)) });
+  f.store.boxes.set("2026-W49", { ...box, recipeIds: box.recipeIds.filter((id) => !ids.includes(id)) });
+  return menu.cards.filter((c) => ids.includes(c.id));
+}
+const listOnly = (f: ReturnType<typeof createFakeAdapters>) => {
+  f.store.settings = { ...f.store.settings, reach: { ...f.store.settings.reach!, reach: "list_only" } };
+};
+
+test("reached by URL with a pick still being written, the fill button is disabled and the Box is one link away", async () => {
+  renderOrder((f) => addPicks(f, 2, "writing"));
+  expect(await screen.findByText(/2 picked recipes are still being written/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeDisabled();
+  expect(screen.getByRole("link", { name: /Back to your box/ })).toHaveAttribute("href", "#/box?week=2026-W49");
+});
+
+test("a list-only Agent with a pick still being written gets no Store list", async () => {
+  renderOrder((f) => {
+    listOnly(f);
+    addPicks(f, 1, "writing");
+  });
+  expect(await screen.findByText(/1 picked recipe is still being written/)).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Store list" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Back to your box/ })).toHaveAttribute("href", "#/box?week=2026-W49");
+});
+
+test("a failed pick holds the Order in both modes", async () => {
+  renderOrder((f) => addPicks(f, 1, "failed"));
+  expect(await screen.findByText(/1 picked recipe couldn't be written/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeDisabled();
+  cleanup();
+  renderOrder((f) => {
+    listOnly(f);
+    addPicks(f, 1, "failed");
+  });
+  expect(await screen.findByText(/1 picked recipe couldn't be written/)).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Store list" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Back to your box/ })).toBeInTheDocument();
+});
+
+test("'Try again' on a failed pick writes it again from the Order screen, and the Order keeps waiting", async () => {
+  let card = { id: "", title: "" };
+  const fakes = renderOrder((f) => {
+    [card] = addPicks(f, 1, "failed");
+    // Like the core: writing a Recipe again marks its card "writing".
+    const write = f.recipe.write;
+    f.recipe.write = async (id) => {
+      const m = f.store.menus.get("2026-W49")!;
+      f.store.menus.set("2026-W49", { ...m, cards: m.cards.map((c) => (c.id === id ? { ...c, recipeStatus: "writing" as const } : c)) });
+      return write(id);
+    };
+  });
+  fireEvent.click(await screen.findByRole("button", { name: `Try again: ${card.title}` }));
+  expect(await screen.findByText(/1 picked recipe is still being written/)).toBeInTheDocument();
+  expect(screen.queryByText(/couldn't be written/)).not.toBeInTheDocument();
+  expect([...fakes.store.jobs.values()].some((j) => j.kind === "recipe" && j.recipeId === card.id)).toBe(true);
+  expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeDisabled();
+});
+
+test("with every pick in the Box the fill button is enabled", async () => {
+  renderOrder();
+  await waitFor(() => expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeEnabled());
+  expect(screen.queryByRole("link", { name: /Back to your box/ })).not.toBeInTheDocument();
+});
+
+test("a write that answers before its card says 'writing' still shows the pick as being written", async () => {
+  // The core answers recipe.write once the Job is queued; the card turns "writing" a moment later.
+  let card = { id: "", title: "" };
+  renderOrder((f) => {
+    [card] = addPicks(f, 1, "failed");
+  });
+  fireEvent.click(await screen.findByRole("button", { name: `Try again: ${card.title}` }));
+  expect(await screen.findByText(/1 picked recipe is still being written/)).toBeInTheDocument();
+  // The Menu poll after the write still reads "failed": the pick stays in the waiting state.
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.getByText(/1 picked recipe is still being written/)).toBeInTheDocument();
+  expect(screen.queryByText(/couldn't be written/)).not.toBeInTheDocument();
+});
+
+test("a Menu that can't be read keeps the Order held", async () => {
+  renderOrder((f) => {
+    f.menu.getMenu = async () => {
+      throw new Error("offline");
+    };
+  });
+  expect(await screen.findByText(/Can't check your picked recipes/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeDisabled();
 });
