@@ -1,0 +1,332 @@
+// The Order (ticket #10), laid out like a meal-kit service's checkout. An Agent with full cart fill gets "Fill my cart":
+// order.start runs the Agent's Order run (a Job, polled with jobs.get); a cart that already has items asks first
+// (keep them, empty it, or stop) and nothing is added until the person answers. When it is done, the OrderResult
+// lists what was added, what was already there and what wasn't found, and the big button opens Instacart's checkout
+// in the browser (settings.openExternal). HelloFork never checks out or pays. A list-only Agent gets the Store list:
+// one Instacart search link per Order line, no Agent run.
+import { useEffect, useRef, useState } from "react";
+import type { CartAnswer, Job, MissedLine, OrderResult, StoreList, WeekId } from "../../contract";
+import { useAdapters } from "../../adapters";
+import { Icon } from "../../ui/Icon";
+import { Sheet } from "../../ui/Sheet";
+import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import "./order.css";
+
+const POLL_MS = 1000;
+const POLL_MAX_MS = 8000;
+/** The running Order's job id, so leaving the screen and coming back picks it up again. */
+const JOB_KEY = "hellofork.order.job";
+
+function savedJob(week: WeekId): string | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(JOB_KEY) ?? "null") as { week: string; id: string } | null;
+    return v && v.week === week ? v.id : null;
+  } catch {
+    return null;
+  }
+}
+function saveJob(week: WeekId, id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(JOB_KEY, JSON.stringify({ week, id }));
+    else sessionStorage.removeItem(JOB_KEY);
+  } catch {
+    // Storage off: the Order still runs, it just isn't picked up again after leaving the screen.
+  }
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const FINAL = new Set<Job["status"]>(["done", "failed", "cancelled"]);
+
+function Note() {
+  return (
+    <p className="order__note">
+      <Icon name="shield" size={18} /> HelloFork fills your cart only. You review and pay on Instacart yourself.
+    </p>
+  );
+}
+
+function SearchLink({ label, url }: { label: string; url: string }) {
+  const { settings } = useAdapters();
+  return (
+    <button type="button" className="btn btn--secondary order__search" onClick={() => void settings.openExternal(url)} aria-label={`Search ${label} on Instacart`}>
+      <Icon name="search" size={18} /> Search
+    </button>
+  );
+}
+
+function Missed({ title, lines, hint }: { title: string; lines: MissedLine[]; hint: string }) {
+  if (!lines.length) return null;
+  return (
+    <section className="order__section" aria-label={title}>
+      <h2 className="order__heading">
+        {title} <span className="order__count num">{lines.length}</span>
+      </h2>
+      <p className="muted">{hint}</p>
+      <ul className="order__list card">
+        {lines.map((l) => (
+          <li key={l.lineId} className="order-row">
+            <span className="order-row__name">{l.searchPhrase}</span>
+            <SearchLink label={l.searchPhrase} url={l.searchUrl} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What an Order did, with the checkout button. */
+export function ResultView({ result }: { result: OrderResult }) {
+  const { settings } = useAdapters();
+  return (
+    <>
+      <div className="order__summary card">
+        <p className="order__store">
+          <Icon name="store" size={22} /> {result.store.name}
+        </p>
+        <p className="order__total">
+          <span className="num">{result.added.length}</span> {result.added.length === 1 ? "item" : "items"} added to your cart
+          {result.cartEmptied ? <span className="muted"> · cart emptied first</span> : null}
+        </p>
+        {!result.complete ? (
+          <p className="notice notice--warn">
+            <Icon name="alert" size={18} />
+            <span className="notice__body">The Agent stopped partway. Add the rest with the search links below.</span>
+          </p>
+        ) : null}
+        {result.checkoutUrl ? (
+          <button type="button" className="btn btn--primary btn--block order__checkout" onClick={() => void settings.openExternal(result.checkoutUrl as string)}>
+            Review and pay on Instacart <Icon name="external" size={20} />
+          </button>
+        ) : (
+          <p className="muted">Open your {result.store.name} cart on Instacart to review and pay.</p>
+        )}
+        <Note />
+      </div>
+
+      <Missed title="Not found" lines={result.notFound} hint="Instacart had no match for these. Search and add them by hand." />
+      <Missed title="Already in your cart" lines={result.alreadyInCart} hint="Left as they were." />
+
+      <section className="order__section" aria-label="Added">
+        <h2 className="order__heading">
+          Added <span className="order__count num">{result.added.length}</span>
+        </h2>
+        <ul className="order__list card">
+          {result.added.map((a) => (
+            <li key={a.lineId} className="order-row">
+              <span className="order-row__tick" aria-hidden>
+                <Icon name="check" size={18} />
+              </span>
+              <span className="order-row__body">
+                <span className="order-row__name">{a.product?.name ?? a.searchPhrase}</span>
+                {a.product?.size ? <span className="muted"> · {a.product.size}</span> : null}
+              </span>
+              <span className="order-row__qty num">×{a.count}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/** Order for a list-only Agent: one search link per line. */
+function StoreListView({ list }: { list: StoreList }) {
+  return (
+    <>
+      <div className="order__summary card">
+        <p className="order__store">
+          <Icon name="store" size={22} /> {list.store?.name ?? "Instacart"}
+        </p>
+        <p className="muted">Your Agent can't fill an Instacart cart, so here is your Store list. Each line opens its Instacart search.</p>
+        <Note />
+      </div>
+      <section className="order__section" aria-label="Store list">
+        <h2 className="order__heading">
+          Store list <span className="order__count num">{list.items.length}</span>
+        </h2>
+        <ul className="order__list card">
+          {list.items.map((i) => (
+            <li key={i.lineId} className="order-row">
+              <span className="order-row__body">
+                <span className="order-row__name">{i.name}</span>
+              </span>
+              <span className="order-row__qty num">{i.quantityLabel}</span>
+              <SearchLink label={i.searchPhrase} url={i.searchUrl} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function CartSheet({ job, onAnswer, busy }: { job: Job; onAnswer: (a: CartAnswer) => void; busy: boolean }) {
+  const q = job.question;
+  if (!q) return null;
+  return (
+    <Sheet label="Your cart already has items" onClose={() => !busy && onAnswer("cancel")}>
+      <h2 className="order__heading">Your cart already has {q.itemCount === 1 ? "1 item" : `${q.itemCount} items`}</h2>
+      <ul className="order__cart">
+        {q.items.map((name, i) => (
+          <li key={`${i}-${name}`}>{name}</li>
+        ))}
+        {q.itemCount > q.items.length ? <li className="muted">and {q.itemCount - q.items.length} more</li> : null}
+      </ul>
+      <p className="muted">Nothing is added until you choose.</p>
+      <div className="order__choices">
+        <button type="button" className="btn btn--primary btn--block" disabled={busy} onClick={() => onAnswer("keep_items")}>
+          Keep them and add my box
+        </button>
+        <button type="button" className="btn btn--secondary btn--block" disabled={busy} onClick={() => onAnswer("empty_cart")}>
+          Empty my cart first
+        </button>
+        <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={() => onAnswer("cancel")}>
+          Stop
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function FillView({ week, storeName }: { week: WeekId; storeName: string }) {
+  const { order, jobs } = useAdapters();
+  const previous = useAsync(() => order.getResult(week), [week]);
+  const [job, setJob] = useState<Job | null>(null);
+  const [error, setError] = useState<{ text: string; retry: () => void } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pollErrors, setPollErrors] = useState(0);
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+  const reload = previous.reload;
+  // Take the Job's latest state; a finished Order shows its saved result.
+  const take = (next: Job) => {
+    if (!alive.current) return;
+    setJob(next);
+    setError(null);
+    setPollErrors(0);
+    saveJob(week, FINAL.has(next.status) ? null : next.id);
+    if (next.status === "done") reload();
+  };
+
+  // An Order started before leaving the screen: pick it up again.
+  useEffect(() => {
+    const id = savedJob(week);
+    if (id) jobs.get(id).then(take, () => saveJob(week, null));
+  }, [week, jobs]);
+
+  // Poll the running Order about once a second until it is final or waits on the person; a failed poll tries
+  // again a little later, so the Order is never lost from view while it runs.
+  useEffect(() => {
+    if (!job || FINAL.has(job.status) || job.status === "waiting_for_you") return;
+    const t = setTimeout(
+      () => {
+        jobs.get(job.id).then(take, (e: unknown) => {
+          if (!alive.current) return;
+          setError({ text: `Can't see the Order's progress: ${message(e)}`, retry: () => {
+              setError(null);
+              setPollErrors(0);
+            } });
+          setPollErrors((n) => n + 1);
+        });
+      },
+      Math.min(POLL_MS * 2 ** pollErrors, POLL_MAX_MS),
+    );
+    return () => clearTimeout(t);
+  }, [job, jobs, pollErrors]);
+
+  const run = (p: Promise<Job>, retry: () => void) => {
+    setBusy(true);
+    setError(null);
+    p.then(
+      (next) => take(next),
+      (e: unknown) => alive.current && setError({ text: message(e), retry }),
+    ).finally(() => alive.current && setBusy(false));
+  };
+  const start = () => run(order.start(week), start);
+  const answer = (a: CartAnswer) => {
+    if (!job) return;
+    const again = () => answer(a);
+    run(order.answer(job.id, a), again);
+  };
+
+  const running = job && !FINAL.has(job.status);
+  const result = previous.data;
+
+  return (
+    <>
+      {error ? <ErrorState message={error.text} onRetry={error.retry} /> : null}
+      {job?.status === "failed" ? (
+        <p className="notice notice--danger">
+          <Icon name="alert" size={18} />
+          <span className="notice__body">{job.error ?? "The Order stopped."}</span>
+        </p>
+      ) : null}
+      {job?.status === "cancelled" ? (
+        <p className="notice notice--info">
+          <Icon name="info" size={18} />
+          <span className="notice__body">{job.error ?? job.stepLabel}</span>
+        </p>
+      ) : null}
+
+      {running ? (
+        <div className="order__summary card" role="status">
+          <p className="order__store">
+            <span className="spinner" aria-hidden /> {job.stepLabel}
+          </p>
+          {job.progress ? (
+            <progress className="order__progress" max={job.progress.total} value={job.progress.done} aria-label="Order progress" />
+          ) : null}
+          <Note />
+        </div>
+      ) : (
+        <div className="order__bar">
+          <button type="button" className="btn btn--primary btn--block order__fill" onClick={start} disabled={busy}>
+            <Icon name="basket" size={22} /> {result ? `Fill my ${storeName} cart again` : `Fill my ${storeName} cart`}
+          </button>
+        </div>
+      )}
+
+      {job?.status === "waiting_for_you" ? <CartSheet job={job} onAnswer={answer} busy={busy} /> : null}
+
+      {previous.loading && !result ? <Spinner label="Loading your last Order" /> : null}
+      {result && !running ? <ResultView result={result} /> : null}
+      {!result && !running && !previous.loading ? <Note /> : null}
+    </>
+  );
+}
+
+function ListView({ week }: { week: WeekId }) {
+  const { order } = useAdapters();
+  const list = useAsync(() => order.storeList(week), [week]);
+  if (list.loading && !list.data) return <Spinner label="Building your Store list" />;
+  if (list.error || !list.data) return <ErrorState message={list.error ?? "No Store list."} onRetry={list.reload} />;
+  return <StoreListView list={list.data} />;
+}
+
+/** The Order screen for a week, or this week when the route names none. */
+export function OrderScreen({ week }: { week?: WeekId }) {
+  const { menu, settings } = useAdapters();
+  const weeks = useAsync(() => menu.listWeeks(), []);
+  const prefs = useAsync(() => settings.get(), []);
+  const current = week ?? weeks.data?.find((w) => w.kind === "current")?.id ?? weeks.data?.[0]?.id;
+  const label = weeks.data?.find((w) => w.id === current)?.label;
+  const s = prefs.data;
+  const full = !!s?.agent && s.reach?.agent === s.agent && s.reach.reach === "full_cart_fill" && !!s.store;
+
+  let body;
+  if (weeks.error) body = <ErrorState message={weeks.error} onRetry={weeks.reload} />;
+  else if (prefs.error) body = <ErrorState message={prefs.error} onRetry={prefs.reload} />;
+  else if (!current || !s) body = <Spinner label="Loading your Order" />;
+  else if (full) body = <FillView week={current} storeName={s.store?.name ?? "Instacart"} />;
+  else body = <ListView week={current} />;
+
+  return (
+    <section className="order" aria-labelledby="screen-title">
+      <header className="order__head">
+        <h1 id="screen-title">Checkout</h1>
+        {label ? <p className="order__week">{label}</p> : null}
+      </header>
+      {body}
+    </section>
+  );
+}

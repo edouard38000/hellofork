@@ -158,6 +158,11 @@ const BUILT: &[&str] = &[
     "order.getBox",
     "order.setPantry",
     "order.setChecked",
+    // Ticket #10 (Order): tests/order.rs. order.start and order.answer run an Agent CLI.
+    "order.start",
+    "order.answer",
+    "order.getResult",
+    "order.storeList",
 ];
 
 #[tokio::test]

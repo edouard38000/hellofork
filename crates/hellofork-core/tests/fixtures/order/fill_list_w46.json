@@ -1,0 +1,286 @@
+{
+  "week": "2026-W46",
+  "lines": [
+    {
+      "query": "grilled chicken breasts",
+      "count": 1,
+      "needs": "8 oz"
+    },
+    {
+      "query": "mayonnaise",
+      "count": 1
+    },
+    {
+      "query": "buffalo hot sauce",
+      "count": 1
+    },
+    {
+      "query": "blue cheese",
+      "count": 1
+    },
+    {
+      "query": "lettuce leaves",
+      "count": 1,
+      "needs": "4"
+    },
+    {
+      "query": "pita pockets",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "ground beef",
+      "count": 1,
+      "needs": "0.5 lb"
+    },
+    {
+      "query": "onion",
+      "count": 1
+    },
+    {
+      "query": "onion",
+      "count": 1
+    },
+    {
+      "query": "sliced mushrooms",
+      "count": 1
+    },
+    {
+      "query": "campbell condensed golden mushroom soup",
+      "count": 1,
+      "needs": "5.38 oz"
+    },
+    {
+      "query": "sour cream",
+      "count": 1
+    },
+    {
+      "query": "chicken breasts",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "chicken broth",
+      "count": 1
+    },
+    {
+      "query": "french's dijon mustard",
+      "count": 1
+    },
+    {
+      "query": "fresh herb",
+      "count": 1
+    },
+    {
+      "query": "dry breadcrumbs",
+      "count": 1
+    },
+    {
+      "query": "parmesan cheese",
+      "count": 1
+    },
+    {
+      "query": "basil",
+      "count": 1
+    },
+    {
+      "query": "fresh firm fish fillets",
+      "count": 1,
+      "needs": "0.5 lb"
+    },
+    {
+      "query": "hellmann's mayonnaise",
+      "count": 1
+    },
+    {
+      "query": "chipotle chile in adobo",
+      "count": 1
+    },
+    {
+      "query": "honey dijon mustard",
+      "count": 1
+    },
+    {
+      "query": "honey",
+      "count": 1
+    },
+    {
+      "query": "lime juice",
+      "count": 1
+    },
+    {
+      "query": "scallions",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "chicken breast halves",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "diced red pepper",
+      "count": 1
+    },
+    {
+      "query": "chopped fresh cilantro",
+      "count": 1
+    },
+    {
+      "query": "low fat ranch dressing",
+      "count": 1
+    },
+    {
+      "query": "chipotle salsa",
+      "count": 1
+    },
+    {
+      "query": "orange zest",
+      "count": 1
+    },
+    {
+      "query": "flour tortillas",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "sliced oven roasted turkey breast",
+      "count": 1,
+      "needs": "6 oz"
+    },
+    {
+      "query": "ripe hass avocado",
+      "count": 1
+    },
+    {
+      "query": "mesclun",
+      "count": 1
+    },
+    {
+      "query": "grated jicama",
+      "count": 1
+    },
+    {
+      "query": "tomatoes",
+      "count": 1
+    },
+    {
+      "query": "tomatoes",
+      "count": 1
+    },
+    {
+      "query": "catfish fillets",
+      "count": 1,
+      "needs": "12 oz"
+    },
+    {
+      "query": "tuna in water",
+      "count": 1,
+      "needs": "4.67 oz"
+    },
+    {
+      "query": "black olives",
+      "count": 1
+    },
+    {
+      "query": "fresh parsley",
+      "count": 1
+    },
+    {
+      "query": "tomato sauce",
+      "count": 1,
+      "needs": "5.33 oz"
+    },
+    {
+      "query": "au jus sauce",
+      "count": 1,
+      "needs": "21 oz"
+    },
+    {
+      "query": "sourdough roll",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "thin sliced roast beef",
+      "count": 1,
+      "needs": "8 oz"
+    },
+    {
+      "query": "giardiniera",
+      "count": 1
+    },
+    {
+      "query": "provolone cheese",
+      "count": 1
+    },
+    {
+      "query": "salmon fillet",
+      "count": 1,
+      "needs": "0.5 lb"
+    },
+    {
+      "query": "blackening seasoning",
+      "count": 1
+    },
+    {
+      "query": "dry white wine",
+      "count": 1
+    },
+    {
+      "query": "fresh lemon juice",
+      "count": 1
+    },
+    {
+      "query": "capers",
+      "count": 1
+    },
+    {
+      "query": "garlic clove",
+      "count": 1
+    },
+    {
+      "query": "tilapia fillets",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "smart balance light butter spread",
+      "count": 1
+    },
+    {
+      "query": "lemon",
+      "count": 1
+    },
+    {
+      "query": "shredded cooked turkey",
+      "count": 1
+    },
+    {
+      "query": "cooked vegetables",
+      "count": 1
+    },
+    {
+      "query": "cheddar cheese",
+      "count": 1
+    },
+    {
+      "query": "mexican blend cheese",
+      "count": 1
+    },
+    {
+      "query": "salsa",
+      "count": 1
+    },
+    {
+      "query": "hot sauce",
+      "count": 1
+    },
+    {
+      "query": "tortillas",
+      "count": 1,
+      "needs": "2"
+    }
+  ],
+  "instacart_store": null
+}

@@ -1,0 +1,6 @@
+An Agent just filled a person's Instacart cart at {{store}} and wrote the report below, but not in the required form. The cart has already been filled: do NOT call any tool, do NOT touch the cart, never check out and never pay. Only rewrite the report.
+
+Use only what the report says, and never invent a product or a link. A line the report doesn't mention is left out.
+
+The report:
+{{previous}}

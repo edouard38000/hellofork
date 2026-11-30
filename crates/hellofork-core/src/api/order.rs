@@ -1,8 +1,9 @@
 //! Box/Order service: the week's Box (merged, scaled, Pantry split), the Order run with Cart Fill rules,
-//! and the Store list. Owners: ticket #7 (Box), #10 (Order, Store list).
+//! and the Store list. Owners: ticket #7 (Box), #10 (Order, Store list: the work is in `crate::order`).
 
 use super::Core;
 use crate::error::{CoreError, ErrorCode, Result};
+use crate::order;
 use crate::shopping::{BoxMarks, build_box};
 use crate::types::*;
 
@@ -45,23 +46,32 @@ impl Core {
     }
 
     /// `order.start`: The Order press: starts the Agent's Order run (the only cart write). Full-cart-fill Agents only.
-    pub async fn start_order(&self, _week: WeekId) -> Result<Job> {
-        Err(CoreError::not_built_yet("order.start"))
+    pub async fn start_order(&self, week: WeekId) -> Result<Job> {
+        check_week(&week)?;
+        let week_box = self.get_box(week).await?;
+        let settings = self.get_settings().await?;
+        let db = self.store().await?.clone();
+        order::run::start(db, self.agent_runner(), &week_box, &settings).await
     }
 
     /// `order.answer`: Answers the Order job's question about a non-empty cart.
-    pub async fn answer_order(&self, _job_id: String, _answer: CartAnswer) -> Result<Job> {
-        Err(CoreError::not_built_yet("order.answer"))
+    pub async fn answer_order(&self, job_id: String, answer: CartAnswer) -> Result<Job> {
+        let db = self.store().await?.clone();
+        order::run::answer(db, self.agent_runner(), &job_id, answer).await
     }
 
     /// `order.getResult`: The week's last Order result, or `None`.
-    pub async fn get_order_result(&self, _week: WeekId) -> Result<Option<OrderResult>> {
-        Err(CoreError::not_built_yet("order.getResult"))
+    pub async fn get_order_result(&self, week: WeekId) -> Result<Option<OrderResult>> {
+        check_week(&week)?;
+        self.store().await?.latest_order(&week).await
     }
 
     /// `order.storeList`: The Store list: one Instacart search link per Order line (no Agent run).
-    pub async fn store_list(&self, _week: WeekId) -> Result<StoreList> {
-        Err(CoreError::not_built_yet("order.storeList"))
+    pub async fn store_list(&self, week: WeekId) -> Result<StoreList> {
+        check_week(&week)?;
+        let week_box = self.get_box(week).await?;
+        let settings = self.get_settings().await?;
+        Ok(order::store_list(&week_box, settings.store.as_ref()))
     }
 }
 

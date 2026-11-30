@@ -1,0 +1,223 @@
+{
+  "week": "2026-W48",
+  "lines": [
+    {
+      "query": "jerk seasoning",
+      "count": 1
+    },
+    {
+      "query": "tilapia fillet",
+      "count": 1,
+      "needs": "0.75 lb"
+    },
+    {
+      "query": "ground turkey breast",
+      "count": 1,
+      "needs": "0.5 lb"
+    },
+    {
+      "query": "egg",
+      "count": 1
+    },
+    {
+      "query": "skinless, boneless chicken breast halves",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "chicken broth",
+      "count": 1
+    },
+    {
+      "query": "minced green onions",
+      "count": 1
+    },
+    {
+      "query": "chipotle chile powder",
+      "count": 1
+    },
+    {
+      "query": "salmon fillets",
+      "count": 1,
+      "needs": "1 lb + 1 lb"
+    },
+    {
+      "query": "dijon mustard",
+      "count": 1
+    },
+    {
+      "query": "soy sauce",
+      "count": 1
+    },
+    {
+      "query": "minced garlic",
+      "count": 1
+    },
+    {
+      "query": "mayonnaise",
+      "count": 1
+    },
+    {
+      "query": "tarragon",
+      "count": 1
+    },
+    {
+      "query": "panko breadcrumbs",
+      "count": 1
+    },
+    {
+      "query": "ground beef",
+      "count": 1,
+      "needs": "0.38 lb"
+    },
+    {
+      "query": "refried beans",
+      "count": 1,
+      "needs": "0.25 can"
+    },
+    {
+      "query": "taco seasoning",
+      "count": 1,
+      "needs": "0.25 package"
+    },
+    {
+      "query": "flour tortilla",
+      "count": 1
+    },
+    {
+      "query": "pork chops",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "dijon style mustard",
+      "count": 1
+    },
+    {
+      "query": "maple syrup",
+      "count": 1
+    },
+    {
+      "query": "green onions",
+      "count": 1
+    },
+    {
+      "query": "orange rind",
+      "count": 1
+    },
+    {
+      "query": "onions",
+      "count": 1
+    },
+    {
+      "query": "celery",
+      "count": 1
+    },
+    {
+      "query": "bisquick",
+      "count": 1
+    },
+    {
+      "query": "milk",
+      "count": 1
+    },
+    {
+      "query": "tuna",
+      "count": 1,
+      "needs": "4 oz"
+    },
+    {
+      "query": "shrimp",
+      "count": 1,
+      "needs": "0.75 lb"
+    },
+    {
+      "query": "garlic",
+      "count": 1,
+      "needs": "3"
+    },
+    {
+      "query": "orange",
+      "count": 1
+    },
+    {
+      "query": "cooked chicken",
+      "count": 1,
+      "needs": "0.4 lb"
+    },
+    {
+      "query": "any kind cream soup",
+      "count": 1,
+      "needs": "4.3 oz"
+    },
+    {
+      "query": "rotel tomatoes",
+      "count": 1,
+      "needs": "2 oz"
+    },
+    {
+      "query": "green chilies",
+      "count": 1,
+      "needs": "0.8 oz"
+    },
+    {
+      "query": "corn tortillas",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "cheddar cheese",
+      "count": 1
+    },
+    {
+      "query": "whole wheat sandwich wrap",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "deli roast beef",
+      "count": 1,
+      "needs": "4 oz"
+    },
+    {
+      "query": "chevre cheese",
+      "count": 1,
+      "needs": "2 oz"
+    },
+    {
+      "query": "light mayonnaise",
+      "count": 1
+    },
+    {
+      "query": "lettuce",
+      "count": 1
+    },
+    {
+      "query": "tomatoes",
+      "count": 1
+    },
+    {
+      "query": "red pepper",
+      "count": 1
+    },
+    {
+      "query": "flaked solid white tuna",
+      "count": 1,
+      "needs": "6 oz"
+    },
+    {
+      "query": "almonds",
+      "count": 1,
+      "needs": "10"
+    },
+    {
+      "query": "low fat cheese",
+      "count": 1
+    },
+    {
+      "query": "salsa",
+      "count": 1
+    }
+  ],
+  "instacart_store": null
+}

@@ -4,6 +4,7 @@
 pub mod agent;
 pub mod api;
 pub mod error;
+pub mod order;
 pub mod photos;
 pub mod schema;
 pub mod shopping;

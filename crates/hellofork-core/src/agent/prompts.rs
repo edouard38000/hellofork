@@ -31,6 +31,10 @@ pub const FILES: Prompt = prompt!("files", 1);
 pub const JSON_RETRY: Prompt = prompt!("json_retry", 1);
 pub const INSTACART_REACH: Prompt = prompt!("instacart_reach", 1);
 pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 1);
+/// The Order run (ticket #10): a read-only look at the cart, then the one cart write.
+pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
+pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);
+pub const ORDER_REPORT: Prompt = prompt!("order_report", 1);
 
 /// Every prompt this module ships (tests check each renders cleanly).
 pub const ALL: &[Prompt] = &[
@@ -40,6 +44,9 @@ pub const ALL: &[Prompt] = &[
     JSON_RETRY,
     INSTACART_REACH,
     INSTACART_RETAILERS,
+    ORDER_CART_CHECK,
+    ORDER_FILL,
+    ORDER_REPORT,
 ];
 
 impl Prompt {

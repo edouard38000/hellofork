@@ -1,0 +1,233 @@
+{
+  "week": "2026-W47",
+  "lines": [
+    {
+      "query": "sesame seeds",
+      "count": 1
+    },
+    {
+      "query": "honey",
+      "count": 1
+    },
+    {
+      "query": "soy sauce",
+      "count": 1
+    },
+    {
+      "query": "chicken breasts",
+      "count": 1,
+      "needs": "4"
+    },
+    {
+      "query": "egg",
+      "count": 1,
+      "needs": "2.67"
+    },
+    {
+      "query": "worcestershire sauce",
+      "count": 1
+    },
+    {
+      "query": "pork steaks",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "dry breadcrumbs",
+      "count": 1
+    },
+    {
+      "query": "whole chicken breasts",
+      "count": 1
+    },
+    {
+      "query": "garlic",
+      "count": 1,
+      "needs": "2.33"
+    },
+    {
+      "query": "stewed tomatoes",
+      "count": 1,
+      "needs": "4 oz"
+    },
+    {
+      "query": "sour cream",
+      "count": 1
+    },
+    {
+      "query": "avocado",
+      "count": 1
+    },
+    {
+      "query": "fresh cilantro",
+      "count": 1
+    },
+    {
+      "query": "salmon fillets",
+      "count": 1,
+      "needs": "2"
+    },
+    {
+      "query": "lemon pepper",
+      "count": 1
+    },
+    {
+      "query": "dried dill weed",
+      "count": 1
+    },
+    {
+      "query": "whipping cream",
+      "count": 1
+    },
+    {
+      "query": "capers",
+      "count": 1
+    },
+    {
+      "query": "parmesan cheese",
+      "count": 1
+    },
+    {
+      "query": "mayonnaise",
+      "count": 1
+    },
+    {
+      "query": "green onions",
+      "count": 1
+    },
+    {
+      "query": "fresh chives",
+      "count": 1
+    },
+    {
+      "query": "grouper fillets",
+      "count": 1,
+      "needs": "16 oz"
+    },
+    {
+      "query": "lemon juice",
+      "count": 1
+    },
+    {
+      "query": "lemon slice",
+      "count": 1
+    },
+    {
+      "query": "green peppercorn",
+      "count": 1
+    },
+    {
+      "query": "red peppercorns",
+      "count": 1
+    },
+    {
+      "query": "white peppercorns",
+      "count": 1
+    },
+    {
+      "query": "shrimp",
+      "count": 1,
+      "needs": "0.67 lb"
+    },
+    {
+      "query": "cilantro leaf",
+      "count": 1
+    },
+    {
+      "query": "ground beef",
+      "count": 1,
+      "needs": "0.5 lb"
+    },
+    {
+      "query": "shredded colby cheese",
+      "count": 1
+    },
+    {
+      "query": "prepared horseradish",
+      "count": 1
+    },
+    {
+      "query": "bacon bits",
+      "count": 1
+    },
+    {
+      "query": "bean sprout",
+      "count": 1
+    },
+    {
+      "query": "tomatoes",
+      "count": 1
+    },
+    {
+      "query": "green beans",
+      "count": 1,
+      "needs": "0.12 lb"
+    },
+    {
+      "query": "cherry tomatoes",
+      "count": 1
+    },
+    {
+      "query": "dill leaves",
+      "count": 1
+    },
+    {
+      "query": "lettuce leaves",
+      "count": 1,
+      "needs": "3"
+    },
+    {
+      "query": "kalamata olive",
+      "count": 1
+    },
+    {
+      "query": "solid tuna in water",
+      "count": 1,
+      "needs": "6 oz"
+    },
+    {
+      "query": "good bakery bread",
+      "count": 1
+    },
+    {
+      "query": "london broil beef",
+      "count": 1,
+      "needs": "0.75 lb"
+    },
+    {
+      "query": "shallot",
+      "count": 1
+    },
+    {
+      "query": "beef broth",
+      "count": 1
+    },
+    {
+      "query": "steak sauce",
+      "count": 1
+    },
+    {
+      "query": "venison",
+      "count": 1,
+      "needs": "0.67 lb"
+    },
+    {
+      "query": "italian seasoned breadcrumbs",
+      "count": 1
+    },
+    {
+      "query": "fish fillets",
+      "count": 1,
+      "needs": "0.4 lb"
+    },
+    {
+      "query": "italian salad dressing",
+      "count": 1
+    },
+    {
+      "query": "cheese crackers",
+      "count": 1
+    }
+  ],
+  "instacart_store": null
+}

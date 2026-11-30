@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SCREENS, type Route, type ScreenId, type ScreenInfo } from "./contract";
 import { href, useRoute } from "./lib/router";
 import { BoxScreen } from "./screens/Box/BoxScreen";
+import { OrderScreen } from "./screens/Order/OrderScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
 import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
@@ -46,6 +47,7 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   store: () => <PickStore />,
   settings: () => <Settings />,
   box: (route) => <BoxScreen week={route.screen === "box" ? route.week : undefined} />,
+  order: (route) => <OrderScreen week={route.screen === "order" ? route.week : undefined} />,
 };
 
 export function App() {
