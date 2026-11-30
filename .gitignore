@@ -1,9 +1,11 @@
 node_modules/
 dist/
+target/
 *.tsbuildinfo
 .env
 .env.*
 .DS_Store
 .claude/settings.local.json
 .claude/worktrees/
+.hellofork-dev/
 !.env.example

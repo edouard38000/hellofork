@@ -1,32 +1,42 @@
 # Adapters
 
-Every outside service the app talks to (carriers, stores, payments, logins, AI, email, maps...) is an **adapter**: a
-typed interface with a real implementation behind it. The demo calls the real service, in its **test / sandbox mode**
-(a test API key, Stripe test mode, a dev store...), so it works on camera without spending money or touching real
-customers.
+HelloFork's front end never talks to an outside service. Every service (the Agent, Instacart through the Agent,
+Pexels / Openverse, yt-dlp, the Phone companion...) lives in the **Rust core** (`crates/hellofork-core`), and the front
+end reaches the core through one adapter per service. The interfaces and every type they take and return are in
+`src/contract.ts`.
 
 ```
-src/adapters/<service>/
-  index.ts   the interface (types from src/contract.ts) and the instance screens import (the real one)
-  real.ts    the real service; test mode by default, live when VITE_<SERVICE>_MODE=live
-  fake.ts    TEST-ONLY: lets automated tests run offline; never imported by the app
+src/adapters/
+  transport/       how the real adapters reach the core
+    tauri.ts       desktop: invoke("core_call", { method, args })
+    http.ts        phone: POST /api/<method> to the Phone companion, Authorization: Bearer <pairing token>
+    index.ts       picks one on first call (Tauri when __TAURI_INTERNALS__ is there, else HTTP)
+  <service>/
+    index.ts       the interface's types and the instance screens import (the real one)
+    real.ts        one core API call per method ("<service>.<method>", named arguments)
+    fake.ts        TEST-ONLY: answers offline from the shared fixtures; never imported by the app
+  fixtures.ts      TEST-ONLY: src/data/fixtures/*.json as one store the fakes share
+  fake.ts          TEST-ONLY: createFakeAdapters(), every fake over one store
+  index.ts         adapters (all real ones), <AdaptersProvider>, useAdapters()
 ```
+
+Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `photos`, `video-import`, `phone`,
+`settings`, and `jobs` (shared by every long-running service).
 
 ## Rules
 
-- **Types in the contract.** Ticket 1 declares `<Service>Adapter` and the types it takes and returns in
-  `src/contract.ts`. `index.ts` re-exports them.
-- **Screens only import `index.ts`.** Never `real.ts` or `fake.ts`, never `fetch` in a screen.
-- **Real by default, test mode by default.** `env.ts` picks the base URL from `VITE_<SERVICE>_MODE` (`test` unless set
-  to `live`) and `VITE_<SERVICE>_TEST_URL` / `_LIVE_URL`. Read settings when a call is made, not at import, so tests
-  and builds never need keys.
-- **Fakes are for tests only.** Tests run offline: pass `fake.ts` to the code under test, or stub `fetch`. The demo
-  never uses a fake.
-- **Keys:** in `.env` (git-ignored), every variable listed in `.env.example`. `VITE_` vars ship to the browser, so a
-  secret key (payments, AI, email, label APIs...) has no `VITE_` prefix and is used only by a **minimal server**: a
-  small Vite middleware or tiny server that proxies just the calls needing it. Keep it as small as the service allows.
-- **Document it.** Every adapter gets a section in `docs/BUILD-ON-TOP.md` and a block in `.env.example`.
-
-`example/` is a working template of the pattern; `adapters.test.ts` shows how to test the mode switch, the real
-adapter with `fetch` stubbed, and a fake. Delete `example/` (and its `.env.example` block) once the episode has its own
-adapters.
+- **Screens use `useAdapters()`** (or import a service's `index.ts`). Never `real.ts`, `fake.ts`, `transport/`, `fetch`
+  or `invoke` in a screen.
+- **Logic goes in the core.** A real adapter method is one line: `t.call("<service>.<method>", { ...args })`. The core
+  method of the same name (`crates/hellofork-core/src/api/<service>.rs`) does the work. Until its ticket fills it, it
+  answers `CoreError { code: "not_built_yet" }`.
+- **Same names on both sides.** `CORE_METHODS` in `src/contract.ts`, the Rust method table and
+  `src/data/fixtures/methods.json` list the same methods; a test on each side checks it.
+- **Fakes are for tests only.** Wrap a screen in `<AdaptersProvider value={createFakeAdapters()}>`. The app and the
+  demo never use a fake.
+- **Shared fixtures.** `src/data/fixtures/*.json` is parsed by the Rust tests and validated by the TS tests against the
+  JSON Schema the core generates (`src/data/schemas/contract.schema.json`; after changing a Rust type, run
+  `UPDATE_SCHEMAS=1 cargo test -p hellofork-core`).
+- **Keys** belong to the person and are set in Settings (the core stores them). Nothing goes in `.env` today; a ticket
+  that adds a variable lists it in `.env.example`.
+- **Try it without a front end:** `cargo run -p hellofork-core --bin hellofork-dev -- call menu.getMenu '{"week":"2026-W49"}'`.

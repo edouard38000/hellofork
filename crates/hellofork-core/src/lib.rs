@@ -1,0 +1,10 @@
+//! HelloFork's core: the contract types, the core API and (as tickets land) all of HelloFork's logic.
+//! No Tauri dependency: it builds and tests on Linux and macOS alike.
+
+pub mod api;
+pub mod error;
+pub mod schema;
+pub mod types;
+
+pub use api::{Core, CoreConfig};
+pub use error::{CoreError, ErrorCode, Result};

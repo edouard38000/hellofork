@@ -1,0 +1,46 @@
+[
+  {
+    "id": "2026-W48",
+    "startDate": "2026-11-23",
+    "endDate": "2026-11-29",
+    "label": "Nov 23 – 29",
+    "kind": "past",
+    "menuStatus": "ready",
+    "picks": 3,
+    "cooked": 2,
+    "ordered": true
+  },
+  {
+    "id": "2026-W49",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-06",
+    "label": "Nov 30 – Dec 6",
+    "kind": "current",
+    "menuStatus": "ready",
+    "picks": 3,
+    "cooked": 1,
+    "ordered": true
+  },
+  {
+    "id": "2026-W50",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
+    "label": "Dec 7 – 13",
+    "kind": "upcoming",
+    "menuStatus": "writing",
+    "picks": 0,
+    "cooked": 0,
+    "ordered": false
+  },
+  {
+    "id": "2026-W51",
+    "startDate": "2026-12-14",
+    "endDate": "2026-12-20",
+    "label": "Dec 14 – 20",
+    "kind": "upcoming",
+    "menuStatus": "empty",
+    "picks": 0,
+    "cooked": 0,
+    "ordered": false
+  }
+]

@@ -1,12 +1,58 @@
-// The app shell. Ticket 1 (or the screen tickets) swap the placeholder for the real screens.
+// The app shell: wordmark, top navigation and one placeholder route per screen in the contract.
+// Each screen ticket replaces its placeholder in SCREEN_VIEWS with the real screen from src/screens/.
+import type { ReactNode } from "react";
+import { SCREENS, type Route, type ScreenId, type ScreenInfo } from "./contract";
+import { href, useRoute } from "./lib/router";
+import { Icon } from "./ui/Icon";
+import { Wordmark } from "./ui/components";
+
+function Placeholder({ info }: { info: ScreenInfo }) {
+  return (
+    <section className="placeholder" aria-labelledby="screen-title">
+      <p className="placeholder__tag">Coming in ticket #{info.ticket}</p>
+      <h1 id="screen-title">{info.title}</h1>
+      <p className="muted">This screen is part of HelloFork's contract. Its ticket replaces this placeholder.</p>
+      <h2 className="visually-hidden">All screens</h2>
+      <nav className="screen-grid" aria-label="All screens">
+        {SCREENS.map((s) => (
+          <a key={s.id} className="card" href={href(sampleRoute(s.id))} aria-current={s.id === info.id ? "page" : undefined}>
+            <span>{s.title}</span>
+            <span className="badge">#{s.ticket}</span>
+          </a>
+        ))}
+      </nav>
+    </section>
+  );
+}
+
+/** A route to reach each screen from the placeholder list (the recipe screens need an id). */
+function sampleRoute(id: ScreenId): Route {
+  if (id === "recipe" || id === "cook") return { screen: id, id: "r_sample" };
+  return { screen: id } as Route;
+}
+
+/** Screen tickets swap their entry here for the real screen. */
+const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {};
+
 export function App() {
+  const route = useRoute();
+  const info = SCREENS.find((s) => s.id === route.screen) ?? SCREENS[0];
+  const view = SCREEN_VIEWS[route.screen];
   return (
     <div className="app">
-      <main className="stage">
-        <p className="eyebrow">Can I vibe code it?</p>
-        <h1 className="title">Waiting for the wheel</h1>
-        <p className="hint">Screens land in src/screens/ once the contract is frozen.</p>
-      </main>
+      <header className="topbar">
+        <div className="topbar__inner">
+          <Wordmark />
+          <nav className="topnav" aria-label="Main">
+            {SCREENS.filter((s) => s.inNav).map((s) => (
+              <a key={s.id} href={href({ screen: s.id } as Route)} aria-current={s.id === route.screen ? "page" : undefined}>
+                {s.id === "settings" ? <Icon name="settings" title="Settings" /> : s.title}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main className="stage">{view ? view(route) : <Placeholder info={info} />}</main>
     </div>
   );
 }

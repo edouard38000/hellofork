@@ -1,0 +1,657 @@
+[
+  {
+    "id": "r_honey_garlic_chicken",
+    "title": "Honey Garlic Chicken",
+    "subtitle": "with Roasted Broccoli & Jasmine Rice",
+    "description": "Golden seared chicken breasts get a sticky glaze of honey, soy and garlic. Oven-roasted broccoli and fluffy jasmine rice round out a weeknight plate that comes together in about half an hour.",
+    "totalMinutes": 35,
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "tags": [
+      "Quick",
+      "Kid Friendly"
+    ],
+    "preferences": [
+      "meat_and_veggies",
+      "family_friendly"
+    ],
+    "mainProtein": "chicken",
+    "allergens": [
+      "soy",
+      "wheat"
+    ],
+    "utensils": [
+      "Small pot with lid",
+      "Baking sheet",
+      "Large pan",
+      "Small bowl"
+    ],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "i1",
+        "name": "Boneless skinless chicken breasts",
+        "amount": 12,
+        "unit": "oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i2",
+        "name": "Jasmine rice",
+        "amount": 0.75,
+        "unit": "cup",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i3",
+        "name": "Broccoli florets",
+        "amount": 8,
+        "unit": "oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i4",
+        "name": "Garlic",
+        "amount": 3,
+        "unit": "clove",
+        "pantry": false,
+        "note": "minced"
+      },
+      {
+        "id": "i5",
+        "name": "Honey",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i6",
+        "name": "Soy sauce",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i7",
+        "name": "Rice vinegar",
+        "amount": 1,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i8",
+        "name": "Scallions",
+        "amount": 2,
+        "unit": "count",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i9",
+        "name": "Cornstarch",
+        "amount": 1,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i10",
+        "name": "Olive oil",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": true,
+        "note": null
+      },
+      {
+        "id": "i11",
+        "name": "Salt",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null
+      },
+      {
+        "id": "i12",
+        "name": "Black pepper",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null
+      }
+    ],
+    "nutrition": {
+      "energyKcal": 640,
+      "fatG": 16,
+      "saturatedFatG": 3,
+      "carbohydrateG": 82,
+      "sugarG": 20,
+      "dietaryFiberG": 4,
+      "proteinG": 44,
+      "cholesterolMg": 125,
+      "sodiumMg": 1180
+    },
+    "steps": [
+      {
+        "index": 1,
+        "text": "Wash and dry the produce. Mince the **garlic**. Thinly slice the **scallions**, keeping the greens and whites apart.",
+        "ingredientIds": [
+          "i4",
+          "i8"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 2,
+        "text": "In a small pot, combine the **jasmine rice**, 1¼ cups water and a big pinch of **salt**. Bring to a boil, then cover and simmer on low until tender, 15 minutes.",
+        "ingredientIds": [
+          "i2",
+          "i11"
+        ],
+        "timerMinutes": 15
+      },
+      {
+        "index": 3,
+        "text": "Preheat the oven to 425°F. Toss the **broccoli** on a baking sheet with a drizzle of **olive oil**, salt and **pepper**. Roast until browned at the edges, 15 to 18 minutes.",
+        "ingredientIds": [
+          "i3",
+          "i10",
+          "i11",
+          "i12"
+        ],
+        "timerMinutes": 18
+      },
+      {
+        "index": 4,
+        "text": "In a small bowl, whisk together the **honey**, **soy sauce**, **rice vinegar**, **cornstarch** and 2 tbsp water.",
+        "ingredientIds": [
+          "i5",
+          "i6",
+          "i7",
+          "i9"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 5,
+        "text": "Pat the **chicken** dry and season with salt and pepper. Heat a drizzle of oil in a large pan over medium-high heat. Cook until browned and cooked through, 5 to 7 minutes per side.",
+        "ingredientIds": [
+          "i1",
+          "i10",
+          "i11",
+          "i12"
+        ],
+        "timerMinutes": 12
+      },
+      {
+        "index": 6,
+        "text": "Add the **garlic** and scallion whites to the pan and cook 30 seconds. Pour in the sauce and simmer until glossy, 1 to 2 minutes. Slice the chicken and serve over the rice with the broccoli, topped with the **scallion** greens.",
+        "ingredientIds": [
+          "i4",
+          "i8"
+        ],
+        "timerMinutes": 2
+      }
+    ],
+    "photoQuery": "honey garlic chicken with broccoli and rice",
+    "photo": {
+      "url": "https://images.pexels.com/photos/1000001/pexels-photo-1000001.jpeg",
+      "file": null,
+      "width": 1880,
+      "height": 1253,
+      "source": "pexels",
+      "credit": "Photo by Sample Photographer on Pexels",
+      "creditUrl": "https://www.pexels.com/@sample-photographer",
+      "sourceUrl": "https://www.pexels.com/photo/1000001/",
+      "license": "Pexels License"
+    },
+    "origin": {
+      "kind": "agent",
+      "agent": "claude"
+    },
+    "createdAt": "2026-11-30T09:00:00Z"
+  },
+  {
+    "id": "r_sweet_potato_tacos",
+    "title": "Black Bean & Sweet Potato Tacos",
+    "subtitle": "with Lime Crema & Quick-Pickled Onion",
+    "description": "Chili-roasted sweet potato and smashed cumin black beans fill warm flour tortillas, finished with melty Monterey Jack, a zippy lime crema and bright pink pickled onion.",
+    "totalMinutes": 35,
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "tags": [
+      "Veggie",
+      "Kid Friendly"
+    ],
+    "preferences": [
+      "veggie",
+      "family_friendly"
+    ],
+    "mainProtein": "black beans",
+    "allergens": [
+      "milk",
+      "wheat"
+    ],
+    "utensils": [
+      "Baking sheet",
+      "Small pot",
+      "2 small bowls"
+    ],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "i1",
+        "name": "Sweet potato",
+        "amount": 1,
+        "unit": "count",
+        "pantry": false,
+        "note": "about 12 oz"
+      },
+      {
+        "id": "i2",
+        "name": "Black beans",
+        "amount": 1,
+        "unit": "can",
+        "pantry": false,
+        "note": "15 oz"
+      },
+      {
+        "id": "i3",
+        "name": "Flour tortillas",
+        "amount": 6,
+        "unit": "count",
+        "pantry": false,
+        "note": "6-inch"
+      },
+      {
+        "id": "i4",
+        "name": "Red onion",
+        "amount": 1,
+        "unit": "count",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i5",
+        "name": "Limes",
+        "amount": 2,
+        "unit": "count",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i6",
+        "name": "Sour cream",
+        "amount": 4,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i7",
+        "name": "Shredded Monterey Jack cheese",
+        "amount": 2,
+        "unit": "oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i8",
+        "name": "Cilantro",
+        "amount": 0.25,
+        "unit": "oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i9",
+        "name": "Chili powder",
+        "amount": 2,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i10",
+        "name": "Ground cumin",
+        "amount": 1,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i11",
+        "name": "Sugar",
+        "amount": 1,
+        "unit": "tsp",
+        "pantry": true,
+        "note": null
+      },
+      {
+        "id": "i12",
+        "name": "Olive oil",
+        "amount": 1,
+        "unit": "tbsp",
+        "pantry": true,
+        "note": null
+      },
+      {
+        "id": "i13",
+        "name": "Salt",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null
+      }
+    ],
+    "nutrition": {
+      "energyKcal": 720,
+      "fatG": 24,
+      "saturatedFatG": 9,
+      "carbohydrateG": 104,
+      "sugarG": 14,
+      "dietaryFiberG": 20,
+      "proteinG": 25,
+      "cholesterolMg": 40,
+      "sodiumMg": 1290
+    },
+    "steps": [
+      {
+        "index": 1,
+        "text": "Preheat the oven to 425°F. Dice the **sweet potato** into ½-inch cubes. Toss on a baking sheet with the **olive oil**, **chili powder**, half the **cumin** and a pinch of **salt**. Roast until tender, 20 to 25 minutes.",
+        "ingredientIds": [
+          "i1",
+          "i12",
+          "i9",
+          "i10",
+          "i13"
+        ],
+        "timerMinutes": 25
+      },
+      {
+        "index": 2,
+        "text": "Thinly slice half the **red onion**. In a small bowl, combine it with the juice of 1 **lime**, the **sugar** and a pinch of salt. Set aside to pickle.",
+        "ingredientIds": [
+          "i4",
+          "i5",
+          "i11",
+          "i13"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 3,
+        "text": "Drain and rinse the **black beans**. In a small pot over medium heat, cook them with the remaining cumin and ¼ cup water, mashing lightly, until warmed through, 5 minutes.",
+        "ingredientIds": [
+          "i2",
+          "i10"
+        ],
+        "timerMinutes": 5
+      },
+      {
+        "index": 4,
+        "text": "In a second small bowl, mix the **sour cream** with the juice of half the remaining lime and a pinch of salt. Roughly chop the **cilantro**. Warm the **tortillas** in the microwave for 30 seconds.",
+        "ingredientIds": [
+          "i6",
+          "i5",
+          "i8",
+          "i3"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 5,
+        "text": "Fill the tortillas with the beans, sweet potato, **Monterey Jack**, pickled onion and cilantro. Drizzle with the lime crema and serve the remaining lime in wedges.",
+        "ingredientIds": [
+          "i3",
+          "i2",
+          "i1",
+          "i7",
+          "i4",
+          "i8",
+          "i6",
+          "i5"
+        ],
+        "timerMinutes": null
+      }
+    ],
+    "photoQuery": "sweet potato black bean tacos",
+    "photo": {
+      "url": "https://live.staticflickr.com/65535/00000000000_sample_b.jpg",
+      "file": null,
+      "width": 1024,
+      "height": 683,
+      "source": "openverse",
+      "credit": "“Veggie tacos” by sample-user, CC BY 2.0",
+      "creditUrl": "https://www.flickr.com/photos/sample-user/",
+      "sourceUrl": "https://openverse.org/image/00000000-0000-4000-8000-000000000001",
+      "license": "CC BY 2.0"
+    },
+    "origin": {
+      "kind": "agent",
+      "agent": "claude"
+    },
+    "createdAt": "2026-11-30T09:01:00Z"
+  },
+  {
+    "id": "r_lemon_butter_salmon",
+    "title": "Lemon Butter Salmon",
+    "subtitle": "with Garlicky Green Beans & Parmesan Orzo",
+    "description": "Crispy-skinned salmon gets a quick lemon and butter pan sauce, served with creamy Parmesan orzo and green beans sautéed with garlic. Read from a recipe video and written in HelloFork's card shape.",
+    "totalMinutes": 30,
+    "prepMinutes": 10,
+    "difficulty": "medium",
+    "tags": [
+      "Quick"
+    ],
+    "preferences": [
+      "pescatarian",
+      "quick_and_easy"
+    ],
+    "mainProtein": "salmon",
+    "allergens": [
+      "fish",
+      "milk",
+      "wheat"
+    ],
+    "utensils": [
+      "Medium pot",
+      "Large pan",
+      "Medium pan"
+    ],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "i1",
+        "name": "Skin-on salmon fillets",
+        "amount": 10,
+        "unit": "oz",
+        "pantry": false,
+        "note": "2 fillets"
+      },
+      {
+        "id": "i2",
+        "name": "Orzo",
+        "amount": 0.75,
+        "unit": "cup",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i3",
+        "name": "Green beans",
+        "amount": 6,
+        "unit": "oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i4",
+        "name": "Lemon",
+        "amount": 1,
+        "unit": "count",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i5",
+        "name": "Garlic",
+        "amount": 2,
+        "unit": "clove",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i6",
+        "name": "Butter",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i7",
+        "name": "Grated Parmesan cheese",
+        "amount": 0.25,
+        "unit": "cup",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i8",
+        "name": "Chicken broth",
+        "amount": 4,
+        "unit": "fl_oz",
+        "pantry": false,
+        "note": null
+      },
+      {
+        "id": "i9",
+        "name": "Fresh dill",
+        "amount": 1,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": "chopped"
+      },
+      {
+        "id": "i10",
+        "name": "Red pepper flakes",
+        "amount": 1,
+        "unit": "pinch",
+        "pantry": true,
+        "note": "optional"
+      },
+      {
+        "id": "i11",
+        "name": "Olive oil",
+        "amount": 1,
+        "unit": "tbsp",
+        "pantry": true,
+        "note": null
+      },
+      {
+        "id": "i12",
+        "name": "Salt",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null
+      }
+    ],
+    "nutrition": {
+      "energyKcal": 690,
+      "fatG": 30,
+      "saturatedFatG": 11,
+      "carbohydrateG": 60,
+      "sugarG": 5,
+      "dietaryFiberG": 5,
+      "proteinG": 44,
+      "cholesterolMg": 120,
+      "sodiumMg": 820
+    },
+    "steps": [
+      {
+        "index": 1,
+        "text": "Bring a medium pot of salted water to a boil. Add the **orzo** and cook until al dente, 9 to 11 minutes. Drain and return to the pot.",
+        "ingredientIds": [
+          "i2",
+          "i12"
+        ],
+        "timerMinutes": 10
+      },
+      {
+        "index": 2,
+        "text": "Meanwhile, trim the **green beans** and mince the **garlic**. Zest and quarter the **lemon**.",
+        "ingredientIds": [
+          "i3",
+          "i5",
+          "i4"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 3,
+        "text": "Pat the **salmon** dry and season with salt. Heat the **olive oil** in a large pan over medium-high heat. Cook skin side down until crispy, 5 to 6 minutes, then flip and cook 2 minutes more. Move to a plate.",
+        "ingredientIds": [
+          "i1",
+          "i11",
+          "i12"
+        ],
+        "timerMinutes": 8
+      },
+      {
+        "index": 4,
+        "text": "In a medium pan, cook the green beans with a splash of water until bright green, 4 minutes. Add the garlic and **red pepper flakes** and cook 1 minute more.",
+        "ingredientIds": [
+          "i3",
+          "i5",
+          "i10"
+        ],
+        "timerMinutes": 5
+      },
+      {
+        "index": 5,
+        "text": "Lower the heat under the salmon pan. Add the **butter**, **chicken broth** and the juice of half the lemon; simmer until slightly thickened, 2 minutes. Stir the **Parmesan** and lemon zest into the orzo.",
+        "ingredientIds": [
+          "i6",
+          "i8",
+          "i4",
+          "i7"
+        ],
+        "timerMinutes": 2
+      },
+      {
+        "index": 6,
+        "text": "Serve the salmon on the orzo with the green beans. Spoon the pan sauce over, then top with the **dill** and lemon wedges.",
+        "ingredientIds": [
+          "i9",
+          "i4"
+        ],
+        "timerMinutes": null
+      }
+    ],
+    "photoQuery": "lemon butter salmon with orzo",
+    "photo": {
+      "url": null,
+      "file": "photos/r_lemon_butter_salmon.jpg",
+      "width": 1080,
+      "height": 1920,
+      "source": "video_frame",
+      "credit": "Frame from the video",
+      "creditUrl": null,
+      "sourceUrl": "https://www.youtube.com/shorts/sample00001",
+      "license": null
+    },
+    "origin": {
+      "kind": "video_import",
+      "agent": "claude",
+      "sourceUrl": "https://www.youtube.com/shorts/sample00001"
+    },
+    "createdAt": "2026-11-30T09:20:00Z"
+  }
+]

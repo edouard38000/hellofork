@@ -1,0 +1,71 @@
+[
+  {
+    "id": "j_menu_w50",
+    "kind": "menu",
+    "status": "writing",
+    "stepLabel": "Writing your cards",
+    "progress": {
+      "done": 4,
+      "total": 9
+    },
+    "week": "2026-W50",
+    "recipeId": null,
+    "orderId": null,
+    "sourceUrl": null,
+    "question": null,
+    "error": null,
+    "createdAt": "2026-11-30T09:00:00Z",
+    "updatedAt": "2026-11-30T09:00:30Z"
+  },
+  {
+    "id": "j_video_salmon",
+    "kind": "video_import",
+    "status": "done",
+    "stepLabel": "Added to your Menu",
+    "progress": null,
+    "week": "2026-W49",
+    "recipeId": "r_lemon_butter_salmon",
+    "orderId": null,
+    "sourceUrl": "https://www.youtube.com/shorts/sample00001",
+    "question": null,
+    "error": null,
+    "createdAt": "2026-11-30T09:00:00Z",
+    "updatedAt": "2026-11-30T09:00:30Z"
+  },
+  {
+    "id": "j_video_dance",
+    "kind": "video_import",
+    "status": "no_recipe",
+    "stepLabel": "No recipe in this video",
+    "progress": null,
+    "week": "2026-W49",
+    "recipeId": null,
+    "orderId": null,
+    "sourceUrl": "https://www.tiktok.com/@sample/video/1",
+    "question": null,
+    "error": "The video shows a dance, not a dish.",
+    "createdAt": "2026-11-30T09:00:00Z",
+    "updatedAt": "2026-11-30T09:00:30Z"
+  },
+  {
+    "id": "j_order_w49",
+    "kind": "order",
+    "status": "waiting_for_you",
+    "stepLabel": "Your Instacart cart already has items",
+    "progress": null,
+    "week": "2026-W49",
+    "recipeId": null,
+    "orderId": null,
+    "sourceUrl": null,
+    "question": {
+      "itemCount": 2,
+      "items": [
+        "Sparkling water 12 ct",
+        "Bananas"
+      ]
+    },
+    "error": null,
+    "createdAt": "2026-11-30T09:00:00Z",
+    "updatedAt": "2026-11-30T09:00:30Z"
+  }
+]

@@ -1,0 +1,21 @@
+[package]
+name = "hellofork-core"
+description = "HelloFork's core: every type, the core API and all logic. No Tauri dependency."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+clap.workspace = true
+
+[[bin]]
+name = "hellofork-dev"
+path = "src/bin/hellofork-dev.rs"

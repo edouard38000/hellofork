@@ -1,0 +1,4278 @@
+{
+  "AgentAction": {
+    "$defs": {
+      "AgentActionKind": {
+        "enum": [
+          "install",
+          "sign_in"
+        ],
+        "type": "string"
+      },
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `agent.install` / `agent.signIn` did: ran the official command in a visible terminal, or opened the page.",
+    "properties": {
+      "action": {
+        "$ref": "#/$defs/AgentActionKind"
+      },
+      "command": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "kind": {
+        "$ref": "#/$defs/AgentKind"
+      },
+      "message": {
+        "description": "What to tell the person next (\"Finish signing in in the terminal, then press Check again\").",
+        "type": "string"
+      },
+      "ran": {
+        "description": "True when HelloFork started the command (in a terminal window the person sees).",
+        "type": "boolean"
+      },
+      "url": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "kind",
+      "action",
+      "ran",
+      "message"
+    ],
+    "title": "AgentAction",
+    "type": "object"
+  },
+  "AgentStatus": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What detection found for one Agent. HelloFork never sees credentials: install and sign-in only run or show\nthe tool's own official command or page.",
+    "properties": {
+      "installCommand": {
+        "description": "The official install command (\"npm install -g @anthropic-ai/claude-code\").",
+        "type": "string"
+      },
+      "installUrl": {
+        "description": "The official install page.",
+        "type": "string"
+      },
+      "installed": {
+        "type": "boolean"
+      },
+      "kind": {
+        "$ref": "#/$defs/AgentKind"
+      },
+      "label": {
+        "description": "\"Claude Code\".",
+        "type": "string"
+      },
+      "path": {
+        "description": "Where the binary was found.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "signInCommand": {
+        "description": "The official sign-in command, when the tool has one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "signInUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "signedIn": {
+        "description": "`null` when not installed or not checked yet.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "version": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "kind",
+      "label",
+      "installed",
+      "installCommand",
+      "installUrl"
+    ],
+    "title": "AgentStatus",
+    "type": "object"
+  },
+  "Box": {
+    "$defs": {
+      "BoxLine": {
+        "description": "One Box line: an ingredient merged across the picked Recipes, scaled to the Plan's people.",
+        "properties": {
+          "amount": {
+            "description": "`null` with `to_taste`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "checked": {
+            "description": "Ticked on the Box checklist (phone, in the shop).",
+            "type": "boolean"
+          },
+          "count": {
+            "description": "How many of the product to add (Cart Fill's count).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "Stable within the week (\"garlic|clove\").",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "needs": {
+            "description": "The amount to check by hand when one product isn't the whole need (\"1.5 lb\"), or none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pantry": {
+            "description": "A Pantry item: shown, left out of the Order.",
+            "type": "boolean"
+          },
+          "pantrySetByYou": {
+            "description": "The person moved it between Pantry and the Order (overrides the staple list).",
+            "type": "boolean"
+          },
+          "recipeIds": {
+            "description": "The picked Recipes that use it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "searchPhrase": {
+            "description": "What Order searches Instacart for (\"boneless skinless chicken breast\").",
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/$defs/Unit"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "recipeIds",
+          "pantry",
+          "pantrySetByYou",
+          "checked",
+          "searchPhrase",
+          "count"
+        ],
+        "type": "object"
+      },
+      "Unit": {
+        "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
+        "enum": [
+          "g",
+          "oz",
+          "lb",
+          "ml",
+          "fl_oz",
+          "cup",
+          "tbsp",
+          "tsp",
+          "count",
+          "clove",
+          "can",
+          "pinch",
+          "to_taste"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The week's Box (`Box` in TS and the JSON Schema; `Box` is taken in Rust): every ingredient of the picked Recipes. Order lines are the lines with `pantry: false`.",
+    "properties": {
+      "lines": {
+        "items": {
+          "$ref": "#/$defs/BoxLine"
+        },
+        "type": "array"
+      },
+      "people": {
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "recipeIds": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "week": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "week",
+      "people",
+      "recipeIds",
+      "lines"
+    ],
+    "title": "Box",
+    "type": "object"
+  },
+  "Companion": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The Phone companion server's state, for the \"Open on your phone\" QR code.",
+    "properties": {
+      "qrSvg": {
+        "description": "The QR code as an SVG document.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "running": {
+        "type": "boolean"
+      },
+      "token": {
+        "description": "The pairing token every phone request must carry.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "url": {
+        "description": "\"http://192.168.1.20:5175/?token=...\" (the QR code encodes it).",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "running"
+    ],
+    "title": "Companion",
+    "type": "object"
+  },
+  "CoreError": {
+    "$defs": {
+      "ErrorCode": {
+        "oneOf": [
+          {
+            "enum": [
+              "not_found",
+              "agent_not_installed",
+              "agent_not_signed_in",
+              "internal"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "not_built_yet",
+            "description": "The method is in the contract but its ticket hasn't filled it in yet.",
+            "type": "string"
+          },
+          {
+            "const": "unknown_method",
+            "description": "No such method.",
+            "type": "string"
+          },
+          {
+            "const": "invalid_args",
+            "description": "The arguments don't match the method's parameters.",
+            "type": "string"
+          },
+          {
+            "const": "invalid",
+            "description": "The request is understood but not allowed now (e.g. picking more than the Plan allows).",
+            "type": "string"
+          },
+          {
+            "const": "agent_failed",
+            "description": "The Agent ran but its answer was unusable (after the one retry).",
+            "type": "string"
+          },
+          {
+            "const": "upstream",
+            "description": "An outside service (Pexels, Openverse, Instacart through the Agent, yt-dlp, ffmpeg) failed.",
+            "type": "string"
+          },
+          {
+            "const": "unauthorized",
+            "description": "The Phone companion refused the request (missing or wrong pairing token), or the method is desktop-only.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A core API error: a code the front end can branch on, and a message for people.",
+    "properties": {
+      "code": {
+        "$ref": "#/$defs/ErrorCode"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "message"
+    ],
+    "title": "CoreError",
+    "type": "object"
+  },
+  "Job": {
+    "$defs": {
+      "CartQuestion": {
+        "description": "The question an Order job asks (status `waiting_for_you`) before touching a non-empty cart.",
+        "properties": {
+          "itemCount": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "items": {
+            "description": "Up to 10 item names, for the dialog.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "itemCount",
+          "items"
+        ],
+        "type": "object"
+      },
+      "JobKind": {
+        "description": "The long-running work HelloFork does with the Agent.",
+        "oneOf": [
+          {
+            "enum": [
+              "video_import",
+              "order"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "menu",
+            "description": "Writing a week's Menu cards (then the full Recipes in the background).",
+            "type": "string"
+          },
+          {
+            "const": "recipe",
+            "description": "Writing one full Recipe.",
+            "type": "string"
+          },
+          {
+            "const": "swap",
+            "description": "Writing a replacement card.",
+            "type": "string"
+          }
+        ]
+      },
+      "JobStatus": {
+        "description": "Where a job stands. Video import goes queued → downloading → reading → writing → done | no_recipe | failed;\nOrder goes queued → checking_cart → (waiting_for_you) → filling_cart → done | failed.",
+        "oneOf": [
+          {
+            "enum": [
+              "queued",
+              "downloading",
+              "reading",
+              "writing",
+              "checking_cart",
+              "filling_cart",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "waiting_for_you",
+            "description": "Waiting for the person: see `Job.question`, answer with `order.answer`.",
+            "type": "string"
+          },
+          {
+            "const": "no_recipe",
+            "description": "Video import: the video has no recipe in it (never an invented one).",
+            "type": "string"
+          }
+        ]
+      },
+      "Progress": {
+        "properties": {
+          "done": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "total": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A long-running job. Screens poll `jobs.get` (about once a second) until the status is final\n(done, no_recipe, failed, cancelled); `menu.getMenu` shows a Menu's cards as they arrive.",
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "error": {
+        "description": "Why it failed, or why there is no recipe.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/$defs/JobKind"
+      },
+      "orderId": {
+        "description": "The OrderResult id (order, when done).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "progress": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Progress"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "question": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CartQuestion"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Set while `status` is `waiting_for_you`."
+      },
+      "recipeId": {
+        "description": "The Recipe written or imported (recipe, swap, video_import).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "sourceUrl": {
+        "description": "The link a Video import started from.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "$ref": "#/$defs/JobStatus"
+      },
+      "stepLabel": {
+        "description": "Plain words for the progress UI (\"Reading the caption\", \"Adding 9 of 14 items\").",
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "week": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "status",
+      "stepLabel",
+      "createdAt",
+      "updatedAt"
+    ],
+    "title": "Job",
+    "type": "object"
+  },
+  "Menu": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "MenuStatus": {
+        "description": "Where a week's Menu stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "empty",
+            "description": "No Menu yet: `menu.writeMenu` starts one.",
+            "type": "string"
+          },
+          {
+            "const": "writing",
+            "description": "The Agent is writing cards; `cards` fills as they arrive.",
+            "type": "string"
+          },
+          {
+            "const": "ready",
+            "description": "Every card is in (full Recipes may still be writing: see `RecipeCard.recipeStatus`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "RecipeCard": {
+        "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
+        "properties": {
+          "calories": {
+            "description": "Per serving.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cooked": {
+            "description": "Marked as cooked in this card's week.",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "$ref": "#/$defs/Difficulty"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "description": "A pill on the card (\"New\", \"Quick\"), or none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mainProtein": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/Origin"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` until the Photos service resolved `photoQuery`."
+          },
+          "photoQuery": {
+            "type": "string"
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/$defs/Preference"
+            },
+            "type": "array"
+          },
+          "recipeStatus": {
+            "$ref": "#/$defs/RecipeStatus"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "totalMinutes",
+          "calories",
+          "difficulty",
+          "tags",
+          "preferences",
+          "mainProtein",
+          "photoQuery",
+          "recipeStatus",
+          "origin",
+          "cooked"
+        ],
+        "type": "object"
+      },
+      "RecipeStatus": {
+        "description": "Where a card's full Recipe stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "card",
+            "description": "Only the card exists; the full Recipe is queued.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One week's Menu: the cards on offer and the person's picks.",
+    "properties": {
+      "cards": {
+        "description": "In display order; grows while `status` is `writing`.",
+        "items": {
+          "$ref": "#/$defs/RecipeCard"
+        },
+        "type": "array"
+      },
+      "jobId": {
+        "description": "The job writing this Menu, while it runs.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "pickLimit": {
+        "description": "The Plan's recipes per week.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "picks": {
+        "description": "Picked card ids, at most `pickLimit`.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "status": {
+        "$ref": "#/$defs/MenuStatus"
+      },
+      "week": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "week",
+      "status",
+      "cards",
+      "picks",
+      "pickLimit"
+    ],
+    "title": "Menu",
+    "type": "object"
+  },
+  "MenuDraft": {
+    "$defs": {
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "RecipeCardDraft": {
+        "description": "What the Agent returns for one card when it writes a Menu (the core adds the rest of [`RecipeCard`]).",
+        "properties": {
+          "calories": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "difficulty": {
+            "$ref": "#/$defs/Difficulty"
+          },
+          "mainProtein": {
+            "type": "string"
+          },
+          "photoQuery": {
+            "type": "string"
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/$defs/Preference"
+            },
+            "type": "array"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "totalMinutes",
+          "calories",
+          "difficulty",
+          "tags",
+          "preferences",
+          "mainProtein",
+          "photoQuery"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the Agent returns when it writes a Menu's cards (or one card, for a swap).",
+    "properties": {
+      "cards": {
+        "items": {
+          "$ref": "#/$defs/RecipeCardDraft"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "cards"
+    ],
+    "title": "MenuDraft",
+    "type": "object"
+  },
+  "OrderResult": {
+    "$defs": {
+      "AddedLine": {
+        "properties": {
+          "count": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Product"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "searchPhrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "searchPhrase",
+          "count"
+        ],
+        "type": "object"
+      },
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "MissedLine": {
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "searchPhrase": {
+            "type": "string"
+          },
+          "searchUrl": {
+            "description": "An Instacart search link, to add it by hand.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "searchPhrase",
+          "searchUrl"
+        ],
+        "type": "object"
+      },
+      "Product": {
+        "description": "The product the Agent put in the cart for a line, as Instacart named it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "description": "\"12 ct\", \"16 oz\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What an Order did (the Agent's report, never checked with Instacart). HelloFork never checks out or pays.",
+    "properties": {
+      "added": {
+        "items": {
+          "$ref": "#/$defs/AddedLine"
+        },
+        "type": "array"
+      },
+      "agent": {
+        "$ref": "#/$defs/AgentKind"
+      },
+      "alreadyInCart": {
+        "description": "Found, but the product was already in the cart.",
+        "items": {
+          "$ref": "#/$defs/MissedLine"
+        },
+        "type": "array"
+      },
+      "cartEmptied": {
+        "description": "The person said yes to emptying the cart first.",
+        "type": "boolean"
+      },
+      "checkoutUrl": {
+        "description": "Instacart's checkout link: the person reviews and pays there.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "complete": {
+        "description": "False when the Agent stopped partway.",
+        "type": "boolean"
+      },
+      "finishedAt": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "notFound": {
+        "items": {
+          "$ref": "#/$defs/MissedLine"
+        },
+        "type": "array"
+      },
+      "store": {
+        "$ref": "#/$defs/Store"
+      },
+      "week": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "week",
+      "store",
+      "agent",
+      "added",
+      "notFound",
+      "alreadyInCart",
+      "cartEmptied",
+      "complete",
+      "finishedAt"
+    ],
+    "title": "OrderResult",
+    "type": "object"
+  },
+  "PastWeek": {
+    "$defs": {
+      "AddedLine": {
+        "properties": {
+          "count": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Product"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "searchPhrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "searchPhrase",
+          "count"
+        ],
+        "type": "object"
+      },
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "MenuStatus": {
+        "description": "Where a week's Menu stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "empty",
+            "description": "No Menu yet: `menu.writeMenu` starts one.",
+            "type": "string"
+          },
+          {
+            "const": "writing",
+            "description": "The Agent is writing cards; `cards` fills as they arrive.",
+            "type": "string"
+          },
+          {
+            "const": "ready",
+            "description": "Every card is in (full Recipes may still be writing: see `RecipeCard.recipeStatus`).",
+            "type": "string"
+          }
+        ]
+      },
+      "MissedLine": {
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "searchPhrase": {
+            "type": "string"
+          },
+          "searchUrl": {
+            "description": "An Instacart search link, to add it by hand.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "searchPhrase",
+          "searchUrl"
+        ],
+        "type": "object"
+      },
+      "OrderResult": {
+        "description": "What an Order did (the Agent's report, never checked with Instacart). HelloFork never checks out or pays.",
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/$defs/AddedLine"
+            },
+            "type": "array"
+          },
+          "agent": {
+            "$ref": "#/$defs/AgentKind"
+          },
+          "alreadyInCart": {
+            "description": "Found, but the product was already in the cart.",
+            "items": {
+              "$ref": "#/$defs/MissedLine"
+            },
+            "type": "array"
+          },
+          "cartEmptied": {
+            "description": "The person said yes to emptying the cart first.",
+            "type": "boolean"
+          },
+          "checkoutUrl": {
+            "description": "Instacart's checkout link: the person reviews and pays there.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complete": {
+            "description": "False when the Agent stopped partway.",
+            "type": "boolean"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "notFound": {
+            "items": {
+              "$ref": "#/$defs/MissedLine"
+            },
+            "type": "array"
+          },
+          "store": {
+            "$ref": "#/$defs/Store"
+          },
+          "week": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "week",
+          "store",
+          "agent",
+          "added",
+          "notFound",
+          "alreadyInCart",
+          "cartEmptied",
+          "complete",
+          "finishedAt"
+        ],
+        "type": "object"
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "Product": {
+        "description": "The product the Agent put in the cart for a line, as Instacart named it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "description": "\"12 ct\", \"16 oz\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "RecipeCard": {
+        "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
+        "properties": {
+          "calories": {
+            "description": "Per serving.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cooked": {
+            "description": "Marked as cooked in this card's week.",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "$ref": "#/$defs/Difficulty"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "description": "A pill on the card (\"New\", \"Quick\"), or none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mainProtein": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/Origin"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` until the Photos service resolved `photoQuery`."
+          },
+          "photoQuery": {
+            "type": "string"
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/$defs/Preference"
+            },
+            "type": "array"
+          },
+          "recipeStatus": {
+            "$ref": "#/$defs/RecipeStatus"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "totalMinutes",
+          "calories",
+          "difficulty",
+          "tags",
+          "preferences",
+          "mainProtein",
+          "photoQuery",
+          "recipeStatus",
+          "origin",
+          "cooked"
+        ],
+        "type": "object"
+      },
+      "RecipeStatus": {
+        "description": "Where a card's full Recipe stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "card",
+            "description": "Only the card exists; the full Recipe is queued.",
+            "type": "string"
+          }
+        ]
+      },
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      },
+      "WeekKind": {
+        "description": "Where a week sits: before this week, this week, or one of the next two.",
+        "enum": [
+          "past",
+          "current",
+          "upcoming"
+        ],
+        "type": "string"
+      },
+      "WeekSummary": {
+        "description": "One week in the tabs (this week and the next two) or in Past weeks.",
+        "properties": {
+          "cooked": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "endDate": {
+            "description": "Sunday, \"2026-12-06\".",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/WeekKind"
+          },
+          "label": {
+            "description": "\"Nov 30 – Dec 6\".",
+            "type": "string"
+          },
+          "menuStatus": {
+            "$ref": "#/$defs/MenuStatus"
+          },
+          "ordered": {
+            "type": "boolean"
+          },
+          "picks": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startDate": {
+            "description": "Monday, \"2026-11-30\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "startDate",
+          "endDate",
+          "label",
+          "kind",
+          "menuStatus",
+          "picks",
+          "cooked",
+          "ordered"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One earlier week in Past weeks: what was picked, what was cooked (`RecipeCard.cooked`) and the Order.",
+    "properties": {
+      "order": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/OrderResult"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "picks": {
+        "description": "The picked cards only.",
+        "items": {
+          "$ref": "#/$defs/RecipeCard"
+        },
+        "type": "array"
+      },
+      "week": {
+        "$ref": "#/$defs/WeekSummary"
+      }
+    },
+    "required": [
+      "week",
+      "picks"
+    ],
+    "title": "PastWeek",
+    "type": "object"
+  },
+  "Photo": {
+    "$defs": {
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+    "properties": {
+      "credit": {
+        "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+        "type": "string"
+      },
+      "creditUrl": {
+        "description": "The photographer's or the work's page, when there is one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "file": {
+        "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "height": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "license": {
+        "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "source": {
+        "$ref": "#/$defs/PhotoSource"
+      },
+      "sourceUrl": {
+        "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "url": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "width": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "source",
+      "credit"
+    ],
+    "title": "Photo",
+    "type": "object"
+  },
+  "Plan": {
+    "$defs": {
+      "Allergen": {
+        "description": "The nine major US food allergens (FALCPA + FASTER Act).",
+        "enum": [
+          "milk",
+          "eggs",
+          "fish",
+          "shellfish",
+          "tree_nuts",
+          "peanuts",
+          "wheat",
+          "soy",
+          "sesame"
+        ],
+        "type": "string"
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the person picks before the Menu: preferences, people, recipes per week and anything to avoid.",
+    "properties": {
+      "avoidAllergens": {
+        "description": "Allergens the Agent must never use.",
+        "items": {
+          "$ref": "#/$defs/Allergen"
+        },
+        "type": "array"
+      },
+      "avoidIngredients": {
+        "description": "Dislikes and diet rules in the person's words (\"cilantro\", \"pork\", \"no mushrooms\").",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "notes": {
+        "description": "Anything else for the Agent (\"kids are 4 and 7\"). May be empty.",
+        "type": "string"
+      },
+      "people": {
+        "description": "Servings per recipe: 2, 3, 4 or 6.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "preferences": {
+        "description": "1 to 6 preferences, in the order picked.",
+        "items": {
+          "$ref": "#/$defs/Preference"
+        },
+        "type": "array"
+      },
+      "recipesPerWeek": {
+        "description": "2 to 6.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "preferences",
+      "people",
+      "recipesPerWeek",
+      "avoidAllergens",
+      "avoidIngredients",
+      "notes"
+    ],
+    "title": "Plan",
+    "type": "object"
+  },
+  "ReachCheck": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "ConnectorSetup": {
+        "description": "Steps to connect Instacart to the Agent (Claude: add the claude.ai Instacart connector).",
+        "properties": {
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "InstacartReach": {
+        "description": "Whether the Agent can reach Instacart (ADR-004).",
+        "oneOf": [
+          {
+            "const": "full_cart_fill",
+            "description": "The Agent fills the Instacart cart.",
+            "type": "string"
+          },
+          {
+            "const": "list_only",
+            "description": "Order gives a Store list with Instacart search links.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The Instacart reach check's result, saved in Settings.",
+    "properties": {
+      "agent": {
+        "$ref": "#/$defs/AgentKind"
+      },
+      "checkedAt": {
+        "type": "string"
+      },
+      "detail": {
+        "description": "What was seen, in plain words (\"Claude listed Instacart's cart, retailers and search tools\").",
+        "type": "string"
+      },
+      "reach": {
+        "$ref": "#/$defs/InstacartReach"
+      },
+      "setup": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ConnectorSetup"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How to get full cart fill, when `reach` is `list_only` and the Agent can be connected."
+      }
+    },
+    "required": [
+      "agent",
+      "reach",
+      "detail",
+      "checkedAt"
+    ],
+    "title": "ReachCheck",
+    "type": "object"
+  },
+  "Recipe": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Allergen": {
+        "description": "The nine major US food allergens (FALCPA + FASTER Act).",
+        "enum": [
+          "milk",
+          "eggs",
+          "fish",
+          "shellfish",
+          "tree_nuts",
+          "peanuts",
+          "wheat",
+          "soy",
+          "sesame"
+        ],
+        "type": "string"
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Ingredient": {
+        "description": "One ingredient line, for the Recipe's `baseServings`.",
+        "properties": {
+          "amount": {
+            "description": "`null` only with `to_taste`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
+            "type": "string"
+          },
+          "name": {
+            "description": "\"Boneless skinless chicken breasts\".",
+            "type": "string"
+          },
+          "note": {
+            "description": "\"finely chopped\", \"or 1 tsp dried\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pantry": {
+            "description": "A Pantry item (salt, pepper, oil...): shown, but left out of the Order unless moved.",
+            "type": "boolean"
+          },
+          "unit": {
+            "$ref": "#/$defs/Unit"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "pantry"
+        ],
+        "type": "object"
+      },
+      "Nutrition": {
+        "description": "Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams.",
+        "properties": {
+          "carbohydrateG": {
+            "format": "double",
+            "type": "number"
+          },
+          "cholesterolMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "dietaryFiberG": {
+            "format": "double",
+            "type": "number"
+          },
+          "energyKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "fatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "proteinG": {
+            "format": "double",
+            "type": "number"
+          },
+          "saturatedFatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "sodiumMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "sugarG": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "energyKcal",
+          "fatG",
+          "saturatedFatG",
+          "carbohydrateG",
+          "sugarG",
+          "dietaryFiberG",
+          "proteinG",
+          "cholesterolMg",
+          "sodiumMg"
+        ],
+        "type": "object"
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "Step": {
+        "description": "One numbered cooking step.",
+        "properties": {
+          "index": {
+            "description": "1, 2, 3...",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ingredientIds": {
+            "description": "The ingredients this step uses (`Ingredient.id`), for cook mode.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "Plain text, no markdown; name the ingredients as the ingredient list does.",
+            "type": "string"
+          },
+          "timerMinutes": {
+            "description": "A timer cook mode offers for this step, in minutes.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "ingredientIds"
+        ],
+        "type": "object"
+      },
+      "Unit": {
+        "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
+        "enum": [
+          "g",
+          "oz",
+          "lb",
+          "ml",
+          "fl_oz",
+          "cup",
+          "tbsp",
+          "tsp",
+          "count",
+          "clove",
+          "can",
+          "pinch",
+          "to_taste"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A full Recipe in a meal-kit service's shape, US units.",
+    "properties": {
+      "allergens": {
+        "items": {
+          "$ref": "#/$defs/Allergen"
+        },
+        "type": "array"
+      },
+      "baseServings": {
+        "description": "The servings the ingredient amounts are for (usually 2).",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "difficulty": {
+        "$ref": "#/$defs/Difficulty"
+      },
+      "id": {
+        "type": "string"
+      },
+      "ingredients": {
+        "items": {
+          "$ref": "#/$defs/Ingredient"
+        },
+        "type": "array"
+      },
+      "mainProtein": {
+        "description": "\"chicken\", \"beef\", \"salmon\", \"tofu\"... (keeps a Menu's proteins varied).",
+        "type": "string"
+      },
+      "nutrition": {
+        "$ref": "#/$defs/Nutrition"
+      },
+      "origin": {
+        "$ref": "#/$defs/Origin"
+      },
+      "photo": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Photo"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "photoQuery": {
+        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
+        "type": "string"
+      },
+      "preferences": {
+        "description": "The Plan preferences this Recipe fits (Menu filters use them).",
+        "items": {
+          "$ref": "#/$defs/Preference"
+        },
+        "type": "array"
+      },
+      "prepMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "steps": {
+        "items": {
+          "$ref": "#/$defs/Step"
+        },
+        "type": "array"
+      },
+      "subtitle": {
+        "description": "a meal-kit service's headline: \"with Roasted Broccoli & Jasmine Rice\".",
+        "type": "string"
+      },
+      "tags": {
+        "description": "Display tags: \"Quick\", \"Kid Friendly\", \"Under 650 Calories\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": {
+        "description": "\"Honey Garlic Chicken\".",
+        "type": "string"
+      },
+      "totalMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "utensils": {
+        "description": "\"Large pan\", \"Baking sheet\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "subtitle",
+      "description",
+      "totalMinutes",
+      "prepMinutes",
+      "difficulty",
+      "tags",
+      "preferences",
+      "mainProtein",
+      "allergens",
+      "utensils",
+      "baseServings",
+      "ingredients",
+      "nutrition",
+      "steps",
+      "photoQuery",
+      "origin",
+      "createdAt"
+    ],
+    "title": "Recipe",
+    "type": "object"
+  },
+  "RecipeCard": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "RecipeStatus": {
+        "description": "Where a card's full Recipe stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "card",
+            "description": "Only the card exists; the full Recipe is queued.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
+    "properties": {
+      "calories": {
+        "description": "Per serving.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "cooked": {
+        "description": "Marked as cooked in this card's week.",
+        "type": "boolean"
+      },
+      "difficulty": {
+        "$ref": "#/$defs/Difficulty"
+      },
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "description": "A pill on the card (\"New\", \"Quick\"), or none.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "mainProtein": {
+        "type": "string"
+      },
+      "origin": {
+        "$ref": "#/$defs/Origin"
+      },
+      "photo": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Photo"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "`null` until the Photos service resolved `photoQuery`."
+      },
+      "photoQuery": {
+        "type": "string"
+      },
+      "preferences": {
+        "items": {
+          "$ref": "#/$defs/Preference"
+        },
+        "type": "array"
+      },
+      "recipeStatus": {
+        "$ref": "#/$defs/RecipeStatus"
+      },
+      "subtitle": {
+        "type": "string"
+      },
+      "tags": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": {
+        "type": "string"
+      },
+      "totalMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "subtitle",
+      "totalMinutes",
+      "calories",
+      "difficulty",
+      "tags",
+      "preferences",
+      "mainProtein",
+      "photoQuery",
+      "recipeStatus",
+      "origin",
+      "cooked"
+    ],
+    "title": "RecipeCard",
+    "type": "object"
+  },
+  "RecipeDraft": {
+    "$defs": {
+      "Allergen": {
+        "description": "The nine major US food allergens (FALCPA + FASTER Act).",
+        "enum": [
+          "milk",
+          "eggs",
+          "fish",
+          "shellfish",
+          "tree_nuts",
+          "peanuts",
+          "wheat",
+          "soy",
+          "sesame"
+        ],
+        "type": "string"
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Ingredient": {
+        "description": "One ingredient line, for the Recipe's `baseServings`.",
+        "properties": {
+          "amount": {
+            "description": "`null` only with `to_taste`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
+            "type": "string"
+          },
+          "name": {
+            "description": "\"Boneless skinless chicken breasts\".",
+            "type": "string"
+          },
+          "note": {
+            "description": "\"finely chopped\", \"or 1 tsp dried\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pantry": {
+            "description": "A Pantry item (salt, pepper, oil...): shown, but left out of the Order unless moved.",
+            "type": "boolean"
+          },
+          "unit": {
+            "$ref": "#/$defs/Unit"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "pantry"
+        ],
+        "type": "object"
+      },
+      "Nutrition": {
+        "description": "Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams.",
+        "properties": {
+          "carbohydrateG": {
+            "format": "double",
+            "type": "number"
+          },
+          "cholesterolMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "dietaryFiberG": {
+            "format": "double",
+            "type": "number"
+          },
+          "energyKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "fatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "proteinG": {
+            "format": "double",
+            "type": "number"
+          },
+          "saturatedFatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "sodiumMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "sugarG": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "energyKcal",
+          "fatG",
+          "saturatedFatG",
+          "carbohydrateG",
+          "sugarG",
+          "dietaryFiberG",
+          "proteinG",
+          "cholesterolMg",
+          "sodiumMg"
+        ],
+        "type": "object"
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "Step": {
+        "description": "One numbered cooking step.",
+        "properties": {
+          "index": {
+            "description": "1, 2, 3...",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ingredientIds": {
+            "description": "The ingredients this step uses (`Ingredient.id`), for cook mode.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "Plain text, no markdown; name the ingredients as the ingredient list does.",
+            "type": "string"
+          },
+          "timerMinutes": {
+            "description": "A timer cook mode offers for this step, in minutes.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "ingredientIds"
+        ],
+        "type": "object"
+      },
+      "Unit": {
+        "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
+        "enum": [
+          "g",
+          "oz",
+          "lb",
+          "ml",
+          "fl_oz",
+          "cup",
+          "tbsp",
+          "tsp",
+          "count",
+          "clove",
+          "can",
+          "pinch",
+          "to_taste"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds\n`id`, `photo`, `origin` and `createdAt` to make a [`Recipe`].",
+    "properties": {
+      "allergens": {
+        "items": {
+          "$ref": "#/$defs/Allergen"
+        },
+        "type": "array"
+      },
+      "baseServings": {
+        "description": "The servings the ingredient amounts are for (usually 2).",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": {
+        "type": "string"
+      },
+      "difficulty": {
+        "$ref": "#/$defs/Difficulty"
+      },
+      "ingredients": {
+        "items": {
+          "$ref": "#/$defs/Ingredient"
+        },
+        "type": "array"
+      },
+      "mainProtein": {
+        "description": "\"chicken\", \"beef\", \"salmon\", \"tofu\"... (keeps a Menu's proteins varied).",
+        "type": "string"
+      },
+      "nutrition": {
+        "$ref": "#/$defs/Nutrition"
+      },
+      "photoQuery": {
+        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
+        "type": "string"
+      },
+      "preferences": {
+        "description": "The Plan preferences this Recipe fits (Menu filters use them).",
+        "items": {
+          "$ref": "#/$defs/Preference"
+        },
+        "type": "array"
+      },
+      "prepMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "steps": {
+        "items": {
+          "$ref": "#/$defs/Step"
+        },
+        "type": "array"
+      },
+      "subtitle": {
+        "description": "a meal-kit service's headline: \"with Roasted Broccoli & Jasmine Rice\".",
+        "type": "string"
+      },
+      "tags": {
+        "description": "Display tags: \"Quick\", \"Kid Friendly\", \"Under 650 Calories\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": {
+        "description": "\"Honey Garlic Chicken\".",
+        "type": "string"
+      },
+      "totalMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "utensils": {
+        "description": "\"Large pan\", \"Baking sheet\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "title",
+      "subtitle",
+      "description",
+      "totalMinutes",
+      "prepMinutes",
+      "difficulty",
+      "tags",
+      "preferences",
+      "mainProtein",
+      "allergens",
+      "utensils",
+      "baseServings",
+      "ingredients",
+      "nutrition",
+      "steps",
+      "photoQuery"
+    ],
+    "title": "RecipeDraft",
+    "type": "object"
+  },
+  "ScaledRecipe": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Allergen": {
+        "description": "The nine major US food allergens (FALCPA + FASTER Act).",
+        "enum": [
+          "milk",
+          "eggs",
+          "fish",
+          "shellfish",
+          "tree_nuts",
+          "peanuts",
+          "wheat",
+          "soy",
+          "sesame"
+        ],
+        "type": "string"
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Ingredient": {
+        "description": "One ingredient line, for the Recipe's `baseServings`.",
+        "properties": {
+          "amount": {
+            "description": "`null` only with `to_taste`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
+            "type": "string"
+          },
+          "name": {
+            "description": "\"Boneless skinless chicken breasts\".",
+            "type": "string"
+          },
+          "note": {
+            "description": "\"finely chopped\", \"or 1 tsp dried\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pantry": {
+            "description": "A Pantry item (salt, pepper, oil...): shown, but left out of the Order unless moved.",
+            "type": "boolean"
+          },
+          "unit": {
+            "$ref": "#/$defs/Unit"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "pantry"
+        ],
+        "type": "object"
+      },
+      "Nutrition": {
+        "description": "Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams.",
+        "properties": {
+          "carbohydrateG": {
+            "format": "double",
+            "type": "number"
+          },
+          "cholesterolMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "dietaryFiberG": {
+            "format": "double",
+            "type": "number"
+          },
+          "energyKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "fatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "proteinG": {
+            "format": "double",
+            "type": "number"
+          },
+          "saturatedFatG": {
+            "format": "double",
+            "type": "number"
+          },
+          "sodiumMg": {
+            "format": "double",
+            "type": "number"
+          },
+          "sugarG": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "energyKcal",
+          "fatG",
+          "saturatedFatG",
+          "carbohydrateG",
+          "sugarG",
+          "dietaryFiberG",
+          "proteinG",
+          "cholesterolMg",
+          "sodiumMg"
+        ],
+        "type": "object"
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "Step": {
+        "description": "One numbered cooking step.",
+        "properties": {
+          "index": {
+            "description": "1, 2, 3...",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ingredientIds": {
+            "description": "The ingredients this step uses (`Ingredient.id`), for cook mode.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "Plain text, no markdown; name the ingredients as the ingredient list does.",
+            "type": "string"
+          },
+          "timerMinutes": {
+            "description": "A timer cook mode offers for this step, in minutes.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "ingredientIds"
+        ],
+        "type": "object"
+      },
+      "Unit": {
+        "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
+        "enum": [
+          "g",
+          "oz",
+          "lb",
+          "ml",
+          "fl_oz",
+          "cup",
+          "tbsp",
+          "tsp",
+          "count",
+          "clove",
+          "can",
+          "pinch",
+          "to_taste"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A Recipe with its ingredient amounts scaled for `people` (the recipe page's 2/3/4/6 switch, the Box).",
+    "properties": {
+      "allergens": {
+        "items": {
+          "$ref": "#/$defs/Allergen"
+        },
+        "type": "array"
+      },
+      "baseServings": {
+        "description": "The servings the ingredient amounts are for (usually 2).",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "difficulty": {
+        "$ref": "#/$defs/Difficulty"
+      },
+      "factor": {
+        "description": "people / baseServings.",
+        "format": "double",
+        "type": "number"
+      },
+      "id": {
+        "type": "string"
+      },
+      "ingredients": {
+        "items": {
+          "$ref": "#/$defs/Ingredient"
+        },
+        "type": "array"
+      },
+      "mainProtein": {
+        "description": "\"chicken\", \"beef\", \"salmon\", \"tofu\"... (keeps a Menu's proteins varied).",
+        "type": "string"
+      },
+      "nutrition": {
+        "$ref": "#/$defs/Nutrition"
+      },
+      "origin": {
+        "$ref": "#/$defs/Origin"
+      },
+      "people": {
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "photo": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Photo"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "photoQuery": {
+        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
+        "type": "string"
+      },
+      "preferences": {
+        "description": "The Plan preferences this Recipe fits (Menu filters use them).",
+        "items": {
+          "$ref": "#/$defs/Preference"
+        },
+        "type": "array"
+      },
+      "prepMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "steps": {
+        "items": {
+          "$ref": "#/$defs/Step"
+        },
+        "type": "array"
+      },
+      "subtitle": {
+        "description": "a meal-kit service's headline: \"with Roasted Broccoli & Jasmine Rice\".",
+        "type": "string"
+      },
+      "tags": {
+        "description": "Display tags: \"Quick\", \"Kid Friendly\", \"Under 650 Calories\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": {
+        "description": "\"Honey Garlic Chicken\".",
+        "type": "string"
+      },
+      "totalMinutes": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "utensils": {
+        "description": "\"Large pan\", \"Baking sheet\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "subtitle",
+      "description",
+      "totalMinutes",
+      "prepMinutes",
+      "difficulty",
+      "tags",
+      "preferences",
+      "mainProtein",
+      "allergens",
+      "utensils",
+      "baseServings",
+      "ingredients",
+      "nutrition",
+      "steps",
+      "photoQuery",
+      "origin",
+      "createdAt",
+      "people",
+      "factor"
+    ],
+    "title": "ScaledRecipe",
+    "type": "object"
+  },
+  "Settings": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "ConnectorSetup": {
+        "description": "Steps to connect Instacart to the Agent (Claude: add the claude.ai Instacart connector).",
+        "properties": {
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "CookieBrowser": {
+        "description": "A browser yt-dlp may read cookies from (Video import, opt-in).",
+        "enum": [
+          "chrome",
+          "safari",
+          "firefox",
+          "edge",
+          "brave"
+        ],
+        "type": "string"
+      },
+      "InstacartReach": {
+        "description": "Whether the Agent can reach Instacart (ADR-004).",
+        "oneOf": [
+          {
+            "const": "full_cart_fill",
+            "description": "The Agent fills the Instacart cart.",
+            "type": "string"
+          },
+          {
+            "const": "list_only",
+            "description": "Order gives a Store list with Instacart search links.",
+            "type": "string"
+          }
+        ]
+      },
+      "ReachCheck": {
+        "description": "The Instacart reach check's result, saved in Settings.",
+        "properties": {
+          "agent": {
+            "$ref": "#/$defs/AgentKind"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "detail": {
+            "description": "What was seen, in plain words (\"Claude listed Instacart's cart, retailers and search tools\").",
+            "type": "string"
+          },
+          "reach": {
+            "$ref": "#/$defs/InstacartReach"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConnectorSetup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How to get full cart fill, when `reach` is `list_only` and the Agent can be connected."
+          }
+        },
+        "required": [
+          "agent",
+          "reach",
+          "detail",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Everything onboarding and Settings choose, stored locally. The Pexels key itself is never sent back.",
+    "properties": {
+      "agent": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AgentKind"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "cookieBrowser": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CookieBrowser"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Opt-in: let yt-dlp read this browser's cookies (Instagram)."
+      },
+      "onboarded": {
+        "description": "Onboarding finished.",
+        "type": "boolean"
+      },
+      "pexelsKeySet": {
+        "description": "A Pexels key is saved (set with `settings.setPexelsKey`).",
+        "type": "boolean"
+      },
+      "postalCode": {
+        "description": "Where Instacart delivers (US ZIP code), for the Store list.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reach": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ReachCheck"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "staples": {
+        "description": "Pantry items: ingredient names left out of the Order by default (editable).",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "store": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Store"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "pexelsKeySet",
+      "staples",
+      "onboarded"
+    ],
+    "title": "Settings",
+    "type": "object"
+  },
+  "SettingsPatch": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          }
+        ]
+      },
+      "ConnectorSetup": {
+        "description": "Steps to connect Instacart to the Agent (Claude: add the claude.ai Instacart connector).",
+        "properties": {
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "CookieBrowser": {
+        "description": "A browser yt-dlp may read cookies from (Video import, opt-in).",
+        "enum": [
+          "chrome",
+          "safari",
+          "firefox",
+          "edge",
+          "brave"
+        ],
+        "type": "string"
+      },
+      "InstacartReach": {
+        "description": "Whether the Agent can reach Instacart (ADR-004).",
+        "oneOf": [
+          {
+            "const": "full_cart_fill",
+            "description": "The Agent fills the Instacart cart.",
+            "type": "string"
+          },
+          {
+            "const": "list_only",
+            "description": "Order gives a Store list with Instacart search links.",
+            "type": "string"
+          }
+        ]
+      },
+      "ReachCheck": {
+        "description": "The Instacart reach check's result, saved in Settings.",
+        "properties": {
+          "agent": {
+            "$ref": "#/$defs/AgentKind"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "detail": {
+            "description": "What was seen, in plain words (\"Claude listed Instacart's cart, retailers and search tools\").",
+            "type": "string"
+          },
+          "reach": {
+            "$ref": "#/$defs/InstacartReach"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConnectorSetup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How to get full cart fill, when `reach` is `list_only` and the Agent can be connected."
+          }
+        },
+        "required": [
+          "agent",
+          "reach",
+          "detail",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "`settings.update`'s argument: only the fields present change. `null` clears a field.",
+    "properties": {
+      "agent": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AgentKind"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "cookieBrowser": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CookieBrowser"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "onboarded": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "postalCode": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reach": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ReachCheck"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "staples": {
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "store": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Store"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "title": "SettingsPatch",
+    "type": "object"
+  },
+  "Store": {
+    "$defs": {
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The Instacart retailer that fills the cart.",
+    "properties": {
+      "id": {
+        "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+        "type": "string"
+      },
+      "logoUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/$defs/StoreSource"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "source"
+    ],
+    "title": "Store",
+    "type": "object"
+  },
+  "StoreList": {
+    "$defs": {
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreListItem": {
+        "description": "One line of the Store list (Agents without Instacart reach): one Instacart search link per Order line.",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantityLabel": {
+            "description": "\"2 count\", \"1.5 lb\".",
+            "type": "string"
+          },
+          "searchPhrase": {
+            "type": "string"
+          },
+          "searchUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "name",
+          "quantityLabel",
+          "searchPhrase",
+          "searchUrl"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/$defs/StoreListItem"
+        },
+        "type": "array"
+      },
+      "store": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Store"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "week": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "week",
+      "items"
+    ],
+    "title": "StoreList",
+    "type": "object"
+  },
+  "WeekSummary": {
+    "$defs": {
+      "MenuStatus": {
+        "description": "Where a week's Menu stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "empty",
+            "description": "No Menu yet: `menu.writeMenu` starts one.",
+            "type": "string"
+          },
+          {
+            "const": "writing",
+            "description": "The Agent is writing cards; `cards` fills as they arrive.",
+            "type": "string"
+          },
+          {
+            "const": "ready",
+            "description": "Every card is in (full Recipes may still be writing: see `RecipeCard.recipeStatus`).",
+            "type": "string"
+          }
+        ]
+      },
+      "WeekKind": {
+        "description": "Where a week sits: before this week, this week, or one of the next two.",
+        "enum": [
+          "past",
+          "current",
+          "upcoming"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One week in the tabs (this week and the next two) or in Past weeks.",
+    "properties": {
+      "cooked": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "endDate": {
+        "description": "Sunday, \"2026-12-06\".",
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/$defs/WeekKind"
+      },
+      "label": {
+        "description": "\"Nov 30 – Dec 6\".",
+        "type": "string"
+      },
+      "menuStatus": {
+        "$ref": "#/$defs/MenuStatus"
+      },
+      "ordered": {
+        "type": "boolean"
+      },
+      "picks": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "startDate": {
+        "description": "Monday, \"2026-11-30\".",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "startDate",
+      "endDate",
+      "label",
+      "kind",
+      "menuStatus",
+      "picks",
+      "cooked",
+      "ordered"
+    ],
+    "title": "WeekSummary",
+    "type": "object"
+  }
+}

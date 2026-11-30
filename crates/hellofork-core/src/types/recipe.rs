@@ -1,0 +1,145 @@
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use super::{AgentKind, Allergen, Photo, Preference, RecipeId, Timestamp};
+
+/// US kitchen units. `count` is a whole item ("2 count" bell peppers); `to_taste` has no amount.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Unit {
+    G,
+    Oz,
+    Lb,
+    Ml,
+    FlOz,
+    Cup,
+    Tbsp,
+    Tsp,
+    Count,
+    Clove,
+    Can,
+    Pinch,
+    ToTaste,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Difficulty {
+    Easy,
+    Medium,
+    Hard,
+}
+
+/// One ingredient line, for the Recipe's `baseServings`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Ingredient {
+    /// Unique within the Recipe ("i1", "i2"...); steps point at it.
+    pub id: String,
+    /// "Boneless skinless chicken breasts".
+    pub name: String,
+    /// `null` only with `to_taste`.
+    pub amount: Option<f64>,
+    pub unit: Unit,
+    /// A Pantry item (salt, pepper, oil...): shown, but left out of the Order unless moved.
+    pub pantry: bool,
+    /// "finely chopped", "or 1 tsp dried".
+    pub note: Option<String>,
+}
+
+/// Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Nutrition {
+    pub energy_kcal: f64,
+    pub fat_g: f64,
+    pub saturated_fat_g: f64,
+    pub carbohydrate_g: f64,
+    pub sugar_g: f64,
+    pub dietary_fiber_g: f64,
+    pub protein_g: f64,
+    pub cholesterol_mg: f64,
+    pub sodium_mg: f64,
+}
+
+/// One numbered cooking step.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Step {
+    /// 1, 2, 3...
+    pub index: u32,
+    /// Plain text, no markdown; name the ingredients as the ingredient list does.
+    pub text: String,
+    /// The ingredients this step uses (`Ingredient.id`), for cook mode.
+    pub ingredient_ids: Vec<String>,
+    /// A timer cook mode offers for this step, in minutes.
+    pub timer_minutes: Option<f64>,
+}
+
+/// Who wrote a Recipe.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Origin {
+    /// Written by the person's Agent to fit their Plan.
+    Agent { agent: AgentKind },
+    /// Read from a recipe video (Video import) by the person's Agent.
+    #[serde(rename_all = "camelCase")]
+    VideoImport {
+        agent: AgentKind,
+        source_url: String,
+    },
+}
+
+/// What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds
+/// `id`, `photo`, `origin` and `createdAt` to make a [`Recipe`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RecipeDraft {
+    /// "Honey Garlic Chicken".
+    pub title: String,
+    /// a meal-kit service's headline: "with Roasted Broccoli & Jasmine Rice".
+    pub subtitle: String,
+    pub description: String,
+    pub total_minutes: u32,
+    pub prep_minutes: u32,
+    pub difficulty: Difficulty,
+    /// Display tags: "Quick", "Kid Friendly", "Under 650 Calories".
+    pub tags: Vec<String>,
+    /// The Plan preferences this Recipe fits (Menu filters use them).
+    pub preferences: Vec<Preference>,
+    /// "chicken", "beef", "salmon", "tofu"... (keeps a Menu's proteins varied).
+    pub main_protein: String,
+    pub allergens: Vec<Allergen>,
+    /// "Large pan", "Baking sheet".
+    pub utensils: Vec<String>,
+    /// The servings the ingredient amounts are for (usually 2).
+    pub base_servings: u8,
+    pub ingredients: Vec<Ingredient>,
+    pub nutrition: Nutrition,
+    pub steps: Vec<Step>,
+    /// A stock-photo search phrase for the dish ("honey garlic chicken with broccoli").
+    pub photo_query: String,
+}
+
+/// A full Recipe in a meal-kit service's shape, US units.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Recipe {
+    pub id: RecipeId,
+    #[serde(flatten)]
+    pub draft: RecipeDraft,
+    pub photo: Option<Photo>,
+    pub origin: Origin,
+    pub created_at: Timestamp,
+}
+
+/// A Recipe with its ingredient amounts scaled for `people` (the recipe page's 2/3/4/6 switch, the Box).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ScaledRecipe {
+    #[serde(flatten)]
+    pub recipe: Recipe,
+    pub people: u8,
+    /// people / baseServings.
+    pub factor: f64,
+}

@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import type { Recipe } from "../contract";
+import recipesJson from "../data/fixtures/recipes.json";
+import { formatAmount, minutesLabel, num, sourceHost } from "./format";
+import { href, parseRoute } from "./router";
+import { scaleAmount, scaleRecipe } from "./scale";
+
+const recipes = recipesJson as Recipe[];
+
+describe("format", () => {
+  it("reads amounts the way a US cook does", () => {
+    expect(formatAmount(12, "oz")).toBe("12 oz");
+    expect(formatAmount(1.5, "tbsp")).toBe("1½ tbsp");
+    expect(formatAmount(0.25, "tsp")).toBe("¼ tsp");
+    expect(formatAmount(2, "cup")).toBe("2 cups");
+    expect(formatAmount(3, "clove")).toBe("3 cloves");
+    expect(formatAmount(2, "count")).toBe("2");
+    expect(formatAmount(1, "pinch")).toBe("a pinch");
+    expect(formatAmount(null, "to_taste")).toBe("to taste");
+    expect(formatAmount(2, "fl_oz")).toBe("2 fl oz");
+  });
+  it("prints fractions and times", () => {
+    expect(num(0.75)).toBe("¾");
+    expect(num(2.4)).toBe("2.4");
+    expect(minutesLabel(35)).toBe("35 min");
+    expect(minutesLabel(70)).toBe("1 h 10 min");
+  });
+  it("names the video's site", () => {
+    expect(sourceHost("https://www.youtube.com/shorts/abc")).toBe("YouTube");
+    expect(sourceHost("https://www.instagram.com/reel/x")).toBe("Instagram");
+    expect(sourceHost("not a url")).toBeNull();
+  });
+});
+
+describe("scale", () => {
+  it("rounds to kitchen steps by unit", () => {
+    expect(scaleAmount(1, "tbsp", 1.5)).toBe(1.5);
+    expect(scaleAmount(1, "tsp", 1.3)).toBe(1.25);
+    expect(scaleAmount(3, "clove", 1.5)).toBe(4.5);
+    expect(scaleAmount(1, "count", 0.4)).toBe(0.5);
+    expect(scaleAmount(12, "oz", 1.5)).toBe(18);
+    expect(scaleAmount(240, "g", 1.5)).toBe(360);
+    expect(scaleAmount(1, "pinch", 3)).toBe(1);
+    expect(scaleAmount(null, "to_taste", 3)).toBeNull();
+  });
+  it("scales a fixture Recipe from its base amounts", () => {
+    const r = recipes[0];
+    const four = scaleRecipe(r, 4);
+    expect(four.factor).toBe(4 / r.baseServings);
+    expect(four.people).toBe(4);
+    const first = r.ingredients.find((i) => i.unit === "oz")!;
+    expect(four.ingredients.find((i) => i.id === first.id)!.amount).toBe(scaleAmount(first.amount, "oz", four.factor));
+    expect(scaleRecipe(r, r.baseServings).ingredients.find((i) => i.id === first.id)!.amount).toBe(first.amount);
+    const tsp = { ...r, ingredients: [{ id: "t", name: "Salt", amount: 0.25, unit: "tsp" as const, pantry: true, note: null }] };
+    expect(scaleRecipe(tsp, 6).ingredients[0].amount).toBe(0.75);
+  });
+});
+
+describe("router", () => {
+  it("round-trips every route shape", () => {
+    for (const r of [
+      { screen: "menu" },
+      { screen: "menu", week: "2026-W49" },
+      { screen: "recipe", id: "r_honey_garlic_chicken", week: "2026-W49" },
+      { screen: "cook", id: "r_honey_garlic_chicken" },
+      { screen: "box", week: "2026-W50" },
+      { screen: "settings" },
+      { screen: "past-weeks" },
+    ] as const) {
+      expect(parseRoute(href(r))).toEqual(r);
+    }
+  });
+  it("sends unknown or broken links to the Menu", () => {
+    expect(parseRoute("")).toEqual({ screen: "menu" });
+    expect(parseRoute("#/nope")).toEqual({ screen: "menu" });
+    expect(parseRoute("#/recipe")).toEqual({ screen: "menu" });
+  });
+});

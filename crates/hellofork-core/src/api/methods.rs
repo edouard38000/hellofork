@@ -1,0 +1,119 @@
+//! The method table: name → typed method. The names match `CoreMethod` in `src/contract.ts` and
+//! `src/data/fixtures/methods.json` (a test on each side checks it).
+
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use super::Core;
+use crate::error::{CoreError, ErrorCode, Result};
+#[allow(unused_imports)]
+use crate::types::*;
+
+fn parse_args<T: DeserializeOwned>(method: &str, args: Value) -> Result<T> {
+    let args = if args.is_null() {
+        Value::Object(Default::default())
+    } else {
+        args
+    };
+    serde_json::from_value(args)
+        .map_err(|e| CoreError::new(ErrorCode::InvalidArgs, format!("{method}: {e}")))
+}
+
+macro_rules! core_methods {
+    ( $( $name:literal => $func:ident ( $( $field:ident : $ty:ty ),* ) ; )* ) => {
+        /// Every core API method, in contract order.
+        pub const METHOD_NAMES: &[&str] = &[ $( $name ),* ];
+
+        impl Core {
+            /// Calls a core API method by name with its JSON arguments (an object of named parameters, or
+            /// `null` for none) and returns its JSON result.
+            pub async fn call(&self, method: &str, args: Value) -> Result<Value> {
+                match method {
+                    $( $name => {
+                        #[derive(serde::Deserialize)]
+                        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+                        struct Args { $( $field: $ty ),* }
+                        let Args { $( $field ),* } = parse_args::<Args>($name, args)?;
+                        Ok(serde_json::to_value(self.$func( $( $field ),* ).await?)?)
+                    } )*
+                    other => Err(CoreError::new(ErrorCode::UnknownMethod, format!("unknown method {other}"))),
+                }
+            }
+        }
+    };
+}
+
+core_methods! {
+    // Agent (ticket #5)
+    "agent.detectAll" => detect_agents();
+    "agent.detect" => detect_agent(kind: AgentKind);
+    "agent.install" => install_agent(kind: AgentKind);
+    "agent.signIn" => sign_in_agent(kind: AgentKind);
+    "agent.checkInstacart" => check_instacart(kind: AgentKind);
+    "agent.listStores" => list_stores(kind: AgentKind, postal_code: String);
+    // Settings (tickets #3, #5, #6, #12)
+    "settings.get" => get_settings();
+    "settings.update" => update_settings(patch: SettingsPatch);
+    "settings.setPexelsKey" => set_pexels_key(key: Option<String>);
+    "settings.openExternal" => open_external(url: String);
+    // Plan/Menu (tickets #3, #8, #11)
+    "menu.getPlan" => get_plan();
+    "menu.savePlan" => save_plan(plan: Plan);
+    "menu.listWeeks" => list_weeks();
+    "menu.getMenu" => get_menu(week: WeekId);
+    "menu.writeMenu" => write_menu(week: WeekId);
+    "menu.setPicks" => set_picks(week: WeekId, picks: Vec<RecipeId>);
+    "menu.swapCard" => swap_card(week: WeekId, recipe_id: RecipeId);
+    "menu.listPastWeeks" => list_past_weeks();
+    "menu.addToWeek" => add_to_week(recipe_id: RecipeId, week: WeekId);
+    // Recipe (tickets #3, #9)
+    "recipe.get" => get_recipe(id: RecipeId);
+    "recipe.write" => write_recipe(id: RecipeId);
+    "recipe.scale" => scale_recipe(id: RecipeId, people: u8);
+    "recipe.markCooked" => mark_cooked(id: RecipeId, week: WeekId, cooked: bool);
+    "recipe.keepAwake" => keep_awake(on: bool);
+    // Box/Order (tickets #7, #10)
+    "order.getBox" => get_box(week: WeekId);
+    "order.setPantry" => set_pantry(week: WeekId, line_id: String, pantry: bool);
+    "order.setChecked" => set_checked(week: WeekId, line_id: String, checked: bool);
+    "order.start" => start_order(week: WeekId);
+    "order.answer" => answer_order(job_id: String, answer: CartAnswer);
+    "order.getResult" => get_order_result(week: WeekId);
+    "order.storeList" => store_list(week: WeekId);
+    // Photos (ticket #6)
+    "photos.find" => find_photo(query: String);
+    // Video import (ticket #12)
+    "videoImport.start" => start_video_import(url: String, week: WeekId);
+    "videoImport.list" => list_video_imports();
+    // Phone companion (ticket #13)
+    "phone.start" => start_phone();
+    "phone.stop" => stop_phone();
+    "phone.status" => phone_status();
+    // Jobs (every long-running service)
+    "jobs.get" => get_job(id: String);
+}
+
+/// Methods the Phone companion refuses: onboarding, Settings, Order and the companion itself stay on the
+/// desktop (spec, "Phone companion").
+pub const DESKTOP_ONLY: &[&str] = &[
+    "agent.detectAll",
+    "agent.detect",
+    "agent.install",
+    "agent.signIn",
+    "agent.checkInstacart",
+    "agent.listStores",
+    "settings.update",
+    "settings.setPexelsKey",
+    "settings.openExternal",
+    "menu.savePlan",
+    "recipe.keepAwake",
+    "order.start",
+    "order.answer",
+    "videoImport.start",
+    "phone.start",
+    "phone.stop",
+];
+
+pub fn allowed_on_phone(method: &str) -> bool {
+    METHOD_NAMES.contains(&method) && !DESKTOP_ONLY.contains(&method)
+}

@@ -1,0 +1,146 @@
+{
+  "week": "2026-W49",
+  "status": "ready",
+  "cards": [
+    {
+      "id": "r_honey_garlic_chicken",
+      "title": "Honey Garlic Chicken",
+      "subtitle": "with Roasted Broccoli & Jasmine Rice",
+      "totalMinutes": 35,
+      "calories": 640,
+      "difficulty": "easy",
+      "tags": [
+        "Quick",
+        "Kid Friendly"
+      ],
+      "preferences": [
+        "meat_and_veggies",
+        "family_friendly"
+      ],
+      "mainProtein": "chicken",
+      "label": "New",
+      "photo": {
+        "url": "https://images.pexels.com/photos/1000001/pexels-photo-1000001.jpeg",
+        "file": null,
+        "width": 1880,
+        "height": 1253,
+        "source": "pexels",
+        "credit": "Photo by Sample Photographer on Pexels",
+        "creditUrl": "https://www.pexels.com/@sample-photographer",
+        "sourceUrl": "https://www.pexels.com/photo/1000001/",
+        "license": "Pexels License"
+      },
+      "photoQuery": "honey garlic chicken with broccoli and rice",
+      "recipeStatus": "ready",
+      "origin": {
+        "kind": "agent",
+        "agent": "claude"
+      },
+      "cooked": true
+    },
+    {
+      "id": "r_sweet_potato_tacos",
+      "title": "Black Bean & Sweet Potato Tacos",
+      "subtitle": "with Lime Crema & Quick-Pickled Onion",
+      "totalMinutes": 35,
+      "calories": 720,
+      "difficulty": "easy",
+      "tags": [
+        "Veggie",
+        "Kid Friendly"
+      ],
+      "preferences": [
+        "veggie",
+        "family_friendly"
+      ],
+      "mainProtein": "black beans",
+      "label": null,
+      "photo": {
+        "url": "https://live.staticflickr.com/65535/00000000000_sample_b.jpg",
+        "file": null,
+        "width": 1024,
+        "height": 683,
+        "source": "openverse",
+        "credit": "“Veggie tacos” by sample-user, CC BY 2.0",
+        "creditUrl": "https://www.flickr.com/photos/sample-user/",
+        "sourceUrl": "https://openverse.org/image/00000000-0000-4000-8000-000000000001",
+        "license": "CC BY 2.0"
+      },
+      "photoQuery": "sweet potato black bean tacos",
+      "recipeStatus": "ready",
+      "origin": {
+        "kind": "agent",
+        "agent": "claude"
+      },
+      "cooked": false
+    },
+    {
+      "id": "r_lemon_butter_salmon",
+      "title": "Lemon Butter Salmon",
+      "subtitle": "with Garlicky Green Beans & Parmesan Orzo",
+      "totalMinutes": 30,
+      "calories": 690,
+      "difficulty": "medium",
+      "tags": [
+        "Quick"
+      ],
+      "preferences": [
+        "pescatarian",
+        "quick_and_easy"
+      ],
+      "mainProtein": "salmon",
+      "label": null,
+      "photo": {
+        "url": null,
+        "file": "photos/r_lemon_butter_salmon.jpg",
+        "width": 1080,
+        "height": 1920,
+        "source": "video_frame",
+        "credit": "Frame from the video",
+        "creditUrl": null,
+        "sourceUrl": "https://www.youtube.com/shorts/sample00001",
+        "license": null
+      },
+      "photoQuery": "lemon butter salmon with orzo",
+      "recipeStatus": "ready",
+      "origin": {
+        "kind": "video_import",
+        "agent": "claude",
+        "sourceUrl": "https://www.youtube.com/shorts/sample00001"
+      },
+      "cooked": false
+    },
+    {
+      "id": "r_steak_fajita_bowls",
+      "title": "Steak Fajita Bowls",
+      "subtitle": "with Peppers, Rice & Smoky Crema",
+      "totalMinutes": 30,
+      "calories": 780,
+      "difficulty": "easy",
+      "tags": [
+        "Quick"
+      ],
+      "preferences": [
+        "meat_and_veggies",
+        "quick_and_easy"
+      ],
+      "mainProtein": "beef",
+      "label": "New",
+      "photo": null,
+      "photoQuery": "steak fajita rice bowl",
+      "recipeStatus": "card",
+      "origin": {
+        "kind": "agent",
+        "agent": "claude"
+      },
+      "cooked": false
+    }
+  ],
+  "picks": [
+    "r_honey_garlic_chicken",
+    "r_sweet_potato_tacos",
+    "r_lemon_butter_salmon"
+  ],
+  "pickLimit": 3,
+  "jobId": null
+}

@@ -1,0 +1,496 @@
+{
+  "week": "2026-W49",
+  "people": 2,
+  "recipeIds": [
+    "r_honey_garlic_chicken",
+    "r_sweet_potato_tacos",
+    "r_lemon_butter_salmon"
+  ],
+  "lines": [
+    {
+      "id": "boneless skinless chicken breasts|oz",
+      "name": "Boneless skinless chicken breasts",
+      "amount": 12,
+      "unit": "oz",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": true,
+      "searchPhrase": "boneless skinless chicken breast",
+      "count": 1,
+      "needs": "12 oz"
+    },
+    {
+      "id": "jasmine rice|cup",
+      "name": "Jasmine rice",
+      "amount": 0.75,
+      "unit": "cup",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "jasmine rice",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "broccoli florets|oz",
+      "name": "Broccoli florets",
+      "amount": 8,
+      "unit": "oz",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "broccoli florets",
+      "count": 1,
+      "needs": "8 oz"
+    },
+    {
+      "id": "garlic|clove",
+      "name": "Garlic",
+      "amount": 5,
+      "unit": "clove",
+      "recipeIds": [
+        "r_honey_garlic_chicken",
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "garlic",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "honey|tbsp",
+      "name": "Honey",
+      "amount": 2,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": true,
+      "pantrySetByYou": true,
+      "checked": false,
+      "searchPhrase": "honey",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "soy sauce|tbsp",
+      "name": "Soy sauce",
+      "amount": 2,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "soy sauce",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "rice vinegar|tbsp",
+      "name": "Rice vinegar",
+      "amount": 1,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "rice vinegar",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "scallions|count",
+      "name": "Scallions",
+      "amount": 2,
+      "unit": "count",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "scallions",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "cornstarch|tsp",
+      "name": "Cornstarch",
+      "amount": 1,
+      "unit": "tsp",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "cornstarch",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "sweet potato|count",
+      "name": "Sweet potato",
+      "amount": 1,
+      "unit": "count",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "sweet potato",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "black beans|can",
+      "name": "Black beans",
+      "amount": 1,
+      "unit": "can",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "black beans canned",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "flour tortillas|count",
+      "name": "Flour tortillas",
+      "amount": 6,
+      "unit": "count",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "flour tortillas",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "red onion|count",
+      "name": "Red onion",
+      "amount": 1,
+      "unit": "count",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "red onion",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "limes|count",
+      "name": "Limes",
+      "amount": 2,
+      "unit": "count",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "lime",
+      "count": 2,
+      "needs": null
+    },
+    {
+      "id": "sour cream|tbsp",
+      "name": "Sour cream",
+      "amount": 4,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "sour cream",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "shredded monterey jack cheese|oz",
+      "name": "Shredded Monterey Jack cheese",
+      "amount": 2,
+      "unit": "oz",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "shredded monterey jack cheese",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "cilantro|oz",
+      "name": "Cilantro",
+      "amount": 0.25,
+      "unit": "oz",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "cilantro",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "chili powder|tsp",
+      "name": "Chili powder",
+      "amount": 2,
+      "unit": "tsp",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "chili powder",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "ground cumin|tsp",
+      "name": "Ground cumin",
+      "amount": 1,
+      "unit": "tsp",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "ground cumin",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "skin-on salmon fillets|oz",
+      "name": "Skin-on salmon fillets",
+      "amount": 10,
+      "unit": "oz",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "salmon fillet",
+      "count": 1,
+      "needs": "10 oz"
+    },
+    {
+      "id": "orzo|cup",
+      "name": "Orzo",
+      "amount": 0.75,
+      "unit": "cup",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "orzo pasta",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "green beans|oz",
+      "name": "Green beans",
+      "amount": 6,
+      "unit": "oz",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "green beans",
+      "count": 1,
+      "needs": "6 oz"
+    },
+    {
+      "id": "lemon|count",
+      "name": "Lemon",
+      "amount": 1,
+      "unit": "count",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "lemon",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "butter|tbsp",
+      "name": "Butter",
+      "amount": 2,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "unsalted butter",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "grated parmesan cheese|cup",
+      "name": "Grated Parmesan cheese",
+      "amount": 0.25,
+      "unit": "cup",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "grated parmesan cheese",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "chicken broth|fl_oz",
+      "name": "Chicken broth",
+      "amount": 4,
+      "unit": "fl_oz",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "chicken broth",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "fresh dill|tbsp",
+      "name": "Fresh dill",
+      "amount": 1,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": false,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "fresh dill",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "olive oil|tbsp",
+      "name": "Olive oil",
+      "amount": 4,
+      "unit": "tbsp",
+      "recipeIds": [
+        "r_honey_garlic_chicken",
+        "r_sweet_potato_tacos",
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": true,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "olive oil",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "salt|to_taste",
+      "name": "Salt",
+      "amount": null,
+      "unit": "to_taste",
+      "recipeIds": [
+        "r_honey_garlic_chicken",
+        "r_sweet_potato_tacos",
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": true,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "salt",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "black pepper|to_taste",
+      "name": "Black pepper",
+      "amount": null,
+      "unit": "to_taste",
+      "recipeIds": [
+        "r_honey_garlic_chicken"
+      ],
+      "pantry": true,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "black pepper",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "sugar|tsp",
+      "name": "Sugar",
+      "amount": 1,
+      "unit": "tsp",
+      "recipeIds": [
+        "r_sweet_potato_tacos"
+      ],
+      "pantry": true,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "sugar",
+      "count": 1,
+      "needs": null
+    },
+    {
+      "id": "red pepper flakes|pinch",
+      "name": "Red pepper flakes",
+      "amount": 1,
+      "unit": "pinch",
+      "recipeIds": [
+        "r_lemon_butter_salmon"
+      ],
+      "pantry": true,
+      "pantrySetByYou": false,
+      "checked": false,
+      "searchPhrase": "red pepper flakes",
+      "count": 1,
+      "needs": null
+    }
+  ]
+}

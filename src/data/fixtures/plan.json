@@ -1,0 +1,15 @@
+{
+  "preferences": [
+    "meat_and_veggies",
+    "quick_and_easy"
+  ],
+  "people": 2,
+  "recipesPerWeek": 3,
+  "avoidAllergens": [
+    "peanuts"
+  ],
+  "avoidIngredients": [
+    "mushrooms"
+  ],
+  "notes": "We like it a little spicy."
+}

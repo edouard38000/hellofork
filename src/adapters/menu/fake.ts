@@ -1,0 +1,53 @@
+// TEST-ONLY fake MenuAdapter over the shared fixtures.
+import type { Menu, MenuAdapter, PastWeek, WeekId } from "../../contract";
+import { CoreError } from "../../contract";
+import { type FakeStore, addJob, createFakeStore } from "../fixtures";
+
+function emptyMenu(store: FakeStore, week: WeekId): Menu {
+  return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null };
+}
+
+export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): MenuAdapter {
+  const menuOf = (week: WeekId) => store.menus.get(week) ?? emptyMenu(store, week);
+  return {
+    getPlan: async () => store.plan,
+    savePlan: async (plan) => (store.plan = plan),
+    listWeeks: async () => store.weeks.filter((w) => w.kind !== "past"),
+    getMenu: async (week) => menuOf(week),
+    writeMenu: async (week) => {
+      const job = addJob(store, { kind: "menu", status: "writing", stepLabel: "Writing your cards", week, progress: { done: 0, total: (store.plan?.recipesPerWeek ?? 3) * 3 } });
+      store.menus.set(week, { ...emptyMenu(store, week), status: "writing", jobId: job.id });
+      return job;
+    },
+    setPicks: async (week, picks) => {
+      const menu = menuOf(week);
+      if (picks.length > menu.pickLimit) throw new CoreError("invalid", `Pick up to ${menu.pickLimit} recipes.`);
+      const unknown = picks.find((id) => !menu.cards.some((c) => c.id === id));
+      if (unknown) throw new CoreError("not_found", `${unknown} is not on this Menu.`);
+      const next = { ...menu, picks };
+      store.menus.set(week, next);
+      return next;
+    },
+    swapCard: async (week, recipeId) => {
+      if (!menuOf(week).cards.some((c) => c.id === recipeId)) throw new CoreError("not_found", `${recipeId} is not on this Menu.`);
+      return addJob(store, { kind: "swap", status: "writing", stepLabel: "Writing another recipe", week });
+    },
+    listPastWeeks: async () =>
+      store.weeks
+        .filter((w) => w.kind === "past")
+        .reverse()
+        .map((week): PastWeek => {
+          // The fixtures hold one Menu; a past week shows its cards as that week's picks.
+          const cards = [...store.menus.values()][0]?.cards ?? [];
+          return { week, picks: cards.slice(0, week.picks), order: store.orders.get(week.id) ?? null };
+        }),
+    addToWeek: async (recipeId, week) => {
+      const source = [...store.menus.values()].flatMap((m) => m.cards).find((c) => c.id === recipeId);
+      if (!source) throw new CoreError("not_found", `${recipeId} is not a known recipe.`);
+      const menu = menuOf(week);
+      const next: Menu = { ...menu, status: menu.status === "empty" ? "ready" : menu.status, cards: menu.cards.some((c) => c.id === recipeId) ? menu.cards : [...menu.cards, { ...source, cooked: false }] };
+      store.menus.set(week, next);
+      return next;
+    },
+  };
+}

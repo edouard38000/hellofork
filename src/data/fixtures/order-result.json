@@ -1,0 +1,247 @@
+{
+  "id": "o_2026_w49",
+  "week": "2026-W49",
+  "store": {
+    "id": "safeway",
+    "name": "Safeway",
+    "logoUrl": null,
+    "source": "instacart"
+  },
+  "agent": "claude",
+  "added": [
+    {
+      "lineId": "boneless skinless chicken breasts|oz",
+      "searchPhrase": "boneless skinless chicken breast",
+      "count": 1,
+      "product": {
+        "name": "Boneless skinless chicken breasts",
+        "size": null
+      }
+    },
+    {
+      "lineId": "jasmine rice|cup",
+      "searchPhrase": "jasmine rice",
+      "count": 1,
+      "product": {
+        "name": "Jasmine rice",
+        "size": null
+      }
+    },
+    {
+      "lineId": "broccoli florets|oz",
+      "searchPhrase": "broccoli florets",
+      "count": 1,
+      "product": {
+        "name": "Broccoli florets",
+        "size": null
+      }
+    },
+    {
+      "lineId": "garlic|clove",
+      "searchPhrase": "garlic",
+      "count": 1,
+      "product": {
+        "name": "Garlic",
+        "size": "1 head"
+      }
+    },
+    {
+      "lineId": "rice vinegar|tbsp",
+      "searchPhrase": "rice vinegar",
+      "count": 1,
+      "product": {
+        "name": "Rice vinegar",
+        "size": null
+      }
+    },
+    {
+      "lineId": "scallions|count",
+      "searchPhrase": "scallions",
+      "count": 1,
+      "product": {
+        "name": "Scallions",
+        "size": null
+      }
+    },
+    {
+      "lineId": "cornstarch|tsp",
+      "searchPhrase": "cornstarch",
+      "count": 1,
+      "product": {
+        "name": "Cornstarch",
+        "size": null
+      }
+    },
+    {
+      "lineId": "sweet potato|count",
+      "searchPhrase": "sweet potato",
+      "count": 1,
+      "product": {
+        "name": "Sweet potato",
+        "size": null
+      }
+    },
+    {
+      "lineId": "black beans|can",
+      "searchPhrase": "black beans canned",
+      "count": 1,
+      "product": {
+        "name": "Black beans",
+        "size": "15 oz"
+      }
+    },
+    {
+      "lineId": "flour tortillas|count",
+      "searchPhrase": "flour tortillas",
+      "count": 1,
+      "product": {
+        "name": "Flour tortillas",
+        "size": "10 ct"
+      }
+    },
+    {
+      "lineId": "red onion|count",
+      "searchPhrase": "red onion",
+      "count": 1,
+      "product": {
+        "name": "Red onion",
+        "size": null
+      }
+    },
+    {
+      "lineId": "limes|count",
+      "searchPhrase": "lime",
+      "count": 2,
+      "product": {
+        "name": "Limes",
+        "size": "1 ct"
+      }
+    },
+    {
+      "lineId": "sour cream|tbsp",
+      "searchPhrase": "sour cream",
+      "count": 1,
+      "product": {
+        "name": "Sour cream",
+        "size": null
+      }
+    },
+    {
+      "lineId": "shredded monterey jack cheese|oz",
+      "searchPhrase": "shredded monterey jack cheese",
+      "count": 1,
+      "product": {
+        "name": "Shredded Monterey Jack cheese",
+        "size": null
+      }
+    },
+    {
+      "lineId": "cilantro|oz",
+      "searchPhrase": "cilantro",
+      "count": 1,
+      "product": {
+        "name": "Cilantro",
+        "size": null
+      }
+    },
+    {
+      "lineId": "chili powder|tsp",
+      "searchPhrase": "chili powder",
+      "count": 1,
+      "product": {
+        "name": "Chili powder",
+        "size": null
+      }
+    },
+    {
+      "lineId": "ground cumin|tsp",
+      "searchPhrase": "ground cumin",
+      "count": 1,
+      "product": {
+        "name": "Ground cumin",
+        "size": null
+      }
+    },
+    {
+      "lineId": "skin-on salmon fillets|oz",
+      "searchPhrase": "salmon fillet",
+      "count": 1,
+      "product": {
+        "name": "Skin-on salmon fillets",
+        "size": null
+      }
+    },
+    {
+      "lineId": "orzo|cup",
+      "searchPhrase": "orzo pasta",
+      "count": 1,
+      "product": {
+        "name": "Orzo",
+        "size": null
+      }
+    },
+    {
+      "lineId": "green beans|oz",
+      "searchPhrase": "green beans",
+      "count": 1,
+      "product": {
+        "name": "Green beans",
+        "size": null
+      }
+    },
+    {
+      "lineId": "lemon|count",
+      "searchPhrase": "lemon",
+      "count": 1,
+      "product": {
+        "name": "Lemon",
+        "size": null
+      }
+    },
+    {
+      "lineId": "butter|tbsp",
+      "searchPhrase": "unsalted butter",
+      "count": 1,
+      "product": {
+        "name": "Butter",
+        "size": null
+      }
+    },
+    {
+      "lineId": "grated parmesan cheese|cup",
+      "searchPhrase": "grated parmesan cheese",
+      "count": 1,
+      "product": {
+        "name": "Grated Parmesan cheese",
+        "size": null
+      }
+    },
+    {
+      "lineId": "chicken broth|fl_oz",
+      "searchPhrase": "chicken broth",
+      "count": 1,
+      "product": {
+        "name": "Chicken broth",
+        "size": null
+      }
+    }
+  ],
+  "notFound": [
+    {
+      "lineId": "fresh dill|tbsp",
+      "searchPhrase": "fresh dill",
+      "searchUrl": "https://www.instacart.com/store/s?k=fresh%20dill"
+    }
+  ],
+  "alreadyInCart": [
+    {
+      "lineId": "soy sauce|tbsp",
+      "searchPhrase": "soy sauce",
+      "searchUrl": "https://www.instacart.com/store/s?k=soy%20sauce"
+    }
+  ],
+  "cartEmptied": false,
+  "complete": true,
+  "checkoutUrl": "https://www.instacart.com/store/checkout_v3",
+  "finishedAt": "2026-11-30T10:12:00Z"
+}

@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+# The core library (no Tauri) builds and tests anywhere. The Tauri shell (ticket #4) joins as `src-tauri`.
+members = ["crates/hellofork-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+
+# Versions reused from the earlier recipe-video project's workspace (Cargo.toml there), so sccache shares their builds.
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+schemars = "1.2.3"
+thiserror = "2.0.21"
+anyhow = "1.0.104"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+clap = { version = "4.5.60", features = ["derive"] }
