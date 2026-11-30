@@ -10,10 +10,11 @@ test("renders the shell with the wordmark and the Menu by default", () => {
   render(<App />);
   expect(screen.getByRole("main")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "HelloFork home" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 1, name: "Menu" })).toBeInTheDocument();
+  expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Menu" })).toHaveAttribute("aria-current", "page");
 });
 
 test("has a placeholder route for every screen in the contract", () => {
+  location.hash = "#/past-weeks";
   render(<App />);
   const list = within(screen.getByRole("navigation", { name: "All screens" }));
   for (const s of SCREENS) expect(list.getByRole("link", { name: new RegExp(`^${s.title}`) })).toBeInTheDocument();

@@ -1,0 +1,196 @@
+/* The Plan picker (ticket #8), after a meal-kit service's plans page: preference cards, segmented plan size, a summary
+   panel. Tokens from src/styles.css. */
+
+.plan {
+  display: grid;
+  gap: 32px;
+  padding-bottom: 48px;
+}
+@media (min-width: 1000px) {
+  .plan {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+}
+.plan__main {
+  display: grid;
+  gap: 40px;
+}
+.plan__main section {
+  display: grid;
+  gap: 16px;
+}
+.plan__head h1 {
+  font-size: var(--hf-text-40);
+}
+.plan__lead {
+  font-size: var(--hf-text-20);
+  color: var(--hf-muted);
+  margin-top: 8px;
+}
+.plan__main h2 {
+  font-size: var(--hf-text-24);
+}
+.plan__main h3 {
+  font-size: var(--hf-text-16);
+  margin-bottom: 10px;
+}
+
+.pref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.pref {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 112px;
+  padding: 16px 16px 16px 52px;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hf-surface);
+  box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
+  color: var(--hf-dark);
+  transition: box-shadow 160ms, background 160ms;
+}
+.pref:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1.5px var(--hf-dark);
+}
+.pref[aria-pressed="true"] {
+  background: var(--hf-green-soft);
+  box-shadow: inset 0 0 0 2.5px var(--hf-green);
+}
+.pref:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pref__tick {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
+  background: var(--hf-surface);
+}
+.pref[aria-pressed="true"] .pref__tick {
+  background: var(--hf-green);
+  color: #fff;
+  box-shadow: none;
+}
+.pref__label {
+  font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
+}
+.pref__blurb {
+  font-size: var(--hf-text-14);
+  color: var(--hf-muted);
+  line-height: 1.35;
+}
+
+.plan__size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+}
+
+/* Segmented toggle: selected #232323 with white text, others on the page colour with a 1px border. */
+.seg {
+  display: inline-flex;
+}
+.seg__opt {
+  min-width: 64px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--hf-line-strong);
+  margin-left: -1px;
+  background: var(--hf-bg);
+  color: var(--hf-dark);
+  font: 600 var(--hf-text-20) / 1 var(--hf-font-body);
+}
+.seg__opt:first-child {
+  border-radius: 8px 0 0 8px;
+  margin-left: 0;
+}
+.seg__opt:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.seg__opt[aria-checked="true"] {
+  background: var(--hf-dark);
+  border-color: var(--hf-dark);
+  color: #fff;
+  position: relative;
+}
+
+.plan__field {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  max-width: 560px;
+}
+.plan__input {
+  font: 400 var(--hf-text-16) / 1.4 var(--hf-font-body);
+  padding: 12px 14px;
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--hf-line-strong);
+  background: var(--hf-surface);
+  color: var(--hf-dark);
+  resize: vertical;
+}
+.plan__input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--hf-dark);
+  border-color: var(--hf-dark);
+}
+
+.plan__summary {
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 12px;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+}
+@media (min-width: 1000px) {
+  .plan__summary {
+    position: sticky;
+    top: 88px;
+  }
+}
+.plan__summary h2 {
+  font-size: var(--hf-text-24);
+}
+.plan__big {
+  font: 700 var(--hf-text-24) / 1.25 var(--hf-font-display);
+  color: var(--hf-green);
+}
+.plan__facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.plan__facts div {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hf-line);
+}
+.plan__facts dt {
+  font-size: var(--hf-text-14);
+  color: var(--hf-muted);
+}
+.plan__facts dd {
+  margin: 0;
+  font-size: var(--hf-text-16);
+  font-weight: 600;
+}
+.plan__save {
+  min-height: 56px;
+  font-size: var(--hf-text-20);
+}

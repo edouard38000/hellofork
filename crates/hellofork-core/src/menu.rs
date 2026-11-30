@@ -1,0 +1,695 @@
+//! Menu writing (ticket #8): the person's Agent writes a week's Menu cards from the Plan, and a replacement card
+//! for a swap. Each runs as a Job in the background: `menu.writeMenu` / `menu.swapCard` return the Job at once,
+//! the screens poll `menu.getMenu` (cards appear as they are stored, then their photos) and `jobs.get`.
+//!
+//! The job shape (save the Job at each step, end it as done or failed with the error as its reason, never panic
+//! the task) is lifted from the earlier recipe-video project's ingest pipeline (`app/src/pipeline.rs`: `run` and `set`).
+//!
+//! Full Recipes behind the cards are ticket #9's (`recipe.write`): cards are stored with `recipeStatus: card`.
+
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, RandomState};
+use std::sync::{Mutex, OnceLock};
+
+use crate::agent::prompts::{MENU_CARDS, SWAP_CARD};
+use crate::agent::{AgentRunner, slug};
+use crate::error::{CoreError, ErrorCode, Result};
+use crate::photos::PhotoClient;
+use crate::store::{Store, now};
+use crate::types::*;
+use crate::weeks;
+
+/// Cards on offer per recipe the Plan picks (the meal-kit service shows far more than you pick).
+pub const CARDS_PER_PICK: usize = 3;
+
+/// How many cards the Agent writes for a Plan: about 3x recipes per week, 6 to 18.
+pub fn card_count(plan: &Plan) -> usize {
+    (plan.recipes_per_week as usize * CARDS_PER_PICK).clamp(6, 18)
+}
+
+/// The Menu and swap jobs running in this process: job id → (kind, week). A job saved as running but missing
+/// here was cut off (the app closed mid-run), see [`MenuWriter::settle`].
+fn running() -> &'static Mutex<HashMap<String, (JobKind, String)>> {
+    static RUNNING: OnceLock<Mutex<HashMap<String, (JobKind, String)>>> = OnceLock::new();
+    RUNNING.get_or_init(Default::default)
+}
+
+/// Serializes "check what runs, then start": two presses (desktop and phone) can't both start a job.
+fn start_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(Default::default)
+}
+
+fn is_running(job_id: &str) -> bool {
+    running()
+        .lock()
+        .map(|r| r.contains_key(job_id))
+        .unwrap_or(false)
+}
+
+fn running_in(week: &str, kind: JobKind) -> bool {
+    running()
+        .lock()
+        .map(|r| r.values().any(|(k, w)| *k == kind && w == week))
+        .unwrap_or(false)
+}
+
+/// Registers a job as running until dropped (also on a panic in the task).
+struct Running(String);
+
+impl Running {
+    fn new(job: &Job) -> Self {
+        if let Ok(mut r) = running().lock() {
+            r.insert(
+                job.id.clone(),
+                (job.kind, job.week.clone().unwrap_or_default()),
+            );
+        }
+        Self(job.id.clone())
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        if let Ok(mut r) = running().lock() {
+            r.remove(&self.0);
+        }
+    }
+}
+
+/// What a Menu or swap job needs: the store, the person's Agent and the Photos service.
+#[derive(Debug, Clone)]
+pub struct MenuWriter {
+    pub store: Store,
+    pub runner: AgentRunner,
+    pub agent: AgentKind,
+    /// `None` skips photos (tests run offline).
+    pub photos: Option<PhotoClient>,
+    pub pexels_key: Option<String>,
+}
+
+impl MenuWriter {
+    /// Starts writing `week`'s Menu: clears its cards and picks, saves a `menu` Job and runs it in the
+    /// background. A Menu already being written returns its running Job instead of starting a second one.
+    pub async fn start_menu(&self, week: &str) -> Result<Job> {
+        let week = weeks::parse(week)?;
+        if weeks::kind(&week, weeks::today())? == WeekKind::Past {
+            return Err(invalid("a past week's Menu can't be rewritten"));
+        }
+        let plan = self.plan().await?;
+        let _lock = start_lock().lock().await;
+        self.settle(&week).await?;
+        let menu = self.store.menu(&week).await?;
+        if menu.status == MenuStatus::Writing
+            && let Some(id) = &menu.job_id
+            && let Some(job) = self.store.job(id).await?
+            && !is_final(job.status)
+        {
+            return Ok(job);
+        }
+        if running_in(&week, JobKind::Swap) {
+            return Err(invalid(
+                "Your Agent is still swapping a recipe. Try again when it's done.",
+            ));
+        }
+        let count = card_count(&plan);
+        let job = new_job(
+            JobKind::Menu,
+            &week,
+            format!("Your Agent is writing {count} recipes"),
+            Some(Progress {
+                done: 0,
+                total: count as u32,
+            }),
+        );
+        self.store.save_job(&job).await?;
+        self.store.start_menu(&week, Some(&job.id)).await?;
+        let writer = self.clone();
+        let started = job.clone();
+        let guard = Running::new(&job);
+        tokio::spawn(async move {
+            let _guard = guard;
+            writer.run_menu(started, plan, count).await
+        });
+        Ok(job)
+    }
+
+    /// Starts writing a replacement for one card of `week`'s Menu as a `swap` Job. When it is done the new card
+    /// sits in the old card's place (and takes its pick); `Job.recipeId` is the new card's id.
+    pub async fn start_swap(&self, week: &str, recipe_id: &str) -> Result<Job> {
+        let week = weeks::parse(week)?;
+        if weeks::kind(&week, weeks::today())? == WeekKind::Past {
+            return Err(invalid("a past week's Menu can't change"));
+        }
+        let plan = self.plan().await?;
+        let _lock = start_lock().lock().await;
+        self.settle(&week).await?;
+        if self.store.menu(&week).await?.status == MenuStatus::Writing {
+            return Err(invalid(
+                "Your Agent is still writing this Menu. Swap when it's done.",
+            ));
+        }
+        let old = self.store.card(&week, recipe_id).await?.ok_or_else(|| {
+            CoreError::new(ErrorCode::NotFound, format!("card {recipe_id} in {week}"))
+        })?;
+        let job = new_job(
+            JobKind::Swap,
+            &week,
+            "Your Agent is writing another recipe".into(),
+            None,
+        );
+        self.store.save_job(&job).await?;
+        let writer = self.clone();
+        let started = job.clone();
+        let guard = Running::new(&job);
+        tokio::spawn(async move {
+            let _guard = guard;
+            writer.run_swap(started, plan, old).await
+        });
+        Ok(job)
+    }
+
+    /// A Menu left `writing` by a job that no longer runs (HelloFork closed mid-run) becomes `failed`, with its
+    /// job, so the Menu screen offers to write it again instead of waiting forever. `menu.getMenu` calls it.
+    pub async fn settle(&self, week: &str) -> Result<()> {
+        settle(&self.store, week).await
+    }
+
+    async fn plan(&self) -> Result<Plan> {
+        self.store
+            .plan()
+            .await?
+            .ok_or_else(|| invalid("Pick a Plan before the Menu."))
+    }
+
+    async fn run_menu(&self, job: Job, plan: Plan, count: usize) {
+        let week = job.week.clone().unwrap_or_default();
+        let outcome = self.menu_steps(&job, &plan, count).await;
+        let job = match outcome {
+            Ok(n) => {
+                let _ = self
+                    .store
+                    .set_menu_status(&week, MenuStatus::Ready, None)
+                    .await;
+                Job {
+                    status: JobStatus::Done,
+                    step_label: format!("{n} recipes on your Menu"),
+                    progress: Some(Progress {
+                        done: n as u32,
+                        total: n as u32,
+                    }),
+                    ..job
+                }
+            }
+            Err(e) => {
+                let _ = self
+                    .store
+                    .set_menu_status(&week, MenuStatus::Failed, None)
+                    .await;
+                failed(job, e)
+            }
+        };
+        let _ = self.save(job).await;
+    }
+
+    /// Asks the Agent for the cards, stores them, then finds each card's photo. Returns the number of cards.
+    async fn menu_steps(&self, job: &Job, plan: &Plan, count: usize) -> Result<usize> {
+        let week = job.week.as_deref().unwrap_or_default();
+        let prompt = menu_prompt(plan, count);
+        let (draft, _) = self
+            .runner
+            .run_json::<MenuDraft>(self.agent, &prompt, &[], &[])
+            .await?;
+        let cards = cards_from_draft(draft, plan, self.agent, &HashSet::new());
+        if cards.is_empty() {
+            return Err(CoreError::new(
+                ErrorCode::AgentFailed,
+                "the Agent wrote no cards that fit your Plan",
+            ));
+        }
+        let cards: Vec<RecipeCard> = cards.into_iter().take(count).collect();
+        for card in &cards {
+            self.store.add_card(week, card).await?;
+        }
+        let total = cards.len() as u32;
+        self.save(Job {
+            step_label: "Finding photos".into(),
+            progress: Some(Progress { done: 0, total }),
+            ..job.clone()
+        })
+        .await?;
+        // All photo searches at once; each card shows its photo as soon as it is found.
+        let mut set = tokio::task::JoinSet::new();
+        for card in cards {
+            let writer = self.clone();
+            set.spawn(async move { writer.add_photo(&card).await });
+        }
+        let mut done = 0;
+        while set.join_next().await.is_some() {
+            done += 1;
+            self.save(Job {
+                step_label: "Finding photos".into(),
+                progress: Some(Progress { done, total }),
+                ..job.clone()
+            })
+            .await?;
+        }
+        Ok(total as usize)
+    }
+
+    async fn run_swap(&self, job: Job, plan: Plan, old: RecipeCard) {
+        let job = match self.swap_steps(&job, &plan, &old).await {
+            Ok(card) => Job {
+                status: JobStatus::Done,
+                step_label: format!("Swapped in {}", card.title),
+                recipe_id: Some(card.id),
+                ..job
+            },
+            Err(e) => failed(job, e),
+        };
+        let _ = self.save(job).await;
+    }
+
+    async fn swap_steps(&self, job: &Job, plan: &Plan, old: &RecipeCard) -> Result<RecipeCard> {
+        let week = job.week.as_deref().unwrap_or_default();
+        let others = self.store.cards(week).await?;
+        let prompt = swap_prompt(plan, old, &others);
+        let (draft, _) = self
+            .runner
+            .run_json::<MenuDraft>(self.agent, &prompt, &[], &[])
+            .await?;
+        // Not the card going out, nor any other card of the week.
+        let taken: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
+        let mut card = cards_from_draft(draft, plan, self.agent, &taken)
+            .into_iter()
+            .next()
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::AgentFailed,
+                    "the Agent's new card repeated the Menu or broke your Plan",
+                )
+            })?;
+        // Find the photo first, so the new card arrives complete.
+        card.photo = self.find_photo(&card.photo_query).await;
+        // Another swap may have landed the same dish while the Agent wrote.
+        let now_on: HashSet<String> = self
+            .store
+            .cards(week)
+            .await?
+            .iter()
+            .filter(|c| c.id != old.id)
+            .map(|c| norm(&c.title))
+            .collect();
+        if now_on.contains(&norm(&card.title)) {
+            return Err(CoreError::new(
+                ErrorCode::AgentFailed,
+                "the Agent's new card repeated the Menu",
+            ));
+        }
+        self.store.replace_card(week, &old.id, &card).await?;
+        Ok(card)
+    }
+
+    async fn add_photo(&self, card: &RecipeCard) {
+        if let Some(photo) = self.find_photo(&card.photo_query).await {
+            let _ = self.store.set_photo(&card.id, Some(&photo)).await;
+        }
+    }
+
+    /// A card's photo through the Photos service; a failed search leaves the card without one.
+    async fn find_photo(&self, query: &str) -> Option<Photo> {
+        let client = self.photos.as_ref()?;
+        client
+            .find(query, self.pexels_key.as_deref())
+            .await
+            .ok()
+            .flatten()
+    }
+
+    async fn save(&self, job: Job) -> Result<()> {
+        self.store
+            .save_job(&Job {
+                updated_at: now(),
+                ..job
+            })
+            .await
+    }
+}
+
+/// See [`MenuWriter::settle`].
+pub async fn settle(store: &Store, week: &str) -> Result<()> {
+    let menu = store.menu(week).await?;
+    if menu.status != MenuStatus::Writing {
+        return Ok(());
+    }
+    let Some(id) = menu.job_id else {
+        return Ok(());
+    };
+    if is_running(&id) {
+        return Ok(());
+    }
+    if let Some(job) = store.job(&id).await?
+        && !is_final(job.status)
+    {
+        store
+            .save_job(&Job {
+                status: JobStatus::Failed,
+                step_label: "Stopped".into(),
+                error: Some(
+                    "HelloFork closed while your Agent was writing. Write it again.".into(),
+                ),
+                updated_at: now(),
+                ..job
+            })
+            .await?;
+        store
+            .set_menu_status(&menu.week, MenuStatus::Failed, None)
+            .await?;
+    }
+    Ok(())
+}
+
+/// The Menu prompt for a Plan (`prompts/menu_cards.v1.txt`).
+pub fn menu_prompt(plan: &Plan, count: usize) -> String {
+    let count = count.to_string();
+    let per_week = plan.recipes_per_week.to_string();
+    let people = plan.people.to_string();
+    let (plan_text, avoid, notes) = plan_parts(plan);
+    MENU_CARDS.render(&[
+        ("count", &count),
+        ("recipes_per_week", &per_week),
+        ("people", &people),
+        ("plan", &plan_text),
+        ("avoid", &avoid),
+        ("notes", &notes),
+    ])
+}
+
+/// The swap prompt (`prompts/swap_card.v1.txt`): the Plan, the card going out and the rest of the week.
+pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String {
+    let people = plan.people.to_string();
+    let (plan_text, avoid, notes) = plan_parts(plan);
+    let old_text = format!(
+        "{} {} (main protein: {})",
+        old.title, old.subtitle, old.main_protein
+    );
+    let others: Vec<String> = menu
+        .iter()
+        .filter(|c| c.id != old.id)
+        .map(|c| format!("- {} {} ({})", c.title, c.subtitle, c.main_protein))
+        .collect();
+    let others = if others.is_empty() {
+        "(nothing else yet)".to_string()
+    } else {
+        others.join("\n")
+    };
+    SWAP_CARD.render(&[
+        ("people", &people),
+        ("plan", &plan_text),
+        ("old", &old_text),
+        ("others", &others),
+        ("avoid", &avoid),
+        ("notes", &notes),
+    ])
+}
+
+/// The Plan as prompt lines, the "never use" list, and the person's notes line (or nothing).
+fn plan_parts(plan: &Plan) -> (String, String, String) {
+    let prefs: Vec<&str> = plan
+        .preferences
+        .iter()
+        .map(|p| preference_label(*p))
+        .collect();
+    let avoid = avoid_list(plan);
+    let plan_text = format!(
+        "- Preferences: {}\n- People per meal: {}\n- Recipes they will cook this week: {}\n- Never use: {}",
+        if prefs.is_empty() {
+            "anything".to_string()
+        } else {
+            prefs.join(", ")
+        },
+        plan.people,
+        plan.recipes_per_week,
+        avoid,
+    );
+    let notes = plan.notes.trim();
+    let notes = if notes.is_empty() {
+        String::new()
+    } else {
+        format!("- Also from the person: {notes}")
+    };
+    (plan_text, avoid, notes)
+}
+
+/// The allergens and ingredients to avoid, in words ("peanuts, mushrooms"), or "nothing".
+pub fn avoid_list(plan: &Plan) -> String {
+    let mut words: Vec<String> = plan
+        .avoid_allergens
+        .iter()
+        .map(|a| allergen_label(*a).to_string())
+        .collect();
+    words.extend(
+        plan.avoid_ingredients
+            .iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
+    );
+    if words.is_empty() {
+        "nothing".into()
+    } else {
+        words.join(", ")
+    }
+}
+
+/// Turns the Agent's drafts into stored cards: new ids, no repeats (by title, nor of `taken` titles), and no
+/// card that names an ingredient the Plan avoids in its title, subtitle or main protein.
+pub fn cards_from_draft(
+    draft: MenuDraft,
+    plan: &Plan,
+    agent: AgentKind,
+    taken: &HashSet<String>,
+) -> Vec<RecipeCard> {
+    let avoid: Vec<String> = plan
+        .avoid_ingredients
+        .iter()
+        .map(|s| norm(s.trim().trim_start_matches("no ")))
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut seen = taken.clone();
+    let mut cards = Vec::new();
+    for d in draft.cards {
+        let title = d.title.trim().to_string();
+        if title.is_empty() || !seen.insert(norm(&title)) {
+            continue;
+        }
+        let text = norm(&format!("{} {} {}", title, d.subtitle, d.main_protein));
+        if avoid.iter().any(|a| has_word(&text, a)) {
+            continue;
+        }
+        let photo_query = if d.photo_query.trim().is_empty() {
+            title.clone()
+        } else {
+            d.photo_query.trim().to_string()
+        };
+        cards.push(RecipeCard {
+            id: recipe_id(&title),
+            label: (d.total_minutes <= 25).then(|| "Quick".to_string()),
+            title,
+            subtitle: d.subtitle.trim().to_string(),
+            total_minutes: d.total_minutes,
+            calories: d.calories,
+            difficulty: d.difficulty,
+            tags: d.tags,
+            preferences: d.preferences,
+            main_protein: d.main_protein.trim().to_lowercase(),
+            photo: None,
+            photo_query,
+            recipe_status: RecipeStatus::Card,
+            origin: Origin::Agent { agent },
+            cooked: false,
+        });
+    }
+    cards
+}
+
+/// A new Recipe id from its title: "r_honey_garlic_chicken_3f9a".
+pub fn recipe_id(title: &str) -> RecipeId {
+    let base: String = slug(title).replace('-', "_").chars().take(40).collect();
+    format!("r_{}_{:04x}", base.trim_end_matches('_'), unique() & 0xffff)
+}
+
+fn new_job(kind: JobKind, week: &str, step_label: String, progress: Option<Progress>) -> Job {
+    let t = now();
+    let prefix = match kind {
+        JobKind::Swap => "swap",
+        _ => "menu",
+    };
+    Job {
+        id: format!("j_{prefix}_{:012x}", unique() & 0xffff_ffff_ffff),
+        kind,
+        status: JobStatus::Writing,
+        step_label,
+        progress,
+        week: Some(week.to_string()),
+        recipe_id: None,
+        order_id: None,
+        source_url: None,
+        question: None,
+        error: None,
+        created_at: t.clone(),
+        updated_at: t,
+    }
+}
+
+fn failed(job: Job, e: CoreError) -> Job {
+    Job {
+        status: JobStatus::Failed,
+        step_label: "Your Agent couldn't finish".into(),
+        error: Some(e.message),
+        ..job
+    }
+}
+
+fn is_final(s: JobStatus) -> bool {
+    matches!(
+        s,
+        JobStatus::Done | JobStatus::NoRecipe | JobStatus::Failed | JobStatus::Cancelled
+    )
+}
+
+fn invalid(msg: &str) -> CoreError {
+    CoreError::new(ErrorCode::Invalid, msg)
+}
+
+/// A random-enough number for ids (std's per-process random hasher keys, plus the clock).
+fn unique() -> u64 {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or_default();
+    RandomState::new().hash_one(nanos)
+}
+
+/// Lowercase letters and digits, single spaces.
+fn norm(s: &str) -> String {
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `phrase` appears in `text` as whole words (plural "s" allowed: "mushroom" matches "mushrooms").
+fn has_word(text: &str, phrase: &str) -> bool {
+    let padded = format!(" {text} ");
+    let p = phrase.trim_end_matches('s');
+    !p.is_empty() && (padded.contains(&format!(" {p} ")) || padded.contains(&format!(" {p}s ")))
+}
+
+pub fn preference_label(p: Preference) -> &'static str {
+    match p {
+        Preference::MeatAndVeggies => "Meat & Veggies",
+        Preference::Veggie => "Veggie (no meat or fish)",
+        Preference::FamilyFriendly => "Family Friendly (kid-tested)",
+        Preference::FitAndWholesome => "Fit & Wholesome",
+        Preference::QuickAndEasy => "Quick & Easy (30 minutes or less)",
+        Preference::Pescatarian => "Pescatarian (fish, seafood and vegetables; no meat)",
+        Preference::CalorieSmart => "Calorie Smart (about 650 calories or less per serving)",
+        Preference::HighProtein => "High Protein",
+        Preference::CarbSmart => "Carb Smart (lighter on carbs)",
+        Preference::Mediterranean => "Mediterranean",
+    }
+}
+
+pub fn allergen_label(a: Allergen) -> &'static str {
+    match a {
+        Allergen::Milk => "milk (dairy)",
+        Allergen::Eggs => "eggs",
+        Allergen::Fish => "fish",
+        Allergen::Shellfish => "shellfish",
+        Allergen::TreeNuts => "tree nuts",
+        Allergen::Peanuts => "peanuts",
+        Allergen::Wheat => "wheat (gluten)",
+        Allergen::Soy => "soy",
+        Allergen::Sesame => "sesame",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plan() -> Plan {
+        Plan {
+            preferences: vec![Preference::MeatAndVeggies, Preference::QuickAndEasy],
+            people: 2,
+            recipes_per_week: 3,
+            avoid_allergens: vec![Allergen::Peanuts],
+            avoid_ingredients: vec!["mushrooms".into(), "pork".into()],
+            notes: "We like it a little spicy.".into(),
+        }
+    }
+
+    fn draft(title: &str, protein: &str) -> RecipeCardDraft {
+        RecipeCardDraft {
+            title: title.into(),
+            subtitle: "with Rice".into(),
+            total_minutes: 30,
+            calories: 600,
+            difficulty: Difficulty::Easy,
+            tags: vec!["Quick".into()],
+            preferences: vec![Preference::QuickAndEasy],
+            main_protein: protein.into(),
+            photo_query: format!("{title} plate"),
+        }
+    }
+
+    #[test]
+    fn the_prompt_carries_the_plan_and_its_avoid_list() {
+        let p = menu_prompt(&plan(), 9);
+        assert!(p.contains("Write 9 recipe cards"));
+        assert!(p.contains("pick 3 of them"));
+        assert!(p.contains("Never use: peanuts, mushrooms, pork"));
+        assert!(p.contains("Meat & Veggies"));
+        assert!(p.contains("We like it a little spicy."));
+        assert!(p.contains("photoQuery"));
+        assert!(!p.contains("{{"));
+    }
+
+    #[test]
+    fn three_cards_per_pick_within_bounds() {
+        let mut p = plan();
+        assert_eq!(card_count(&p), 9);
+        p.recipes_per_week = 2;
+        assert_eq!(card_count(&p), 6);
+        p.recipes_per_week = 6;
+        assert_eq!(card_count(&p), 18);
+    }
+
+    #[test]
+    fn cards_drop_repeats_and_avoided_ingredients() {
+        let d = MenuDraft {
+            cards: vec![
+                draft("Honey Garlic Chicken", "chicken"),
+                draft("honey garlic chicken!", "chicken"),
+                draft("Creamy Mushroom Risotto", "arborio"),
+                draft("Pork Carnitas Tacos", "pork"),
+                draft("Shrimp Scampi", "shrimp"),
+            ],
+        };
+        let cards = cards_from_draft(d, &plan(), AgentKind::Claude, &HashSet::new());
+        let titles: Vec<&str> = cards.iter().map(|c| c.title.as_str()).collect();
+        assert_eq!(titles, ["Honey Garlic Chicken", "Shrimp Scampi"]);
+        assert!(cards[0].id.starts_with("r_honey_garlic_chicken_"));
+        assert_ne!(cards[0].id, recipe_id("Honey Garlic Chicken"));
+        assert_eq!(cards[0].recipe_status, RecipeStatus::Card);
+        assert_eq!(cards[0].photo_query, "Honey Garlic Chicken plate");
+    }
+
+    #[test]
+    fn whole_words_only() {
+        assert!(has_word("pork chops", "pork"));
+        assert!(has_word("garlic mushrooms", "mushroom"));
+        assert!(!has_word("porkless stew", "pork"));
+    }
+}

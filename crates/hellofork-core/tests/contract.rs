@@ -163,6 +163,9 @@ const BUILT: &[&str] = &[
     "order.answer",
     "order.getResult",
     "order.storeList",
+    // Ticket #8 (Menu writing, swap): tests/menu.rs. They run the person's Agent.
+    "menu.writeMenu",
+    "menu.swapCard",
 ];
 
 #[tokio::test]

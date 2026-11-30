@@ -1,0 +1,375 @@
+//! Menu writing and swaps (ticket #8) against a fake Agent CLI (the same shell-script fake as
+//! tests/agent_runner.rs) and a local stand-in for Openverse: Plan in, valid cards out with photos, the
+//! avoid-list in the prompt, picks surviving a swap, failures ending the job.
+#![cfg(unix)]
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use hellofork_core::agent::{AgentRunner, Finder};
+use hellofork_core::menu::MenuWriter;
+use hellofork_core::photos::PhotoClient;
+use hellofork_core::types::*;
+use hellofork_core::{ErrorCode, Store, weeks};
+use serde_json::json;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+const SCRIPT: &str = r#"#!/bin/sh
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
+n=1
+while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
+cat > "$DIR/prompt.$n"
+if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
+exit 0
+"#;
+
+struct Fake {
+    dir: tempfile::TempDir,
+}
+
+impl Fake {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("claude");
+        std::fs::write(&path, SCRIPT).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Self { dir }
+    }
+    fn path(&self) -> &Path {
+        self.dir.path()
+    }
+    fn runner(&self) -> AgentRunner {
+        AgentRunner::with_finder(Finder::with_dirs(vec![
+            self.path().to_path_buf(),
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+        ]))
+    }
+    /// The answer for the n-th run, as Claude Code's stream-json.
+    fn answer(&self, n: usize, answer: &str) {
+        let out = format!(
+            "{}\n{}\n",
+            json!({"type": "system", "subtype": "init", "tools": ["Read"]}),
+            json!({"type": "result", "subtype": "success", "is_error": false, "result": answer}),
+        );
+        std::fs::write(self.path().join(format!("out.{n}")), out).unwrap();
+    }
+    fn prompt(&self, n: usize) -> String {
+        std::fs::read_to_string(self.path().join(format!("prompt.{n}"))).unwrap()
+    }
+}
+
+fn plan() -> Plan {
+    Plan {
+        preferences: vec![Preference::MeatAndVeggies, Preference::QuickAndEasy],
+        people: 2,
+        recipes_per_week: 2,
+        avoid_allergens: vec![Allergen::Peanuts],
+        avoid_ingredients: vec!["mushrooms".into()],
+        notes: "We like it a little spicy.".into(),
+    }
+}
+
+fn card(title: &str, protein: &str, minutes: u32) -> serde_json::Value {
+    json!({
+        "title": title,
+        "subtitle": "with Garlic Green Beans & Lemon Rice",
+        "totalMinutes": minutes,
+        "calories": 620,
+        "difficulty": "easy",
+        "tags": ["Quick"],
+        "preferences": ["meat_and_veggies"],
+        "mainProtein": protein,
+        "photoQuery": format!("{} plate", title.to_lowercase()),
+    })
+}
+
+fn six_cards() -> String {
+    json!({"cards": [
+        card("Honey Garlic Chicken", "chicken", 30),
+        card("Seared Salmon Rice Bowl", "salmon", 25),
+        card("Black Bean Tacos", "black beans", 20),
+        card("Beef & Broccoli Stir-Fry", "beef", 30),
+        card("Creamy Mushroom Penne", "mushrooms", 30),
+        card("Shrimp Scampi Linguine", "shrimp", 25),
+        card("Turkey Chili", "turkey", 40),
+    ]})
+    .to_string()
+}
+
+/// A stand-in for Openverse: every request gets the fixture search answer.
+async fn openverse() -> String {
+    let body = include_str!("fixtures/photos/openverse_search.json");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut sock, _)) = listener.accept().await else {
+                return;
+            };
+            tokio::spawn(async move {
+                let mut buf = vec![0u8; 8192];
+                let _ = sock.read(&mut buf).await;
+                let reply = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = sock.write_all(reply.as_bytes()).await;
+            });
+        }
+    });
+    base
+}
+
+async fn writer(fake: &Fake, photos: bool) -> MenuWriter {
+    let store = Store::in_memory().await.unwrap();
+    store.save_plan(&plan()).await.unwrap();
+    let photos = if photos {
+        let base = openverse().await;
+        Some(PhotoClient::new(&base, &base))
+    } else {
+        None
+    };
+    MenuWriter {
+        store,
+        runner: fake.runner(),
+        agent: AgentKind::Claude,
+        photos,
+        pexels_key: None,
+    }
+}
+
+/// Polls the job until it is final, as the screens do.
+async fn finish(store: &Store, id: &str) -> Job {
+    for _ in 0..200 {
+        let job = store.job(id).await.unwrap().unwrap();
+        if matches!(job.status, JobStatus::Done | JobStatus::Failed) {
+            return job;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("job {id} never finished");
+}
+
+fn this_week() -> String {
+    weeks::week_id(weeks::today())
+}
+
+#[tokio::test]
+async fn the_agent_writes_a_menu_from_the_plan() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    let w = writer(&fake, true).await;
+    let week = this_week();
+
+    let job = w.start_menu(&week).await.unwrap();
+    assert_eq!(job.kind, JobKind::Menu);
+    assert_eq!(job.status, JobStatus::Writing);
+    assert_eq!(job.week.as_deref(), Some(week.as_str()));
+    assert_eq!(
+        job.progress.as_ref().map(|p| p.total),
+        Some(6),
+        "2 recipes a week: 6 cards"
+    );
+    let menu = w.store.menu(&week).await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Writing);
+    assert_eq!(menu.job_id.as_deref(), Some(job.id.as_str()));
+    // A second press while it runs returns the same job.
+    assert_eq!(w.start_menu(&week).await.unwrap().id, job.id);
+
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+
+    // The prompt carries the Plan, its avoid-list and the photo phrase rule.
+    let prompt = fake.prompt(1);
+    assert!(prompt.contains("Write 6 recipe cards"));
+    assert!(prompt.contains("Never use: peanuts, mushrooms"));
+    assert!(prompt.contains("Meat & Veggies"));
+    assert!(prompt.contains("We like it a little spicy."));
+    assert!(prompt.contains("dish type plus its main ingredient"));
+    assert!(prompt.contains("\"photoQuery\""), "the MenuDraft schema");
+
+    let menu = w.store.menu(&week).await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Ready);
+    assert_eq!(menu.job_id, None);
+    assert_eq!(menu.pick_limit, 2);
+    let titles: Vec<&str> = menu.cards.iter().map(|c| c.title.as_str()).collect();
+    // The mushroom card breaks the avoid-list; 6 cards at most.
+    assert_eq!(
+        titles,
+        [
+            "Honey Garlic Chicken",
+            "Seared Salmon Rice Bowl",
+            "Black Bean Tacos",
+            "Beef & Broccoli Stir-Fry",
+            "Shrimp Scampi Linguine",
+            "Turkey Chili",
+        ]
+    );
+    for c in &menu.cards {
+        assert!(c.id.starts_with("r_"));
+        assert_eq!(c.recipe_status, RecipeStatus::Card);
+        assert_eq!(
+            c.origin,
+            Origin::Agent {
+                agent: AgentKind::Claude
+            }
+        );
+        let photo = c.photo.as_ref().expect("every card got a photo");
+        assert_eq!(photo.source, PhotoSource::Openverse);
+    }
+    assert_eq!(menu.cards[1].label.as_deref(), Some("Quick"));
+    assert_eq!(menu.cards[0].label, None);
+    assert_eq!(menu.cards[0].photo_query, "honey garlic chicken plate");
+
+    // Picks persist through storage.
+    let picks = vec![menu.cards[0].id.clone(), menu.cards[2].id.clone()];
+    let menu = w
+        .store
+        .set_picks(&week, &picks, weeks::today())
+        .await
+        .unwrap();
+    assert_eq!(menu.picks, picks);
+}
+
+#[tokio::test]
+async fn a_swap_replaces_one_card_and_keeps_its_pick() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    fake.answer(
+        2,
+        &json!({"cards": [card("Lemon Herb Cod", "cod", 25)]}).to_string(),
+    );
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    let job = w.start_menu(&week).await.unwrap();
+    finish(&w.store, &job.id).await;
+    let before = w.store.menu(&week).await.unwrap();
+    let old = before.cards[1].clone();
+    w.store
+        .set_picks(&week, std::slice::from_ref(&old.id), weeks::today())
+        .await
+        .unwrap();
+
+    let job = w.start_swap(&week, &old.id).await.unwrap();
+    assert_eq!(job.kind, JobKind::Swap);
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+
+    let prompt = fake.prompt(2);
+    assert!(
+        prompt.contains("Seared Salmon Rice Bowl"),
+        "the card going out"
+    );
+    assert!(
+        prompt.contains("- Honey Garlic Chicken"),
+        "the rest of the week"
+    );
+    assert!(prompt.contains("Never use: peanuts, mushrooms"));
+
+    let after = w.store.menu(&week).await.unwrap();
+    assert_eq!(after.cards.len(), before.cards.len());
+    assert_eq!(after.cards[1].title, "Lemon Herb Cod");
+    assert_eq!(done.recipe_id.as_ref(), Some(&after.cards[1].id));
+    assert_eq!(after.picks, vec![after.cards[1].id.clone()]);
+    assert_eq!(after.cards[0], before.cards[0]);
+}
+
+#[tokio::test]
+async fn a_swap_that_repeats_the_menu_fails_and_changes_nothing() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    fake.answer(
+        2,
+        &json!({"cards": [card("Turkey Chili", "turkey", 40)]}).to_string(),
+    );
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    let job = w.start_menu(&week).await.unwrap();
+    finish(&w.store, &job.id).await;
+    let before = w.store.menu(&week).await.unwrap();
+
+    let job = w.start_swap(&week, &before.cards[0].id).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Failed);
+    assert!(done.error.unwrap().contains("repeated"));
+    assert_eq!(w.store.menu(&week).await.unwrap(), before);
+}
+
+#[tokio::test]
+async fn an_unusable_answer_fails_the_menu() {
+    let fake = Fake::new();
+    fake.answer(1, "Sorry, I can't.");
+    fake.answer(2, "Still no.");
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    let job = w.start_menu(&week).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Failed);
+    assert!(done.error.is_some());
+    assert_eq!(
+        w.store.menu(&week).await.unwrap().status,
+        MenuStatus::Failed
+    );
+}
+
+#[tokio::test]
+async fn no_plan_no_menu_and_no_past_weeks() {
+    let fake = Fake::new();
+    let mut w = writer(&fake, false).await;
+    let past = weeks::shift(&this_week(), -1).unwrap();
+    let err = w.start_menu(&past).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+
+    w.store = Store::in_memory().await.unwrap();
+    let err = w.start_menu(&this_week()).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert!(err.message.contains("Plan"));
+    let err = w.start_swap(&this_week(), "r_nope").await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+}
+
+#[tokio::test]
+async fn a_menu_left_writing_by_a_closed_app_becomes_failed() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    // As the last run of the app left it: a writing Menu whose job no longer runs.
+    let job = Job {
+        id: "j_menu_dead".into(),
+        kind: JobKind::Menu,
+        status: JobStatus::Writing,
+        step_label: "Your Agent is writing 6 recipes".into(),
+        progress: None,
+        week: Some(week.clone()),
+        recipe_id: None,
+        order_id: None,
+        source_url: None,
+        question: None,
+        error: None,
+        created_at: hellofork_core::store::now(),
+        updated_at: hellofork_core::store::now(),
+    };
+    w.store.save_job(&job).await.unwrap();
+    w.store.start_menu(&week, Some(&job.id)).await.unwrap();
+
+    w.settle(&week).await.unwrap();
+    assert_eq!(
+        w.store.menu(&week).await.unwrap().status,
+        MenuStatus::Failed
+    );
+    let dead = w.store.job(&job.id).await.unwrap().unwrap();
+    assert_eq!(dead.status, JobStatus::Failed);
+    assert!(dead.error.unwrap().contains("closed"));
+
+    // Writing it again starts a new job instead of handing back the dead one.
+    let again = w.start_menu(&week).await.unwrap();
+    assert_ne!(again.id, job.id);
+    // No swap while the Menu is being written.
+    let err = w.start_swap(&week, "r_any").await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
+    assert_eq!(finish(&w.store, &again.id).await.status, JobStatus::Done);
+}

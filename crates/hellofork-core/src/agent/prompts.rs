@@ -35,6 +35,8 @@ pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 1);
 pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
 pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);
 pub const ORDER_REPORT: Prompt = prompt!("order_report", 1);
+pub const MENU_CARDS: Prompt = prompt!("menu_cards", 1);
+pub const SWAP_CARD: Prompt = prompt!("swap_card", 1);
 
 /// Every prompt this module ships (tests check each renders cleanly).
 pub const ALL: &[Prompt] = &[
@@ -47,6 +49,8 @@ pub const ALL: &[Prompt] = &[
     ORDER_CART_CHECK,
     ORDER_FILL,
     ORDER_REPORT,
+    MENU_CARDS,
+    SWAP_CARD,
 ];
 
 impl Prompt {

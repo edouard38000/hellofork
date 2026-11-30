@@ -9,6 +9,8 @@ import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
 import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
 import { ConnectInstacart } from "./screens/ConnectInstacart/ConnectInstacart";
+import { MenuScreen } from "./screens/Menu/MenuScreen";
+import { PlanPicker } from "./screens/PlanPicker/PlanPicker";
 import { PickStore } from "./screens/PickStore/PickStore";
 import { Settings } from "./screens/Settings/Settings";
 import { Welcome } from "./screens/Welcome/Welcome";
@@ -48,6 +50,8 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   settings: () => <Settings />,
   box: (route) => <BoxScreen week={route.screen === "box" ? route.week : undefined} />,
   order: (route) => <OrderScreen week={route.screen === "order" ? route.week : undefined} />,
+  plan: () => <PlanPicker />,
+  menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
 };
 
 export function App() {

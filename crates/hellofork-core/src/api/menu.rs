@@ -2,7 +2,9 @@
 //! Owners: ticket #3 (storage, weeks), #8 (Plan picker, Menu writing, swap), #11 (Past weeks, re-add).
 
 use super::Core;
-use crate::error::{CoreError, Result};
+use crate::error::{CoreError, ErrorCode, Result};
+use crate::menu::MenuWriter;
+use crate::photos::{PexelsKeyStore, PhotoClient};
 use crate::types::*;
 use crate::weeks;
 
@@ -25,12 +27,16 @@ impl Core {
 
     /// `menu.getMenu`: A week's Menu (status `empty` when none was written yet). Poll it while `writing`.
     pub async fn get_menu(&self, week: WeekId) -> Result<Menu> {
-        self.store().await?.menu(&week).await
+        let store = self.store().await?;
+        let week = crate::weeks::parse(&week)?;
+        // A Menu whose writing job died with the last run of the app shows as failed, not writing forever.
+        crate::menu::settle(store, &week).await?;
+        store.menu(&week).await
     }
 
     /// `menu.writeMenu`: Starts the Agent writing the week's cards (about 3x recipes per week), then the full Recipes.
-    pub async fn write_menu(&self, _week: WeekId) -> Result<Job> {
-        Err(CoreError::not_built_yet("menu.writeMenu"))
+    pub async fn write_menu(&self, week: WeekId) -> Result<Job> {
+        self.menu_writer().await?.start_menu(&week).await
     }
 
     /// `menu.setPicks`: Sets the week's picks (at most the Plan's recipes per week).
@@ -42,8 +48,11 @@ impl Core {
     }
 
     /// `menu.swapCard`: Starts the Agent writing a replacement for one card.
-    pub async fn swap_card(&self, _week: WeekId, _recipe_id: RecipeId) -> Result<Job> {
-        Err(CoreError::not_built_yet("menu.swapCard"))
+    pub async fn swap_card(&self, week: WeekId, recipe_id: RecipeId) -> Result<Job> {
+        self.menu_writer()
+            .await?
+            .start_swap(&week, &recipe_id)
+            .await
     }
 
     /// `menu.listPastWeeks`: Earlier weeks with their picks, cooked marks and Order, newest first.
@@ -54,5 +63,20 @@ impl Core {
     /// `menu.addToWeek`: Puts an existing Recipe on a week's Menu (Past weeks re-add) without a new Agent run.
     pub async fn add_to_week(&self, _recipe_id: RecipeId, _week: WeekId) -> Result<Menu> {
         Err(CoreError::not_built_yet("menu.addToWeek"))
+    }
+
+    /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent, the store and the Photos service.
+    async fn menu_writer(&self) -> Result<MenuWriter> {
+        let store = self.store().await?.clone();
+        let agent = store.settings().await?.agent.ok_or_else(|| {
+            CoreError::new(ErrorCode::Invalid, "Choose your Agent before the Menu.")
+        })?;
+        Ok(MenuWriter {
+            store,
+            runner: self.agent_runner(),
+            agent,
+            photos: Some(PhotoClient::shared().clone()),
+            pexels_key: self.pexels_key_store().load().ok().flatten(),
+        })
     }
 }

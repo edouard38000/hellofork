@@ -1,0 +1,300 @@
+/* The Menu (ticket #8), after a meal-kit service's weekly menu: H1 "Menu for …", segmented week tabs (selected
+   #232323), 3-column card grid with 4px-radius cards and a sticky bottom bar. Tokens from src/styles.css. */
+
+.menu {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 120px;
+}
+.menu__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.menu__head h1 {
+  font-size: var(--hf-text-40);
+  line-height: 1.15;
+}
+.menu__plan {
+  margin-top: 8px;
+  font-size: var(--hf-text-16);
+  color: var(--hf-muted);
+}
+.menu__plan a {
+  color: var(--hf-green);
+  font-weight: 600;
+  margin-left: 6px;
+}
+
+.week-tabs {
+  display: inline-flex;
+}
+.week-tabs__tab {
+  display: grid;
+  gap: 2px;
+  min-width: 140px;
+  padding: 10px 18px;
+  border: 1px solid var(--hf-line-strong);
+  margin-left: -1px;
+  background: var(--hf-bg);
+  color: var(--hf-dark);
+  text-decoration: none;
+  text-align: center;
+}
+.week-tabs__tab:first-child {
+  border-radius: 8px 0 0 8px;
+  margin-left: 0;
+}
+.week-tabs__tab:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.week-tabs__tab[aria-current="page"] {
+  background: var(--hf-dark);
+  border-color: var(--hf-dark);
+  color: #fff;
+  position: relative;
+}
+.week-tabs__when {
+  font: 700 var(--hf-text-16) / 1.2 var(--hf-font-display);
+}
+.week-tabs__dates {
+  font-size: var(--hf-text-14);
+  opacity: 0.85;
+}
+
+.menu-writing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: var(--hf-green-soft);
+  color: var(--hf-green-press);
+  font-size: var(--hf-text-20);
+}
+
+.menu-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.menu-filters .chip {
+  min-height: 44px;
+  font-size: var(--hf-text-16);
+  padding: 0 16px;
+}
+.menu-filters__rewrite {
+  margin-left: auto;
+}
+
+.menu-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mcard {
+  display: flex;
+  flex-direction: column;
+  background: var(--hf-surface);
+  border-radius: var(--hf-radius-card);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  overflow: hidden;
+  transition: box-shadow 160ms;
+  animation: mcard-in 360ms var(--hf-ease-out);
+}
+@keyframes mcard-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.mcard--picked {
+  box-shadow: inset 0 0 0 3px var(--hf-green), 0 1px 3px 0 rgb(0 0 0 / 0.1);
+}
+.mcard__link {
+  color: inherit;
+  text-decoration: none;
+  flex: 1;
+}
+.mcard__media {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  background: var(--hf-sunk);
+}
+.mcard__photo,
+.mcard__photo img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+  display: block;
+}
+.mcard__photo.photo--empty {
+  display: grid;
+  place-items: center;
+  color: var(--hf-faint);
+}
+.mcard__pill {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 4px 12px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-dark);
+  color: #fff;
+  font: 600 var(--hf-text-14) / 1.4 var(--hf-font-body);
+}
+.mcard__veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgb(255 255 255 / 0.85);
+  font-size: var(--hf-text-16);
+  font-weight: 600;
+}
+.mcard__body {
+  display: grid;
+  gap: 4px;
+  padding: 16px 16px 8px;
+}
+.mcard__title {
+  font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
+}
+.mcard__sub {
+  font-size: var(--hf-text-16);
+  color: var(--hf-muted);
+  line-height: 1.35;
+}
+.mcard__foot {
+  display: grid;
+  gap: 12px;
+  padding: 8px 16px 16px;
+}
+.mcard__meta {
+  font-size: var(--hf-text-14);
+  color: var(--hf-muted);
+}
+.mcard__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mcard__pick {
+  min-width: 120px;
+}
+
+.mcard--ghost {
+  animation: none;
+}
+.mcard__line {
+  display: block;
+  height: 18px;
+  border-radius: 4px;
+}
+.mcard__line--short {
+  width: 60%;
+  margin-bottom: 16px;
+}
+.mcard__shimmer {
+  background: linear-gradient(90deg, var(--hf-sunk) 0%, #f8f6f0 50%, var(--hf-sunk) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.menu-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 64px 24px;
+  border-radius: 12px;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+  color: var(--hf-green);
+}
+.menu-empty h2 {
+  font-size: var(--hf-text-32);
+  color: var(--hf-dark);
+}
+.menu-empty p {
+  font-size: var(--hf-text-20);
+  max-width: 560px;
+}
+.menu-empty__go {
+  min-height: 56px;
+  font-size: var(--hf-text-20);
+  padding: 0 32px;
+}
+.menu-none {
+  font-size: var(--hf-text-20);
+}
+
+.picks-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: var(--hf-surface);
+  box-shadow: 0 -1px 0 var(--hf-line), 0 -8px 24px -12px rgb(35 35 35 / 0.18);
+  padding: 14px var(--hf-gutter) calc(14px + var(--hf-safe-bottom));
+}
+.picks-bar__inner {
+  max-width: var(--hf-max);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.picks-bar__count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: var(--hf-text-20);
+}
+.picks-bar__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.picks-bar__dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hf-line);
+}
+.picks-bar__dots .is-on {
+  background: var(--hf-green);
+}
+.picks-bar__go {
+  min-height: 52px;
+  font-size: var(--hf-text-20);
+  padding: 0 28px;
+}
+.picks-bar__go.is-disabled {
+  pointer-events: none;
+  opacity: 0.45;
+}

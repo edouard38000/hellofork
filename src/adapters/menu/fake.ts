@@ -29,8 +29,18 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
       return next;
     },
     swapCard: async (week, recipeId) => {
-      if (!menuOf(week).cards.some((c) => c.id === recipeId)) throw new CoreError("not_found", `${recipeId} is not on this Menu.`);
-      return addJob(store, { kind: "swap", status: "writing", stepLabel: "Writing another recipe", week });
+      const menu = menuOf(week);
+      const old = menu.cards.find((c) => c.id === recipeId);
+      if (!old) throw new CoreError("not_found", `${recipeId} is not on this Menu.`);
+      // Like the core when its job ends: a new card in the old one's place, which takes its pick.
+      const id = `r_swap_${store.seq + 1}`;
+      const card = { ...old, id, title: `Swapped ${old.title}`, cooked: false };
+      store.menus.set(week, {
+        ...menu,
+        cards: menu.cards.map((c) => (c.id === recipeId ? card : c)),
+        picks: menu.picks.map((p) => (p === recipeId ? id : p)),
+      });
+      return addJob(store, { kind: "swap", status: "done", stepLabel: `Swapped in ${card.title}`, week, recipeId: id });
     },
     listPastWeeks: async () =>
       store.weeks
