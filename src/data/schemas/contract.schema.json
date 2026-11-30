@@ -597,6 +597,36 @@
           }
         ]
       },
+      "CardLabel": {
+        "description": "A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read\n(see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line\nexplanation for each.",
+        "oneOf": [
+          {
+            "const": "cooked_before",
+            "description": "Marked as cooked in an earlier week (a Past weeks re-add).",
+            "type": "string"
+          },
+          {
+            "const": "from_video",
+            "description": "Written from a recipe video (Video import).",
+            "type": "string"
+          },
+          {
+            "const": "quick",
+            "description": "25 minutes or less from start to plate.",
+            "type": "string"
+          },
+          {
+            "const": "high_protein",
+            "description": "Fits the High Protein preference.",
+            "type": "string"
+          },
+          {
+            "const": "light",
+            "description": "650 calories or less per serving.",
+            "type": "string"
+          }
+        ]
+      },
       "Difficulty": {
         "enum": [
           "easy",
@@ -794,11 +824,16 @@
             "type": "string"
           },
           "label": {
-            "description": "A pill on the card (\"New\", \"Quick\"), or none.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CardLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The card's label, or none. Derived by the core when the Menu is read."
           },
           "mainProtein": {
             "type": "string"
@@ -893,6 +928,13 @@
         },
         "type": "array"
       },
+      "error": {
+        "description": "Why the Menu failed, in words for the person (status `failed` only): the failed Menu job's reason, kept\nacross reloads and set even when the job failed before the screen first asked (Agent not installed).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "jobId": {
         "description": "The job writing this Menu, while it runs.",
         "type": [
@@ -917,6 +959,13 @@
       "status": {
         "$ref": "#/$defs/MenuStatus"
       },
+      "suggestedPicks": {
+        "description": "Every card id in the order \"Pick for me\" takes them: cards fitting the Plan's first preference, then its\nnext, then any card, each group in display order.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "week": {
         "type": "string"
       }
@@ -926,7 +975,8 @@
       "status",
       "cards",
       "picks",
-      "pickLimit"
+      "pickLimit",
+      "suggestedPicks"
     ],
     "title": "Menu",
     "type": "object"
@@ -1283,6 +1333,36 @@
           }
         ]
       },
+      "CardLabel": {
+        "description": "A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read\n(see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line\nexplanation for each.",
+        "oneOf": [
+          {
+            "const": "cooked_before",
+            "description": "Marked as cooked in an earlier week (a Past weeks re-add).",
+            "type": "string"
+          },
+          {
+            "const": "from_video",
+            "description": "Written from a recipe video (Video import).",
+            "type": "string"
+          },
+          {
+            "const": "quick",
+            "description": "25 minutes or less from start to plate.",
+            "type": "string"
+          },
+          {
+            "const": "high_protein",
+            "description": "Fits the High Protein preference.",
+            "type": "string"
+          },
+          {
+            "const": "light",
+            "description": "650 calories or less per serving.",
+            "type": "string"
+          }
+        ]
+      },
       "Difficulty": {
         "enum": [
           "easy",
@@ -1586,11 +1666,16 @@
             "type": "string"
           },
           "label": {
-            "description": "A pill on the card (\"New\", \"Quick\"), or none.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CardLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The card's label, or none. Derived by the core when the Menu is read."
           },
           "mainProtein": {
             "type": "string"
@@ -2566,6 +2651,36 @@
           }
         ]
       },
+      "CardLabel": {
+        "description": "A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read\n(see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line\nexplanation for each.",
+        "oneOf": [
+          {
+            "const": "cooked_before",
+            "description": "Marked as cooked in an earlier week (a Past weeks re-add).",
+            "type": "string"
+          },
+          {
+            "const": "from_video",
+            "description": "Written from a recipe video (Video import).",
+            "type": "string"
+          },
+          {
+            "const": "quick",
+            "description": "25 minutes or less from start to plate.",
+            "type": "string"
+          },
+          {
+            "const": "high_protein",
+            "description": "Fits the High Protein preference.",
+            "type": "string"
+          },
+          {
+            "const": "light",
+            "description": "650 calories or less per serving.",
+            "type": "string"
+          }
+        ]
+      },
       "Difficulty": {
         "enum": [
           "easy",
@@ -2756,11 +2871,16 @@
         "type": "string"
       },
       "label": {
-        "description": "A pill on the card (\"New\", \"Quick\"), or none.",
-        "type": [
-          "string",
-          "null"
-        ]
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CardLabel"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The card's label, or none. Derived by the core when the Menu is read."
       },
       "mainProtein": {
         "type": "string"

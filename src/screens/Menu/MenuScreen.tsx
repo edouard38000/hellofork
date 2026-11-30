@@ -3,8 +3,11 @@
 // from the Plan (menu.writeMenu); the screen polls menu.getMenu while it is "writing", so cards show up as they are
 // stored and their photos as they are found. Picks stop at the Plan's recipes per week (menu.setPicks); Swap asks
 // the Agent for a replacement card (menu.swapCard, a job polled with jobs.get).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PREFERENCES, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
+// Ticket #55: a failed Menu shows the core's reason (Menu.error); a coming week with fewer cards than picks offers
+// to write the rest; cards carry HelloFork's labels with an explanation; the first card is featured on wide
+// screens; "Pick for me" fills the remaining picks in the core's suggested order (Menu.suggestedPicks).
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { CARD_LABELS, PREFERENCES, type CardLabel, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
@@ -48,9 +51,45 @@ function WeekTabs({ weeks, current }: { weeks: WeekSummary[]; current: WeekId })
   );
 }
 
+/** The picks "Pick for me" sets: the current ones, then the suggested order's unpicked cards, up to the limit. */
+export function pickForMe(menu: Menu): string[] {
+  const rest = menu.suggestedPicks.filter((id) => !menu.picks.includes(id) && menu.cards.some((c) => c.id === id));
+  return [...menu.picks, ...rest].slice(0, Math.max(menu.picks.length, menu.pickLimit));
+}
+
+/** A card's label pill with an info button; the explanation opens on click and closes with Escape. */
+function LabelPill({ label }: { label: CardLabel }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const { label: words, why } = CARD_LABELS[label];
+  return (
+    <div
+      className="mcard__label"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.stopPropagation();
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
+      <span className="mcard__pill">{words}</span>
+      <button ref={button} type="button" className="mcard__info" aria-label={`What "${words}" means`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
+        <Icon name="info" size={18} />
+      </button>
+      {open ? (
+        <p id={id} role="note" className="mcard__why">
+          {why}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Card({
   card,
   week,
+  featured,
   picked,
   canPick,
   swapping,
@@ -60,6 +99,7 @@ function Card({
 }: {
   card: RecipeCard;
   week: WeekId;
+  featured: boolean;
   picked: boolean;
   canPick: boolean;
   swapping: boolean;
@@ -70,11 +110,11 @@ function Card({
   const { photos } = useAdapters();
   const meta = [minutesLabel(card.totalMinutes), card.tags.slice(0, 2).join(" • ")].filter(Boolean).join(" | ");
   return (
-    <article className={`mcard${picked ? " mcard--picked" : ""}${swapping ? " mcard--swapping" : ""}`} aria-label={card.title}>
-      <a className="mcard__link" href={href({ screen: "recipe", id: card.id, week })}>
+    <article className={`mcard${featured ? " mcard--featured" : ""}${picked ? " mcard--picked" : ""}${swapping ? " mcard--swapping" : ""}`} aria-label={card.title}>
+      {/* The headline is clamped to two lines on screen; the link's name keeps all of it. */}
+      <a className="mcard__link" href={href({ screen: "recipe", id: card.id, week })} aria-label={card.subtitle ? `${card.title}, ${card.subtitle}` : card.title}>
         <div className="mcard__media">
           <Photo photo={card.photo} src={card.photo ? photos.src(card.photo) : null} alt={card.title} className="mcard__photo" />
-          {card.label ? <span className="mcard__pill">{card.label}</span> : null}
           {swapping ? (
             <div className="mcard__veil">
               <Spinner /> Writing another recipe…
@@ -86,6 +126,8 @@ function Card({
           <p className="mcard__sub">{card.subtitle}</p>
         </div>
       </a>
+      {/* Outside the link: a button can't sit inside one. */}
+      {card.label ? <LabelPill label={card.label} /> : null}
       <div className="mcard__foot">
         <span className="mcard__meta">
           {meta}
@@ -135,8 +177,6 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
   const seq = useRef(0);
   const pickSeq = useRef(0);
   const loading = useRef(false);
-  // The last Menu job seen: a failed Menu drops its jobId, but the job still holds the reason.
-  const lastJob = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const mine = seq.current;
@@ -146,9 +186,8 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
       if (mine !== seq.current) return;
       setMenu(m);
       setError(null);
-      if (m.jobId) lastJob.current = m.jobId;
-      const jobId = m.jobId ?? (m.status === "failed" ? lastJob.current : null);
-      if (jobId) jobs.get(jobId).then((j) => mine === seq.current && setJob(j), () => undefined);
+      // The running job's step and progress; a failed Menu's reason comes with the Menu (`error`).
+      if (m.jobId) jobs.get(m.jobId).then((j) => mine === seq.current && setJob(j), () => undefined);
     } catch (e) {
       if (mine === seq.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -221,8 +260,11 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
 
   async function pick(card: RecipeCard) {
     if (!menu) return;
-    const picks = menu.picks.includes(card.id) ? menu.picks.filter((id) => id !== card.id) : [...menu.picks, card.id];
-    if (picks.length > menu.pickLimit) return;
+    await savePicks(menu.picks.includes(card.id) ? menu.picks.filter((id) => id !== card.id) : [...menu.picks, card.id]);
+  }
+
+  async function savePicks(picks: string[]) {
+    if (!menu || picks.length > menu.pickLimit) return;
     setMenu({ ...menu, picks });
     // Only the newest reply counts, so quick clicks can't be undone by a slow earlier answer.
     const mine = ++pickSeq.current;
@@ -269,8 +311,8 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
           <Icon name="fork" size={40} />
           <h2 id="menu-empty-title">{menu.status === "failed" ? "Your Agent couldn't write this Menu" : "No Menu for this week yet"}</h2>
           <p className="muted">
-            {menu.status === "failed" && job?.error
-              ? job.error
+            {menu.status === "failed"
+              ? (menu.error ?? job?.error ?? "")
               : hasPlan
                 ? `Your Agent writes about ${Math.min(18, Math.max(6, menu.pickLimit * 3))} recipes that fit your plan. You pick ${menu.pickLimit}.`
                 : "Pick your plan first: your Agent writes the Menu from it."}
@@ -289,6 +331,35 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
         </section>
       ) : (
         <>
+          {menu.status === "failed" ? (
+            <div className="menu-note menu-note--failed" role="alert">
+              <Icon name="alert" size={22} />
+              <span>
+                <strong>Your Agent couldn't finish this Menu.</strong> {menu.error ?? job?.error ?? ""}
+              </span>
+              {hasPlan && !past ? (
+                <button type="button" className="btn btn--secondary menu-note__go" onClick={write} disabled={busy || swapIds !== ""}>
+                  <Icon name="refresh" size={18} /> Try again
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {menu.status === "ready" && !past && hasPlan && cards.length < menu.pickLimit ? (
+            <div className="menu-note">
+              <Icon name="fork" size={22} />
+              <span>
+                <strong>
+                  Only {cards.length} {cards.length === 1 ? "recipe" : "recipes"} on this Menu so far.
+                </strong>{" "}
+                Your Agent can write the rest from your plan and keep {cards.length === 1 ? "this one" : "these"}.
+              </span>
+              <button type="button" className="btn btn--primary menu-note__go" onClick={write} disabled={busy || swapIds !== ""}>
+                {busy ? <Spinner /> : <Icon name="fork" size={18} />} Write the rest of this Menu
+              </button>
+            </div>
+          ) : null}
+
           {writing ? (
             <div className="menu-writing" role="status">
               <Spinner />
@@ -319,11 +390,12 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
           </div>
 
           <div className="menu-grid">
-            {shown.map((c) => (
+            {shown.map((c, i) => (
               <Card
                 key={c.id}
                 card={c}
                 week={week.id}
+                featured={i === 0}
                 picked={menu.picks.includes(c.id)}
                 canPick={!full && !past}
                 swapping={c.id in swaps}
@@ -353,6 +425,11 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
               ))}
             </span>
           </div>
+          {!past && !writing && pickForMe(menu).length > picks ? (
+            <button type="button" className="btn btn--secondary picks-bar__auto" onClick={() => void savePicks(pickForMe(menu))} disabled={swapIds !== ""}>
+              Pick for me
+            </button>
+          ) : null}
           <a className={`btn btn--primary picks-bar__go${picks === 0 ? " is-disabled" : ""}`} href={href({ screen: "box", week: week.id })} aria-disabled={picks === 0}>
             {full ? "See your box" : `Pick ${menu.pickLimit - picks} more`}
           </a>

@@ -6,6 +6,9 @@
 //! the task) is lifted from the earlier recipe-video project's ingest pipeline (`app/src/pipeline.rs`: `run` and `set`).
 //!
 //! Full Recipes behind the cards are ticket #9's (`recipe.write`): cards are stored with `recipeStatus: card`.
+//!
+//! Reading a Menu (ticket #55, [`view`] and [`annotate`]) adds what the stored rows don't hold: each card's
+//! label, the order "Pick for me" takes the cards in, and a failed Menu's reason.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
@@ -26,6 +29,16 @@ pub const CARDS_PER_PICK: usize = 3;
 pub fn card_count(plan: &Plan) -> usize {
     (plan.recipes_per_week as usize * CARDS_PER_PICK).clamp(6, 18)
 }
+
+/// Cards up to this many minutes get the `quick` label.
+pub const QUICK_MINUTES: u32 = 25;
+/// Cards up to this many calories per serving get the `light` label.
+pub const LIGHT_CALORIES: u32 = 650;
+/// A failed Menu's reason when no failed Menu job of that week says why.
+pub const FAILED_WITHOUT_REASON: &str =
+    "Your Agent stopped before this Menu was done. Write it again.";
+/// How many recent Menu jobs [`annotate`] looks through for a failed Menu's reason.
+const REASON_LOOKBACK: u32 = 50;
 
 /// The Menu and swap jobs running in this process: job id → (kind, week). A job saved as running but missing
 /// here was cut off (the app closed mid-run), see [`MenuWriter::settle`].
@@ -544,9 +557,9 @@ pub fn cards_from_draft(
         } else {
             d.photo_query.trim().to_string()
         };
-        cards.push(RecipeCard {
+        let mut card = RecipeCard {
             id: recipe_id(&title),
-            label: (d.total_minutes <= 25).then(|| "Quick".to_string()),
+            label: None,
             title,
             subtitle: d.subtitle.trim().to_string(),
             total_minutes: d.total_minutes,
@@ -560,9 +573,104 @@ pub fn cards_from_draft(
             recipe_status: RecipeStatus::Card,
             origin: Origin::Agent { agent },
             cooked: false,
-        });
+        };
+        card.label = card_label(&card, false);
+        cards.push(card);
     }
     cards
+}
+
+/// A week's Menu as the screens get it: settled ([`settle`]), then [`annotate`]d. `menu.getMenu` returns it.
+pub async fn view(store: &Store, week: &str) -> Result<Menu> {
+    let week = weeks::parse(week)?;
+    settle(store, &week).await?;
+    let menu = store.menu(&week).await?;
+    annotate(store, menu).await
+}
+
+/// Adds to a stored Menu what its rows don't hold: each card's label ([`card_label`]), the "Pick for me" order
+/// ([`suggested_picks`]) and, for a failed Menu, why it failed. Every Menu the API returns goes through it.
+pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
+    let cooked_before: HashSet<RecipeId> = store
+        .past_weeks(weeks::today())
+        .await?
+        .into_iter()
+        .filter(|w| w.week.id != menu.week)
+        .flat_map(|w| w.picks)
+        .filter(|c| c.cooked)
+        .map(|c| c.id)
+        .collect();
+    for card in &mut menu.cards {
+        card.label = card_label(card, cooked_before.contains(&card.id));
+    }
+    let prefs = store
+        .plan()
+        .await?
+        .map(|p| p.preferences)
+        .unwrap_or_default();
+    menu.suggested_picks = suggested_picks(&menu.cards, &prefs);
+    menu.error = if menu.status == MenuStatus::Failed {
+        Some(failure_reason(store, &menu).await?)
+    } else {
+        None
+    };
+    Ok(menu)
+}
+
+/// Why a failed Menu failed: the reason on its Menu job (the one it names, else the newest Menu job of its week,
+/// since a Menu failed at startup no longer names its job), or [`FAILED_WITHOUT_REASON`].
+async fn failure_reason(store: &Store, menu: &Menu) -> Result<String> {
+    let named = match &menu.job_id {
+        Some(id) => store.job(id).await?,
+        None => None,
+    };
+    let job = match named {
+        Some(job) => Some(job),
+        None => store
+            .jobs_of_kind(JobKind::Menu, REASON_LOOKBACK)
+            .await?
+            .into_iter()
+            .find(|j| j.week.as_deref() == Some(menu.week.as_str())),
+    };
+    Ok(job
+        .filter(|j| j.status == JobStatus::Failed)
+        .and_then(|j| j.error)
+        .filter(|e| !e.trim().is_empty())
+        .unwrap_or_else(|| FAILED_WITHOUT_REASON.into()))
+}
+
+/// A card's label, at most one, first match wins: cooked in an earlier week, from a video, quick, high protein,
+/// light. Unknown minutes or calories (0) give no label.
+pub fn card_label(card: &RecipeCard, cooked_before: bool) -> Option<CardLabel> {
+    if cooked_before {
+        Some(CardLabel::CookedBefore)
+    } else if matches!(card.origin, Origin::VideoImport { .. }) {
+        Some(CardLabel::FromVideo)
+    } else if (1..=QUICK_MINUTES).contains(&card.total_minutes) {
+        Some(CardLabel::Quick)
+    } else if card.preferences.contains(&Preference::HighProtein) {
+        Some(CardLabel::HighProtein)
+    } else if (1..=LIGHT_CALORIES).contains(&card.calories) {
+        Some(CardLabel::Light)
+    } else {
+        None
+    }
+}
+
+/// Every card id once, in the order "Pick for me" takes them: the cards fitting the Plan's first preference,
+/// then those fitting its next one, and so on, then every other card; each group in display order.
+pub fn suggested_picks(cards: &[RecipeCard], prefs: &[Preference]) -> Vec<RecipeId> {
+    let mut order: Vec<RecipeId> = Vec::with_capacity(cards.len());
+    let mut seen = HashSet::new();
+    let fitting = prefs
+        .iter()
+        .flat_map(|p| cards.iter().filter(move |c| c.preferences.contains(p)));
+    for card in fitting.chain(cards.iter()) {
+        if seen.insert(card.id.as_str()) {
+            order.push(card.id.clone());
+        }
+    }
+    order
 }
 
 /// A new Recipe id from its title: "r_honey_garlic_chicken_3f9a".
@@ -737,6 +845,67 @@ mod tests {
         assert_ne!(cards[0].id, recipe_id("Honey Garlic Chicken"));
         assert_eq!(cards[0].recipe_status, RecipeStatus::Card);
         assert_eq!(cards[0].photo_query, "Honey Garlic Chicken plate");
+    }
+
+    fn card_of(title: &str, minutes: u32, calories: u32, prefs: &[Preference]) -> RecipeCard {
+        let mut d = draft(title, "chicken");
+        d.total_minutes = minutes;
+        d.calories = calories;
+        d.preferences = prefs.to_vec();
+        let draft = MenuDraft { cards: vec![d] };
+        let mut cards = cards_from_draft(draft, &plan(), AgentKind::Claude, &HashSet::new());
+        cards.remove(0)
+    }
+
+    #[test]
+    fn one_label_per_card_first_match_wins() {
+        let slow_heavy = card_of("Braised Short Ribs", 90, 900, &[]);
+        assert_eq!(card_label(&slow_heavy, false), None);
+        assert_eq!(slow_heavy.label, None, "stored cards carry the same label");
+        assert_eq!(card_label(&slow_heavy, true), Some(CardLabel::CookedBefore));
+
+        let quick = card_of("Garlic Shrimp", 20, 500, &[Preference::HighProtein]);
+        assert_eq!(quick.label, Some(CardLabel::Quick));
+        assert_eq!(card_label(&quick, true), Some(CardLabel::CookedBefore));
+
+        let protein = card_of("Steak Bowl", 40, 500, &[Preference::HighProtein]);
+        assert_eq!(card_label(&protein, false), Some(CardLabel::HighProtein));
+        let light = card_of("Lentil Soup", 40, 650, &[]);
+        assert_eq!(card_label(&light, false), Some(CardLabel::Light));
+        // Unknown minutes or calories say nothing.
+        assert_eq!(card_label(&card_of("Mystery Stew", 0, 0, &[]), false), None);
+
+        let video = RecipeCard {
+            origin: Origin::VideoImport {
+                agent: AgentKind::Claude,
+                source_url: "https://example.com/v".into(),
+            },
+            ..quick.clone()
+        };
+        assert_eq!(card_label(&video, false), Some(CardLabel::FromVideo));
+    }
+
+    #[test]
+    fn pick_for_me_takes_the_plans_preferences_in_order_then_any_card() {
+        let cards = vec![
+            card_of("A", 40, 700, &[Preference::Veggie]),
+            card_of("B", 40, 700, &[Preference::QuickAndEasy]),
+            card_of("C", 40, 700, &[]),
+            card_of(
+                "D",
+                40,
+                700,
+                &[Preference::MeatAndVeggies, Preference::QuickAndEasy],
+            ),
+        ];
+        let ids: Vec<&str> = cards.iter().map(|c| c.id.as_str()).collect();
+        let order = suggested_picks(
+            &cards,
+            &[Preference::MeatAndVeggies, Preference::QuickAndEasy],
+        );
+        assert_eq!(order, [ids[3], ids[1], ids[0], ids[2]]);
+        // No preferences: display order.
+        assert_eq!(suggested_picks(&cards, &[]), ids);
     }
 
     #[test]

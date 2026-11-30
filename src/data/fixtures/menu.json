@@ -18,7 +18,7 @@
         "family_friendly"
       ],
       "mainProtein": "chicken",
-      "label": "New",
+      "label": "light",
       "photo": {
         "url": "https://images.pexels.com/photos/1000001/pexels-photo-1000001.jpeg",
         "file": null,
@@ -89,7 +89,7 @@
         "quick_and_easy"
       ],
       "mainProtein": "salmon",
-      "label": null,
+      "label": "from_video",
       "photo": {
         "url": null,
         "file": "photos/r_lemon_butter_salmon.jpg",
@@ -125,7 +125,7 @@
         "quick_and_easy"
       ],
       "mainProtein": "beef",
-      "label": "New",
+      "label": null,
       "photo": null,
       "photoQuery": "steak fajita rice bowl",
       "recipeStatus": "card",
@@ -142,5 +142,12 @@
     "r_lemon_butter_salmon"
   ],
   "pickLimit": 3,
-  "jobId": null
+  "jobId": null,
+  "error": null,
+  "suggestedPicks": [
+    "r_honey_garlic_chicken",
+    "r_steak_fajita_bowls",
+    "r_lemon_butter_salmon",
+    "r_sweet_potato_tacos"
+  ]
 }

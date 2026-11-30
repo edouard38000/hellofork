@@ -4,11 +4,18 @@ import { CoreError } from "../../contract";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
-  return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null };
+  return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null, error: null, suggestedPicks: [] };
+}
+
+/** Like the core when it reads a Menu: the "Pick for me" order follows the Plan's preferences, then any card. */
+function withSuggestions(store: FakeStore, menu: Menu): Menu {
+  const prefs = store.plan?.preferences ?? [];
+  const order = [...prefs.flatMap((p) => menu.cards.filter((c) => c.preferences.includes(p))), ...menu.cards].map((c) => c.id);
+  return { ...menu, suggestedPicks: [...new Set(order)] };
 }
 
 export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): MenuAdapter {
-  const menuOf = (week: WeekId) => store.menus.get(week) ?? emptyMenu(store, week);
+  const menuOf = (week: WeekId) => withSuggestions(store, store.menus.get(week) ?? emptyMenu(store, week));
   return {
     getPlan: async () => store.plan,
     savePlan: async (plan) => (store.plan = plan),
@@ -16,7 +23,10 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
     getMenu: async (week) => menuOf(week),
     writeMenu: async (week) => {
       const job = addJob(store, { kind: "menu", status: "writing", stepLabel: "Writing your cards", week, progress: { done: 0, total: (store.plan?.recipesPerWeek ?? 3) * 3 } });
-      store.menus.set(week, { ...emptyMenu(store, week), status: "writing", jobId: job.id });
+      // Like the core, cards the person brought (Past weeks, a video) stay with their picks; the fake can't tell
+      // who brought a card, so it keeps every card already there.
+      const before = menuOf(week);
+      store.menus.set(week, { ...emptyMenu(store, week), status: "writing", jobId: job.id, cards: before.cards, picks: before.picks });
       return job;
     },
     setPicks: async (week, picks) => {

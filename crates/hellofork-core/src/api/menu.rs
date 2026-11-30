@@ -26,12 +26,10 @@ impl Core {
     }
 
     /// `menu.getMenu`: A week's Menu (status `empty` when none was written yet). Poll it while `writing`.
+    /// A Menu whose writing job died with the last run of the app shows as failed, not writing forever; a failed
+    /// Menu carries its reason, and every card its label (`crate::menu::view`).
     pub async fn get_menu(&self, week: WeekId) -> Result<Menu> {
-        let store = self.store().await?;
-        let week = crate::weeks::parse(&week)?;
-        // A Menu whose writing job died with the last run of the app shows as failed, not writing forever.
-        crate::menu::settle(store, &week).await?;
-        store.menu(&week).await
+        crate::menu::view(self.store().await?, &week).await
     }
 
     /// `menu.writeMenu`: Starts the Agent writing the week's cards (about 3x recipes per week), then the full Recipes.
@@ -41,10 +39,9 @@ impl Core {
 
     /// `menu.setPicks`: Sets the week's picks (at most the Plan's recipes per week).
     pub async fn set_picks(&self, week: WeekId, picks: Vec<RecipeId>) -> Result<Menu> {
-        self.store()
-            .await?
-            .set_picks(&week, &picks, weeks::today())
-            .await
+        let store = self.store().await?;
+        let menu = store.set_picks(&week, &picks, weeks::today()).await?;
+        crate::menu::annotate(store, menu).await
     }
 
     /// `menu.swapCard`: Starts the Agent writing a replacement for one card.
@@ -62,7 +59,9 @@ impl Core {
 
     /// `menu.addToWeek`: Puts an existing Recipe on a week's Menu (Past weeks re-add) without a new Agent run.
     pub async fn add_to_week(&self, recipe_id: RecipeId, week: WeekId) -> Result<Menu> {
-        crate::past_weeks::add_to_week(self.store().await?, &recipe_id, &week, weeks::today()).await
+        let store = self.store().await?;
+        let menu = crate::past_weeks::add_to_week(store, &recipe_id, &week, weeks::today()).await?;
+        crate::menu::annotate(store, menu).await
     }
 
     /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent, the store and the Photos service.

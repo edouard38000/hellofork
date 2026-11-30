@@ -41,8 +41,6 @@ pub use ytdlp::{Fetched, YtDlp};
 
 /// The folder under `data_dir` that holds each running import's download and frames.
 pub const WORK_DIR: &str = "videos";
-/// The pill on an imported card.
-pub const CARD_LABEL: &str = "From a video";
 /// How many imports `videoImport.list` returns.
 pub const LIST_LIMIT: u32 = 50;
 /// The one tool the Agent may use: Read, on the frames folder only (Claude Code only; the other CLIs get no tool
@@ -450,7 +448,7 @@ pub fn card_for(id: &str, draft: &RecipeDraft, photo: Option<Photo>, origin: Ori
         tags: draft.tags.clone(),
         preferences: draft.preferences.clone(),
         main_protein: draft.main_protein.trim().to_lowercase(),
-        label: Some(CARD_LABEL.into()),
+        label: Some(CardLabel::FromVideo),
         photo,
         photo_query: if draft.photo_query.trim().is_empty() {
             draft.title.clone()

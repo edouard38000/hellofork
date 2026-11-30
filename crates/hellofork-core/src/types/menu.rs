@@ -36,6 +36,34 @@ pub enum RecipeStatus {
     Failed,
 }
 
+/// A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read
+/// (see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line
+/// explanation for each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CardLabel {
+    /// Marked as cooked in an earlier week (a Past weeks re-add).
+    CookedBefore,
+    /// Written from a recipe video (Video import).
+    FromVideo,
+    /// 25 minutes or less from start to plate.
+    Quick,
+    /// Fits the High Protein preference.
+    HighProtein,
+    /// 650 calories or less per serving.
+    Light,
+}
+
+/// Reads a stored card's label, dropping one this version doesn't know (older cards stored free text such as
+/// "From a video"); the Menu service derives the label again when it reads the Menu.
+fn known_label<'de, D>(d: D) -> std::result::Result<Option<CardLabel>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let raw = Option::<serde_json::Value>::deserialize(d)?;
+    Ok(raw.and_then(|v| serde_json::from_value(v).ok()))
+}
+
 /// One week in the tabs (this week and the next two) or in Past weeks.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -68,8 +96,9 @@ pub struct RecipeCard {
     pub tags: Vec<String>,
     pub preferences: Vec<Preference>,
     pub main_protein: String,
-    /// A pill on the card ("New", "Quick"), or none.
-    pub label: Option<String>,
+    /// The card's label, or none. Derived by the core when the Menu is read.
+    #[serde(default, deserialize_with = "known_label")]
+    pub label: Option<CardLabel>,
     /// `null` until the Photos service resolved `photoQuery`.
     pub photo: Option<Photo>,
     pub photo_query: String,
@@ -115,6 +144,12 @@ pub struct Menu {
     pub pick_limit: u8,
     /// The job writing this Menu, while it runs.
     pub job_id: Option<String>,
+    /// Why the Menu failed, in words for the person (status `failed` only): the failed Menu job's reason, kept
+    /// across reloads and set even when the job failed before the screen first asked (Agent not installed).
+    pub error: Option<String>,
+    /// Every card id in the order "Pick for me" takes them: cards fitting the Plan's first preference, then its
+    /// next, then any card, each group in display order.
+    pub suggested_picks: Vec<RecipeId>,
 }
 
 /// One earlier week in Past weeks: what was picked, what was cooked (`RecipeCard.cooked`) and the Order.

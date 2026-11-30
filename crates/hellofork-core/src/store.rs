@@ -390,6 +390,9 @@ impl Store {
             status,
             pick_limit,
             job_id,
+            // Filled by the Menu service (`crate::menu::annotate`) when it reads the Menu.
+            error: None,
+            suggested_picks: Vec::new(),
         })
     }
 

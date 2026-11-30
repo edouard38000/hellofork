@@ -285,6 +285,17 @@ export type WeekKind = "past" | "current" | "upcoming";
 export type MenuStatus = "empty" | "writing" | "ready" | "failed";
 /** The full Recipe behind a card: card = queued, then writing, ready or failed. */
 export type RecipeStatus = "card" | "writing" | "ready" | "failed";
+/** A card's label, derived by the core from the card's data each time a Menu is read; at most one per card. */
+export type CardLabel = "cooked_before" | "from_video" | "quick" | "high_protein" | "light";
+
+/** Each card label's words and its one-line explanation (HelloFork's own). */
+export const CARD_LABELS: Readonly<Record<CardLabel, { label: string; why: string }>> = {
+  cooked_before: { label: "Cooked before", why: "You marked this one as cooked in an earlier week." },
+  from_video: { label: "From a video", why: "Your Agent wrote this recipe from a video you shared." },
+  quick: { label: "Fast", why: "From start to plate in 25 minutes or less." },
+  high_protein: { label: "Protein-packed", why: "Your Agent wrote it for the High Protein preference." },
+  light: { label: "Light", why: "650 calories or less per serving." },
+};
 
 export interface WeekSummary {
   id: WeekId;
@@ -313,8 +324,8 @@ export interface RecipeCard {
   tags: string[];
   preferences: Preference[];
   mainProtein: string;
-  /** A pill ("New"), or null. */
-  label: string | null;
+  /** The card's label, or null (derived by the core when the Menu is read). */
+  label: CardLabel | null;
   /** null until the Photos service resolved `photoQuery`. */
   photo: Photo | null;
   photoQuery: string;
@@ -352,6 +363,11 @@ export interface Menu {
   pickLimit: number;
   /** The job writing it, while it runs. */
   jobId: string | null;
+  /** Why it failed, in words for the person (status "failed" only): kept across reloads, and set even when the
+   * job failed before the first poll (Agent not installed). */
+  error: string | null;
+  /** Every card id in the order "Pick for me" takes them: the Plan's preferences in order, then any card. */
+  suggestedPicks: RecipeId[];
 }
 
 /** An earlier week: picks (with `cooked`) and its Order. */

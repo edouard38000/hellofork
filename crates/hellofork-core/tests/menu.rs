@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use hellofork_core::agent::{AgentRunner, Finder};
-use hellofork_core::menu::MenuWriter;
+use hellofork_core::menu::{self, MenuWriter};
 use hellofork_core::photos::PhotoClient;
 use hellofork_core::types::*;
 use hellofork_core::{ErrorCode, Store, weeks};
@@ -220,8 +220,9 @@ async fn the_agent_writes_a_menu_from_the_plan() {
         let photo = c.photo.as_ref().expect("every card got a photo");
         assert_eq!(photo.source, PhotoSource::Openverse);
     }
-    assert_eq!(menu.cards[1].label.as_deref(), Some("Quick"));
-    assert_eq!(menu.cards[0].label, None);
+    // 25 minutes: quick; 30 minutes and 620 calories: light.
+    assert_eq!(menu.cards[1].label, Some(CardLabel::Quick));
+    assert_eq!(menu.cards[0].label, Some(CardLabel::Light));
     assert_eq!(menu.cards[0].photo_query, "honey garlic chicken plate");
 
     // Picks persist through storage.
@@ -481,4 +482,78 @@ async fn a_new_menu_keeps_the_cards_the_person_brought_and_their_picks() {
         ["r_honey_garlic_chicken", "r_lemon_butter_salmon"]
     );
     assert_eq!(menu.cards.len(), 7);
+}
+
+#[tokio::test]
+async fn a_menu_that_fails_at_once_keeps_its_reason() {
+    // No Agent installed: the runner finds no `claude`, so the Menu job fails before anyone polls it.
+    let fake = Fake::new();
+    let mut w = writer(&fake, false).await;
+    w.runner = AgentRunner::with_finder(Finder::with_dirs(Vec::new()));
+    let week = this_week();
+    let job = w.start_menu(&week).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Failed);
+    let reason = done.error.unwrap();
+    assert!(reason.contains("not installed"), "{reason}");
+
+    // The first read of the Menu already says why.
+    let menu = menu::view(&w.store, &week).await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Failed);
+    assert_eq!(menu.error.as_deref(), Some(reason.as_str()));
+
+    // After a restart the Menu no longer names its job; the reason still comes back.
+    w.store
+        .set_menu_status(&week, MenuStatus::Failed, None)
+        .await
+        .unwrap();
+    let menu = menu::view(&w.store, &week).await.unwrap();
+    assert_eq!(menu.error.as_deref(), Some(reason.as_str()));
+
+    // A Menu that isn't failed has no reason.
+    w.store
+        .set_menu_status(&week, MenuStatus::Ready, None)
+        .await
+        .unwrap();
+    assert_eq!(menu::view(&w.store, &week).await.unwrap().error, None);
+}
+
+#[tokio::test]
+async fn a_failed_menu_with_no_job_left_says_so_in_words() {
+    let fake = Fake::new();
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    w.store
+        .set_menu_status(&week, MenuStatus::Failed, None)
+        .await
+        .unwrap();
+    let menu = menu::view(&w.store, &week).await.unwrap();
+    assert_eq!(menu.error.as_deref(), Some(menu::FAILED_WITHOUT_REASON));
+}
+
+#[tokio::test]
+async fn a_read_menu_carries_labels_and_the_pick_for_me_order() {
+    let fake = Fake::new();
+    fake.answer(1, &six_cards());
+    let w = writer(&fake, false).await;
+    let week = this_week();
+    let job = w.start_menu(&week).await.unwrap();
+    assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+
+    let menu = menu::view(&w.store, &week).await.unwrap();
+    assert!(!menu.cards.is_empty());
+    for card in &menu.cards {
+        assert_eq!(card.label, menu::card_label(card, false), "{}", card.title);
+    }
+    // 25 minutes or less: quick.
+    let salmon = menu
+        .cards
+        .iter()
+        .find(|c| c.title == "Seared Salmon Rice Bowl")
+        .unwrap();
+    assert_eq!(salmon.label, Some(CardLabel::Quick));
+    // Every card once; the Plan's first preference (every card here fits it) keeps display order.
+    let ids: Vec<&str> = menu.cards.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(menu.suggested_picks, ids);
+    assert_eq!(menu.error, None);
 }

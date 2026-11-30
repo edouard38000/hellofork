@@ -367,7 +367,7 @@ async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_dish_frame() {
     assert_eq!(menu.cards.len(), 1);
     let card = &menu.cards[0];
     assert_eq!(card.id, id);
-    assert_eq!(card.label.as_deref(), Some("From a video"));
+    assert_eq!(card.label, Some(CardLabel::FromVideo));
     assert_eq!(card.recipe_status, RecipeStatus::Ready);
     assert_eq!(card.calories, 520);
     let photo = card.photo.clone().unwrap();

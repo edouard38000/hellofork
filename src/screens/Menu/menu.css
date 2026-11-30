@@ -75,6 +75,29 @@
   font-size: var(--hf-text-20);
 }
 
+/* A line above the grid: a failed Menu's reason, or a coming week with fewer cards than picks. */
+.menu-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: var(--hf-sunk);
+  font-size: var(--hf-text-20);
+  line-height: 1.4;
+}
+.menu-note > span {
+  flex: 1 1 280px;
+}
+.menu-note--failed {
+  background: var(--hf-red-soft);
+  color: var(--hf-red);
+}
+.menu-note__go {
+  min-height: 48px;
+}
+
 .menu-filters {
   display: flex;
   flex-wrap: wrap;
@@ -99,6 +122,13 @@
   .menu-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* The featured card spans two columns, with a wider photo so its row keeps the others' height. */
+  .mcard--featured {
+    grid-column: span 2;
+  }
+  .mcard--featured .mcard__media {
+    aspect-ratio: 3 / 1;
+  }
 }
 @media (min-width: 1100px) {
   .menu-grid {
@@ -107,6 +137,7 @@
 }
 
 .mcard {
+  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--hf-surface);
@@ -148,15 +179,53 @@
   place-items: center;
   color: var(--hf-faint);
 }
-.mcard__pill {
+/* The label sits over the photo, outside the card's link. */
+.mcard__label {
   position: absolute;
   left: 12px;
   top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.mcard__label > * {
+  pointer-events: auto;
+}
+.mcard__pill {
   padding: 4px 12px;
   border-radius: var(--hf-radius-pill);
   background: var(--hf-dark);
   color: #fff;
   font: 600 var(--hf-text-14) / 1.4 var(--hf-font-body);
+}
+.mcard__info {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--hf-dark);
+  cursor: pointer;
+}
+.mcard__info:focus-visible {
+  outline: 3px solid var(--hf-green);
+  outline-offset: 2px;
+}
+.mcard__why {
+  flex-basis: 100%;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--hf-dark);
+  color: #fff;
+  font-size: var(--hf-text-14);
+  line-height: 1.4;
 }
 .mcard__veil {
   position: absolute;
@@ -177,10 +246,16 @@
 .mcard__title {
   font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
 }
+/* The headline: two lines at most, then an ellipsis (the link's name keeps the full text). */
 .mcard__sub {
   font-size: var(--hf-text-16);
   color: var(--hf-muted);
   line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .mcard__foot {
   display: grid;
@@ -288,6 +363,11 @@
 }
 .picks-bar__dots .is-on {
   background: var(--hf-green);
+}
+.picks-bar__auto {
+  min-height: 52px;
+  font-size: var(--hf-text-20);
+  margin-left: auto;
 }
 .picks-bar__go {
   min-height: 52px;
