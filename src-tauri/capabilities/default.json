@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window: Tauri's core defaults only. The shell's own commands (core_call, data_dir) need no permission.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

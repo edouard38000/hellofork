@@ -1,7 +1,10 @@
 [workspace]
 resolver = "3"
-# The core library (no Tauri) builds and tests anywhere. The Tauri shell (ticket #4) joins as `src-tauri`.
-members = ["crates/hellofork-core"]
+# The core library (no Tauri) builds and tests anywhere. The Tauri shell (`src-tauri`) needs a desktop toolchain
+# (webkit on Linux), so plain `cargo build` / `cargo test` at the root stay on the core; name it with `-p
+# hellofork-desktop` or `--workspace`. CI on Linux keeps `-p hellofork-core` (no webkit there).
+members = ["crates/hellofork-core", "src-tauri"]
+default-members = ["crates/hellofork-core"]
 
 [workspace.package]
 version = "0.1.0"

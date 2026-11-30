@@ -1,0 +1,28 @@
+[package]
+name = "hellofork-desktop"
+description = "HelloFork's Tauri 2 shell: the window, the app-data folder and one command that forwards to the core API. No logic of its own."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+default-run = "hellofork-desktop"
+
+[lib]
+name = "hellofork_desktop"
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+# Every Tauri crate and plugin pinned to the 2.x line (crates.io also carries 3.0 alphas).
+[dependencies]
+hellofork-core = { path = "../crates/hellofork-core" }
+serde_json.workspace = true
+log = "0.4.35"
+tauri = { version = "2.13.0", features = ["protocol-asset"] }
+tauri-plugin-log = "2.10.2"
+# One HelloFork per data folder: a second launch focuses the open window (the core fails unfinished jobs when it
+# opens its store, so a second process would break the first one's live jobs).
+tauri-plugin-single-instance = "2.5.5"
+# The yt-dlp sidecar slot (ticket #11, Video import): Tauri's `externalBin` + this plugin, see `binaries/README.md`.
+tauri-plugin-shell = "2.6.0"

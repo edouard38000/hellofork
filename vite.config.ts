@@ -1,9 +1,18 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
+// Node's env without pulling in @types/node for one variable.
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+
 export default defineConfig({
   plugins: [react()],
-  server: { open: true },
+  // `pnpm tauri dev` runs `pnpm dev` inside the desktop shell (it sets TAURI_ENV_*): no browser tab, and the Rust
+  // build output stays out of Vite's watcher.
+  clearScreen: false,
+  server: {
+    open: !env.TAURI_ENV_PLATFORM,
+    watch: { ignored: ["**/target/**", "**/src-tauri/**"] },
+  },
   test: {
     environment: "jsdom",
     globals: true,
