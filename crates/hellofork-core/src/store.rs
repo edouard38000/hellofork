@@ -423,6 +423,20 @@ impl Store {
         .transpose()
     }
 
+    /// The newest week's card with this Recipe id, with its week (ticket #9: the Recipe writer reads the card).
+    pub async fn find_card(&self, recipe_id: &str) -> Result<Option<(WeekId, RecipeCard)>> {
+        let row = sqlx::query(
+            "SELECT week FROM menu_cards WHERE recipe_id = ? ORDER BY week DESC LIMIT 1",
+        )
+        .bind(recipe_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db)?;
+        let Some(row) = row else { return Ok(None) };
+        let week: String = row.get("week");
+        Ok(self.card(&week, recipe_id).await?.map(|c| (week, c)))
+    }
+
     /// A week's picks, in the order picked.
     pub async fn picks(&self, week: &str) -> Result<Vec<RecipeId>> {
         let rows = sqlx::query("SELECT recipe_id FROM picks WHERE week = ? ORDER BY position")

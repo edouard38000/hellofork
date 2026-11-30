@@ -1,0 +1,176 @@
+/* Cook mode (ticket #9): one big step, readable from across the kitchen. */
+
+.cook {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 96px);
+  max-width: var(--hf-max);
+  margin: 0 auto;
+}
+
+.cook-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 12px;
+}
+.cook-bar__close {
+  font-size: var(--hf-text-16);
+}
+.cook-bar__title {
+  display: grid;
+  min-width: 0;
+}
+.cook-bar__title strong {
+  font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cook-bar__count {
+  font: 700 var(--hf-text-20) / 1 var(--hf-font-body);
+  color: var(--hf-green);
+}
+
+.cook-progress {
+  display: flex;
+  gap: 6px;
+}
+.cook-progress span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hf-line);
+}
+.cook-progress .is-done {
+  background: var(--hf-green);
+}
+.cook-progress .is-now {
+  background: var(--hf-lime);
+}
+
+.cook-step {
+  flex: 1;
+  display: grid;
+  gap: 32px;
+  padding: 40px 0;
+  align-content: start;
+}
+@media (min-width: 900px) {
+  .cook-step {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.cook-step__num {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--hf-green);
+  color: #fff;
+  font: 700 var(--hf-text-32) / 1 var(--hf-font-display);
+}
+.cook-step__text {
+  font: 400 clamp(24px, 2.6vw, 34px) / 1.45 var(--hf-font-body);
+  margin: 20px 0 0;
+}
+.cook-step__text strong {
+  font-weight: 700;
+  color: var(--hf-green-press);
+}
+
+.cook-uses {
+  background: var(--hf-surface);
+  border-radius: var(--hf-radius-card);
+  box-shadow: var(--hf-shadow-card);
+  padding: 24px;
+  align-self: start;
+}
+.cook-uses h2 {
+  font: 700 var(--hf-text-24) / 1.2 var(--hf-font-display);
+  margin: 0 0 8px;
+}
+.cook-uses ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cook-uses li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hf-line);
+  font-size: var(--hf-text-20);
+}
+.cook-uses li:last-child {
+  border-bottom: 0;
+}
+.cook-uses .num {
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.cook-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+  padding: 16px 20px;
+  border-radius: var(--hf-radius-button);
+  background: var(--hf-sunk);
+}
+.cook-timer__clock {
+  font: 700 var(--hf-text-40) / 1 var(--hf-font-body);
+  min-width: 3.6em;
+}
+.cook-timer--running {
+  background: var(--hf-green-soft);
+  color: var(--hf-green-press);
+}
+.cook-timer--done {
+  background: var(--hf-amber-soft);
+  animation: cook-ring 900ms ease-in-out infinite alternate;
+}
+.cook-timer__ring {
+  font-size: var(--hf-text-20);
+}
+@keyframes cook-ring {
+  to {
+    background: #f9dca1;
+  }
+}
+
+.cook-finish {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  text-align: center;
+  padding: 48px 0;
+}
+.cook-finish h2 {
+  font: 700 var(--hf-text-40) / 1.15 var(--hf-font-display);
+  margin: 0;
+}
+.cook-finish__btn {
+  min-height: 60px;
+  font-size: var(--hf-text-24);
+  padding: 0 36px;
+}
+
+.cook-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0 calc(16px + var(--hf-safe-bottom));
+  background: var(--hf-bg);
+}
+.cook-nav__btn {
+  min-height: 64px;
+  min-width: 180px;
+  font-size: var(--hf-text-24);
+}

@@ -210,6 +210,17 @@ impl MenuWriter {
             }
         };
         let _ = self.save(job).await;
+        self.write_recipes(&week);
+    }
+
+    /// Starts writing the week's missing full Recipes in the background, picked cards first (ticket #9).
+    fn write_recipes(&self, week: &str) {
+        let store = self.store.clone();
+        let runner = self.runner.clone();
+        let week = week.to_string();
+        tokio::spawn(async move {
+            let _ = crate::recipes::write_week(&store, &runner, &week).await;
+        });
     }
 
     /// Asks the Agent for the cards, stores them, then finds each card's photo. Returns the number of cards.
@@ -267,7 +278,9 @@ impl MenuWriter {
             },
             Err(e) => failed(job, e),
         };
+        let week = job.week.clone().unwrap_or_default();
         let _ = self.save(job).await;
+        self.write_recipes(&week);
     }
 
     async fn swap_steps(&self, job: &Job, plan: &Plan, old: &RecipeCard) -> Result<RecipeCard> {

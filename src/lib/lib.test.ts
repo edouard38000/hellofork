@@ -3,7 +3,7 @@ import type { Recipe } from "../contract";
 import recipesJson from "../data/fixtures/recipes.json";
 import { formatAmount, minutesLabel, num, sourceHost } from "./format";
 import { href, parseRoute } from "./router";
-import { scaleAmount, scaleRecipe } from "./scale";
+import { scaleAmount, scaleQuantity, scaleRecipe } from "./scale";
 
 const recipes = recipesJson as Recipe[];
 
@@ -35,13 +35,26 @@ describe("format", () => {
 describe("scale", () => {
   it("rounds to kitchen steps by unit", () => {
     expect(scaleAmount(1, "tbsp", 1.5)).toBe(1.5);
-    expect(scaleAmount(1, "tsp", 1.3)).toBe(1.25);
-    expect(scaleAmount(3, "clove", 1.5)).toBe(4.5);
+    expect(scaleAmount(1, "tsp", 1.3)).toBe(1.33);
+    expect(scaleAmount(3, "clove", 1.5)).toBe(5);
     expect(scaleAmount(1, "count", 0.4)).toBe(0.5);
     expect(scaleAmount(12, "oz", 1.5)).toBe(18);
     expect(scaleAmount(240, "g", 1.5)).toBe(360);
     expect(scaleAmount(1, "pinch", 3)).toBe(1);
     expect(scaleAmount(null, "to_taste", 3)).toBeNull();
+  });
+  it("moves up a unit only on a kitchen fraction, like the core", () => {
+    expect(scaleQuantity(1, "tsp", 3)).toEqual({ amount: 1, unit: "tbsp" });
+    expect(scaleQuantity(2, "tsp", 2)).toEqual({ amount: 4, unit: "tsp" });
+    expect(scaleQuantity(2, "tsp", 8)).toEqual({ amount: 0.33, unit: "cup" });
+    expect(scaleQuantity(12.4, "tsp", 1)).toEqual({ amount: 12.33, unit: "tsp" });
+    expect(scaleQuantity(2.75, "tbsp", 1.5)).toEqual({ amount: 4, unit: "tbsp" });
+    expect(scaleQuantity(2, "tbsp", 2)).toEqual({ amount: 0.25, unit: "cup" });
+    expect(scaleQuantity(2, "tbsp", 3)).toEqual({ amount: 6, unit: "tbsp" });
+    expect(scaleQuantity(12, "oz", 2)).toEqual({ amount: 1.5, unit: "lb" });
+    expect(scaleQuantity(12, "oz", 1.5)).toEqual({ amount: 18, unit: "oz" });
+    expect(scaleQuantity(4, "fl_oz", 2)).toEqual({ amount: 1, unit: "cup" });
+    expect(scaleQuantity(0.75, "cup", 1.5)).toEqual({ amount: 1, unit: "cup" });
   });
   it("scales a fixture Recipe from its base amounts", () => {
     const r = recipes[0];

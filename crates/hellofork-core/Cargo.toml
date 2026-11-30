@@ -23,6 +23,7 @@ open = "5"
 jsonschema = { version = "0.63", default-features = false }
 fancy-regex.workspace = true
 unicode-normalization.workspace = true
+keepawake = "0.6.1"
 
 [dev-dependencies]
 tempfile.workspace = true

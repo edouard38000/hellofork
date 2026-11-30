@@ -1,0 +1,91 @@
+// Cook mode against the test-only fake adapters (shared fixtures): stepping forward and back, a step's
+// ingredients, starting a timer, marking the Recipe cooked and keeping the screen awake.
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { AdaptersProvider } from "../../adapters";
+import { createFakeAdapters } from "../../adapters/fake";
+import { CookScreen, stepTimer } from "./CookScreen";
+
+const ID = "r_honey_garlic_chicken";
+
+function renderCook(fakes = createFakeAdapters()) {
+  const view = render(
+    <AdaptersProvider value={fakes}>
+      <CookScreen id={ID} week="2026-W49" />
+    </AdaptersProvider>,
+  );
+  return { fakes, ...view };
+}
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => vi.useRealTimers());
+
+test("steps forward and back, one big step at a time with its ingredients", async () => {
+  renderCook();
+  expect(await screen.findByText("Step 1 of 6")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Back/ })).toBeDisabled();
+  const uses = () => within(screen.getByRole("complementary", { name: "Ingredients for this step" }));
+  expect(uses().getByText("Garlic")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+  expect(uses().getByText("Jasmine rice")).toBeInTheDocument();
+  expect(uses().getByText("¾ cup")).toBeInTheDocument();
+
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  expect(screen.getByText("Step 3 of 6")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
+});
+
+test("uses the people chosen on the Recipe page", async () => {
+  sessionStorage.setItem(`hellofork.people.${ID}`, "4");
+  renderCook();
+  await screen.findByText("Step 1 of 6");
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  await waitFor(() => expect(screen.getByText("1½ cups")).toBeInTheDocument());
+  expect(screen.getByText(/4 servings/)).toBeInTheDocument();
+});
+
+test("starts a step's timer and counts down", async () => {
+  renderCook();
+  await screen.findByText("Step 1 of 6");
+  expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  const timer = screen.getByRole("timer", { name: "Timer 15 min" });
+  expect(within(timer).getByText("15:00")).toBeInTheDocument();
+
+  vi.useFakeTimers();
+  fireEvent.click(within(timer).getByRole("button", { name: "Start 15 min timer" }));
+  act(() => {
+    vi.advanceTimersByTime(65_000);
+  });
+  expect(within(timer).getByText("13:55")).toBeInTheDocument();
+  fireEvent.click(within(timer).getByRole("button", { name: /Pause/ }));
+  expect(within(timer).getByRole("button", { name: /Resume/ })).toBeInTheDocument();
+});
+
+test("finds a timer in the step text when the Agent gave none", () => {
+  expect(stepTimer({ index: 1, text: "Simmer 8–10 minutes.", ingredientIds: [], timerMinutes: null })).toBe(600);
+  expect(stepTimer({ index: 1, text: "Plate up.", ingredientIds: [], timerMinutes: null })).toBeNull();
+  expect(stepTimer({ index: 1, text: "Roast.", ingredientIds: [], timerMinutes: 18 })).toBe(1080);
+});
+
+test("mark as cooked at the end is saved, and the screen is kept awake while open", async () => {
+  const fakes = createFakeAdapters();
+  const menu = fakes.store.menus.get("2026-W49")!;
+  menu.cards = menu.cards.map((c) => ({ ...c, cooked: false }));
+  const { unmount } = renderCook(fakes);
+  await screen.findByText("Step 1 of 6");
+  await waitFor(() => expect(fakes.store.awake).toBe(true));
+
+  for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Finish/ }));
+  expect(screen.getByRole("heading", { name: /Enjoy your Honey Garlic Chicken/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Mark as cooked/ }));
+  expect(await screen.findByText(/Marked as cooked/)).toBeInTheDocument();
+  expect(fakes.store.menus.get("2026-W49")!.cards.find((c) => c.id === ID)!.cooked).toBe(true);
+
+  unmount();
+  await waitFor(() => expect(fakes.store.awake).toBe(false));
+});

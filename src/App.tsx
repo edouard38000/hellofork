@@ -5,6 +5,8 @@ import { SCREENS, type Route, type ScreenId, type ScreenInfo } from "./contract"
 import { href, useRoute } from "./lib/router";
 import { BoxScreen } from "./screens/Box/BoxScreen";
 import { OrderScreen } from "./screens/Order/OrderScreen";
+import { CookScreen } from "./screens/Cook/CookScreen";
+import { RecipeScreen } from "./screens/Recipe/RecipeScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
 import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
@@ -50,6 +52,8 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   settings: () => <Settings />,
   box: (route) => <BoxScreen week={route.screen === "box" ? route.week : undefined} />,
   order: (route) => <OrderScreen week={route.screen === "order" ? route.week : undefined} />,
+  recipe: (route) => (route.screen === "recipe" ? <RecipeScreen key={route.id} id={route.id} week={route.week} /> : null),
+  cook: (route) => (route.screen === "cook" ? <CookScreen key={route.id} id={route.id} week={route.week} /> : null),
   plan: () => <PlanPicker />,
   menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
 };

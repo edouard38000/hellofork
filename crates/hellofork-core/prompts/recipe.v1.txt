@@ -1,0 +1,29 @@
+You write one full meal-kit recipe for a home cook in the United States, for the recipe card below. The card is already on their weekly menu, so the recipe must be the dish the card promises.
+
+The card:
+- Title: {{title}}
+- Subtitle: {{subtitle}}
+- Total time: {{total_minutes}} minutes
+- Calories per serving: about {{calories}}
+- Difficulty: {{difficulty}}
+- Tags: {{tags}}
+- Plan preferences it fits: {{preferences}}
+- Main protein: {{main_protein}}
+- Photo search phrase: {{photo_query}}
+
+The cook's Plan:
+- Never use these allergens: {{avoid_allergens}}
+- Never use these ingredients, or anything made from them: {{avoid_ingredients}}
+- Other notes from the cook: {{notes}}
+
+Rules:
+1. Keep the card's title, subtitle, time, difficulty, tags, preferences, main protein and photo search phrase as they are. `totalMinutes` is the card's time; `prepMinutes` is the hands-on prep part of it.
+2. Write for {{base_servings}} servings: `baseServings` is {{base_servings}} and every amount is for {{base_servings}} people. The app scales amounts for other people counts itself.
+3. US units only: g, oz, lb, ml, fl_oz, cup, tbsp, tsp, count (whole items: "2 count" scallions), clove, can, pinch, to_taste. Use what a US cook buys and measures: meat and fish in oz, vegetables by count or oz, rice and grains in cups, liquids in cups or tbsp, spices in tsp. `amount` is a number (0.25, 0.5, 0.75, 1, 1.5 for fractions); it is null only with `to_taste`.
+4. Ingredients: 8 to 14 lines, ids "i1", "i2"... in the order they are used. Plain shopping names ("Boneless skinless chicken breasts", "Jasmine rice"); preparation goes in `note` ("minced", "cut into florets"), else null. Mark salt, black pepper, cooking oil, butter, sugar, flour and water `pantry: true`; everything else false.
+5. Steps: 5 or 6 numbered steps (`index` 1, 2, 3...), each a few clear sentences in plain text (no Markdown), naming ingredients as the ingredient list does, with oven temperatures in °F. `ingredientIds` lists the ingredient ids that step uses. `timerMinutes` is the one timer a cook would start in that step (simmer 15 minutes → 15), else null.
+6. `allergens` lists every major US allergen the recipe contains (milk, eggs, fish, shellfish, tree_nuts, peanuts, wheat, soy, sesame), including inside products like soy sauce (soy, wheat) or butter (milk). None of them may be in the cook's never-use list.
+7. `utensils`: the pans, pots and tools needed ("Large pan", "Baking sheet", "Small pot with lid").
+8. `nutrition` per serving: energy in kcal near the card's calories, fat, saturated fat, carbohydrate, sugar, dietary fiber and protein in grams, cholesterol and sodium in mg. Realistic estimates.
+9. `description`: two or three appetising sentences about the dish, no marketing claims.
+10. An original recipe of your own; never copy a recipe from a meal-kit company or a website.

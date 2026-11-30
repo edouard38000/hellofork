@@ -7,6 +7,7 @@ pub mod error;
 pub mod menu;
 pub mod order;
 pub mod photos;
+pub mod recipes;
 pub mod schema;
 pub mod shopping;
 pub mod store;

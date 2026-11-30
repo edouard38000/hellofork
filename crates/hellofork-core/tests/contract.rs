@@ -163,6 +163,12 @@ const BUILT: &[&str] = &[
     "order.answer",
     "order.getResult",
     "order.storeList",
+    // Ticket #9 (Recipe page, cook mode): tests/recipes.rs. recipe.write runs the Agent; keepAwake holds a
+    // real power assertion.
+    "recipe.write",
+    "recipe.scale",
+    "recipe.markCooked",
+    "recipe.keepAwake",
     // Ticket #8 (Menu writing, swap): tests/menu.rs. They run the person's Agent.
     "menu.writeMenu",
     "menu.swapCard",
