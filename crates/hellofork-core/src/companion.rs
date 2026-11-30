@@ -6,12 +6,18 @@
 //! `POST /api/<method>` and goes through [`Core::call`], so a new method reaches the phone with no change here;
 //! the desktop-only ones ([`api::DESKTOP_ONLY`]) answer 403.
 //!
+//! The address (ticket #54): the server listens on one private LAN address (Wi-Fi or Ethernet: 192.168/16, 10/8,
+//! 172.16/12), never a VPN's or CGNAT's (100.64/10, utun, Tailscale, WireGuard...) while a LAN one exists
+//! ([`lan_addresses`]); when several fit, the Phone screen lets the person pick (`phone.start` with `address`).
+//! Turned on, it stays on across restarts: [`saved`] remembers it, and Core turns it back on at the next start,
+//! with the same token and, when it is still there, the same address.
+//!
 //! Every request carries the pairing token: `Authorization: Bearer <token>` (the transport's calls, the only way
 //! into `/api`), `?token=<token>` (the QR code's URL, data-folder photos) or the `hellofork_token` cookie the
 //! server sets once the token arrived in the URL (the page's scripts, styles and manifest). Anything else answers
 //! 401, except the app icons under `/icons/` (no data; home screens fetch them without the cookie).
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,12 +38,15 @@ use tower_http::services::{ServeDir, ServeFile};
 use crate::api::{self, Core};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::photos::{FileKeyStore, PexelsKeyStore};
+use crate::store::Store;
 use crate::types::Companion;
 
 /// The port tried first, so a phone's saved link keeps working across restarts; any free port when it's taken.
 pub const PREFERRED_PORT: u16 = 47321;
 /// The cookie carrying the pairing token for the page's own files.
 pub const TOKEN_COOKIE: &str = "hellofork_token";
+/// The file (in the data folder) saying the companion is on, and on which address: it starts again at launch.
+pub const STATE_FILE: &str = "phone.json";
 
 /// The running server, if any. Lives in [`Core`].
 pub(crate) type Slot = Mutex<Option<Running>>;
@@ -56,28 +65,213 @@ pub fn stopped() -> Companion {
         url: None,
         token: None,
         qr_svg: None,
+        address: None,
+        addresses: Vec::new(),
     }
+}
+
+// ---------- the address ----------
+
+/// How well an address suits the phone link; lower is better, `None` is never used.
+fn rank(name: &str, ip: IpAddr) -> Option<u8> {
+    let IpAddr::V4(v4) = ip else {
+        // A phone reaches an IPv6 link-local address only with its zone; HelloFork serves IPv4.
+        return None;
+    };
+    if v4.is_loopback()
+        || v4.is_link_local()
+        || v4.is_unspecified()
+        || v4.is_broadcast()
+        || v4.is_multicast()
+    {
+        return None;
+    }
+    let [a, b, ..] = v4.octets();
+    let cgnat = a == 100 && (64..128).contains(&b);
+    let tunnel = is_tunnel(name);
+    Some(match (v4.is_private(), tunnel, cgnat) {
+        (true, false, _) => 0,
+        (false, false, false) => 1,
+        (true, true, _) => 2,
+        _ => 3,
+    })
+}
+
+/// A VPN, tunnel or virtual network (a VM's or containers' bridge): not the network the phone is on.
+fn is_tunnel(name: &str) -> bool {
+    const PREFIXES: &[&str] = &[
+        "utun",
+        "tun",
+        "tap",
+        "wg",
+        "ppp",
+        "ipsec",
+        "gif",
+        "stf",
+        "awdl",
+        "llw",
+        "anpi",
+        "bridge",
+        "docker",
+        "br-",
+        "veth",
+        "virbr",
+        "vboxnet",
+        "vmnet",
+        "zt",
+        "tailscale",
+    ];
+    const WORDS: &[&str] = &[
+        "vpn",
+        "tailscale",
+        "zerotier",
+        "wireguard",
+        "virtual",
+        "vethernet",
+        "hyper-v",
+        "vmware",
+        "loopback",
+        "wsl",
+        "tunnel",
+    ];
+    let name = name.to_ascii_lowercase();
+    // Loopback: `lo`, `lo0` (not Windows' "Local Area Connection").
+    let loopback = name
+        .strip_prefix("lo")
+        .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()));
+    loopback
+        || PREFIXES.iter().any(|p| name.starts_with(p))
+        || WORDS.iter().any(|w| name.contains(w))
+}
+
+/// Where a private range sits in the order: home Wi-Fi's 192.168 first, then 10, then 172.16.
+fn range_order(ip: Ipv4Addr) -> u8 {
+    match ip.octets() {
+        [192, 168, ..] => 0,
+        [10, ..] => 1,
+        _ => 2,
+    }
+}
+
+/// The addresses the phone link can listen on, best first, from the computer's network interfaces (name,
+/// address): the private LAN ones (Wi-Fi, Ethernet) on a real interface when there is one, else every usable
+/// one (another LAN, then a VPN's or CGNAT's). Loopback, link-local and IPv6 addresses are never used.
+pub fn lan_addresses(interfaces: &[(String, IpAddr)]) -> Vec<Ipv4Addr> {
+    let mut ranked: Vec<(u8, u8, Ipv4Addr)> = Vec::new();
+    for (name, ip) in interfaces {
+        if let (Some(r), IpAddr::V4(v4)) = (rank(name, *ip), ip)
+            && !ranked.iter().any(|(_, _, seen)| seen == v4)
+        {
+            let order = if r == 0 { range_order(*v4) } else { 0 };
+            ranked.push((r, order, *v4));
+        }
+    }
+    // Stable: interfaces of one rank keep the OS's order.
+    ranked.sort_by_key(|(r, order, _)| (*r, *order));
+    let best = ranked.first().map(|(r, _, _)| *r);
+    ranked
+        .into_iter()
+        .filter(|(r, _, _)| best != Some(0) || *r == 0)
+        .map(|(_, _, ip)| ip)
+        .collect()
+}
+
+/// This computer's interfaces (name, address); none when the OS won't list them.
+fn interfaces() -> Vec<(String, IpAddr)> {
+    local_ip_address::list_afinet_netifas().unwrap_or_default()
+}
+
+// ---------- staying on across restarts ----------
+
+/// The companion was on when HelloFork closed.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Saved {
+    /// The address it listened on.
+    pub address: Option<String>,
+}
+
+/// Whether the companion was on when HelloFork last closed ([`STATE_FILE`]), and where.
+pub fn saved(data_dir: &Path) -> Option<Saved> {
+    let text = std::fs::read_to_string(data_dir.join(STATE_FILE)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn save(data_dir: &Path, state: Option<&Saved>) {
+    let path = data_dir.join(STATE_FILE);
+    // Best effort: a companion that can't remember it was on simply stays off after the next restart.
+    let _ = match state {
+        Some(s) => serde_json::to_vec(s)
+            .map_err(std::io::Error::other)
+            .and_then(|bytes| std::fs::write(&path, bytes)),
+        None => std::fs::remove_file(&path),
+    };
 }
 
 // ---------- the core methods ----------
 
 impl Core {
-    pub(crate) async fn companion_start(&self) -> Result<Companion> {
+    /// `phone.start`: on `address` when given (one of [`lan_addresses`]), else on the best one; the running
+    /// companion when it already listens there.
+    pub(crate) async fn companion_start(&self, address: Option<String>) -> Result<Companion> {
+        let address = match address {
+            Some(a) => Some(a.trim().parse::<Ipv4Addr>().map_err(|_| {
+                CoreError::new(
+                    ErrorCode::InvalidArgs,
+                    format!("{a} is not a network address"),
+                )
+            })?),
+            None => None,
+        };
+        let store = self.store().await?.clone();
+        self.companion_start_on(store, address, true).await
+    }
+
+    /// Turns the companion back on at launch ([`saved`]): on the address it had when it's still there, else on
+    /// the best one. Core calls it while it opens `store`.
+    pub(crate) async fn companion_resume(&self, store: Store, saved: Saved) -> Result<Companion> {
+        let address = saved.address.and_then(|a| a.parse::<Ipv4Addr>().ok());
+        self.companion_start_on(store, address, false).await
+    }
+
+    async fn companion_start_on(
+        &self,
+        store: Store,
+        address: Option<Ipv4Addr>,
+        strict: bool,
+    ) -> Result<Companion> {
+        let addresses = lan_addresses(&interfaces());
+        let Some(&best) = addresses.first() else {
+            return Err(CoreError::new(
+                ErrorCode::Invalid,
+                "This computer has no local network address: connect it to your Wi-Fi.",
+            ));
+        };
+        let ip = match address {
+            Some(a) if addresses.contains(&a) => a,
+            Some(a) if strict => {
+                return Err(CoreError::new(
+                    ErrorCode::Invalid,
+                    format!("{a} is not one of this computer's network addresses."),
+                ));
+            }
+            _ => best,
+        };
         let mut slot = self.phone.lock().await;
-        if let Some(running) = slot.as_ref() {
+        if let Some(running) = slot.as_ref()
+            // Already on (turned on by the person while HelloFork started, for a resume): left as it is.
+            && (!strict
+                || address.is_none()
+                || running.companion.address.as_deref() == Some(&ip.to_string()))
+        {
             return Ok(running.companion.clone());
         }
-        let store = self.store().await?.clone();
-        let ip = local_ip_address::local_ip().map_err(|e| {
-            CoreError::new(
-                ErrorCode::Invalid,
-                format!(
-                    "This computer has no local network address: connect it to your Wi-Fi ({e})."
-                ),
-            )
-        })?;
         let token = pairing_token(&self.config().data_dir)?;
-        let listener = bind(ip).await?;
+        // Bound before the old server stops, so a failed move leaves the link where it was.
+        let listener = bind(IpAddr::V4(ip)).await?;
+        // Another address: the server moves there.
+        if let Some(running) = slot.take() {
+            running.shut_down().await;
+        }
         let addr = listener
             .local_addr()
             .map_err(|e| CoreError::internal(format!("phone server: {e}")))?;
@@ -87,6 +281,8 @@ impl Core {
             qr_svg: Some(qr_svg(&url)?),
             url: Some(url),
             token: Some(token.clone()),
+            address: Some(ip.to_string()),
+            addresses: addresses.iter().map(ToString::to_string).collect(),
         };
         let web = match &self.config().web_dist {
             Some(dir) => Web::Dir(dir.clone()),
@@ -106,25 +302,23 @@ impl Core {
             shutdown,
             task,
         });
+        save(
+            &self.config().data_dir,
+            Some(&Saved {
+                address: Some(ip.to_string()),
+            }),
+        );
         Ok(companion)
     }
 
     pub(crate) async fn companion_stop(&self) -> Result<Companion> {
         // Taken out first, so the lock isn't held while the server winds down (`phone.status` stays answerable).
         let running = self.phone.lock().await.take();
-        if let Some(Running {
-            shutdown, mut task, ..
-        }) = running
-        {
-            let _ = shutdown.send(());
-            // Open phone connections get a moment to finish; then the server is dropped regardless.
-            if tokio::time::timeout(Duration::from_secs(2), &mut task)
-                .await
-                .is_err()
-            {
-                task.abort();
-            }
+        if let Some(running) = running {
+            running.shut_down().await;
         }
+        // Turned off by the person: it stays off after a restart.
+        save(&self.config().data_dir, None);
         Ok(stopped())
     }
 
@@ -135,6 +329,22 @@ impl Core {
             .await
             .as_ref()
             .map_or_else(stopped, |r| r.companion.clone()))
+    }
+}
+
+impl Running {
+    /// Stops the server: open phone connections get a moment to finish, then it is dropped regardless.
+    async fn shut_down(self) {
+        let Running {
+            shutdown, mut task, ..
+        } = self;
+        let _ = shutdown.send(());
+        if tokio::time::timeout(Duration::from_secs(2), &mut task)
+            .await
+            .is_err()
+        {
+            task.abort();
+        }
     }
 }
 

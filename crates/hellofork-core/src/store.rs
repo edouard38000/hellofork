@@ -165,6 +165,11 @@ impl Store {
         Ok(Self { pool })
     }
 
+    /// The pool, for the few tables another module keeps (`agent_runs`, [`crate::jobs`]).
+    pub(crate) fn pool(&self) -> &SqlitePool {
+        &self.pool
+    }
+
     /// Closes the pool (waits for open connections). Dropping the store also closes it, eventually.
     pub async fn close(&self) {
         self.pool.close().await;

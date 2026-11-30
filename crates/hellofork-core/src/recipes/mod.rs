@@ -114,6 +114,21 @@ pub async fn write_week(store: &Store, runner: &AgentRunner, week: &str) -> Resu
     Ok(jobs)
 }
 
+/// Writes again the Recipes a restart cut off: [`write_week`] for each week a cut-off `recipe` job wrote for
+/// (`jobs::cut_off_recipe_weeks`), picked cards first, one week after another. A week whose Menu ended failed
+/// is skipped: its Menu waits for Try again, and nothing writes a whole Menu's Recipes unasked. Core starts it
+/// in the background when it opens its store. Returns the finished Jobs.
+pub async fn resume(store: &Store, runner: &AgentRunner, weeks: &[WeekId]) -> Result<Vec<Job>> {
+    let mut jobs = Vec::new();
+    for week in weeks {
+        if store.menu(week).await?.status == MenuStatus::Failed {
+            continue;
+        }
+        jobs.extend(write_week(store, runner, week).await?);
+    }
+    Ok(jobs)
+}
+
 /// The order [`write_week`] writes in: picked cards (in pick order), then the rest of the Menu.
 pub async fn queue(store: &Store, week: &str) -> Result<Vec<RecipeId>> {
     let menu = store.menu(week).await?;

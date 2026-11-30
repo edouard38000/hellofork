@@ -53,7 +53,7 @@ export function createFakeStore(): FakeStore {
     jobs: new Map(f.jobs.map((j) => [j.id, j])),
     settings: f.settings,
     pexelsKey: null,
-    companion: { running: false, url: null, token: null, qrSvg: null },
+    companion: { running: false, url: null, token: null, qrSvg: null, address: null, addresses: [] },
     opened: [],
     awake: false,
     seq: 0,

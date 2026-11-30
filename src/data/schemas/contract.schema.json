@@ -287,6 +287,20 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "The Phone companion server's state, for the \"Open on your phone\" QR code.",
     "properties": {
+      "address": {
+        "description": "The local network address it listens on (\"192.168.1.20\").",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "addresses": {
+        "description": "The addresses it can listen on, best first (private Wi-Fi or Ethernet ones before a VPN's); with several,\nthe Phone screen lets the person pick (`phone.start` with `address`). Empty when it isn't running.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "qrSvg": {
         "description": "The QR code as an SVG document.",
         "type": [
@@ -313,7 +327,8 @@
       }
     },
     "required": [
-      "running"
+      "running",
+      "addresses"
     ],
     "title": "Companion",
     "type": "object"

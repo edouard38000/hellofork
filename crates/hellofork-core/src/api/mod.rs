@@ -40,6 +40,9 @@ pub struct CoreConfig {
     /// The built screens (`dist/`) the Phone companion serves. `None`: the copy embedded in the binary
     /// ([`crate::companion`]; read from the repo's `dist/` in debug builds).
     pub web_dist: Option<PathBuf>,
+    /// The only folders the Agent CLIs are looked for in (tests put a fake Agent CLI there). `None`: PATH and
+    /// the usual install folders ([`crate::agent::Finder::from_env`]).
+    pub agent_dirs: Option<Vec<PathBuf>>,
 }
 
 impl CoreConfig {
@@ -87,17 +90,43 @@ impl Core {
     }
 
     /// The local store (`<data_dir>/hellofork.db`), opened on first use. Every service reads and writes
-    /// the person's data through it. Opening it fails the jobs a restart cut off ([`crate::jobs`]) and
-    /// deletes the downloads they left.
+    /// the person's data through it. Opening it is HelloFork's start ([`crate::jobs`]): it ends the Agent runs
+    /// an earlier HelloFork left running, fails the jobs a restart cut off, deletes the downloads they left, and
+    /// in the background writes again the Recipes they were writing and turns the Phone companion back on if it
+    /// was on at close.
     pub async fn store(&self) -> Result<&Store> {
         self.store
             .get_or_try_init(|| async {
                 let store = Store::open(&self.config.data_dir).await?;
-                crate::jobs::fail_unfinished(&store).await?;
+                let weeks = crate::jobs::recover(&store).await?;
                 // A Video import a restart cut off left its download behind; no import runs yet.
                 let _ =
                     tokio::fs::remove_dir_all(self.config.data_dir.join(crate::video::WORK_DIR))
                         .await;
+                if !weeks.is_empty() {
+                    let runner = self.agent_runner_recording(Some(store.clone()));
+                    let store = store.clone();
+                    tokio::spawn(async move {
+                        let _ = crate::recipes::resume(&store, &runner, &weeks).await;
+                    });
+                }
+                if let Some(on) = crate::companion::saved(&self.config.data_dir) {
+                    let core = self.sibling(store.clone());
+                    let store = store.clone();
+                    tokio::spawn(async move {
+                        // At login the Wi-Fi often comes up after HelloFork: a few more tries.
+                        for _ in 0..6 {
+                            if core
+                                .companion_resume(store.clone(), on.clone())
+                                .await
+                                .is_ok()
+                            {
+                                break;
+                            }
+                            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                        }
+                    });
+                }
                 Ok(store)
             })
             .await

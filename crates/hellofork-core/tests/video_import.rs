@@ -202,6 +202,7 @@ impl Fakes {
                 yt_dlp: Some(self.path().join("yt-dlp")),
                 ffmpeg: ffmpeg(),
                 web_dist: None,
+                agent_dirs: None,
             },
         }
     }

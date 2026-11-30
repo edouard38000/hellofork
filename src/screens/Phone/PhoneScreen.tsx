@@ -1,6 +1,7 @@
 // "Open on your phone" (ticket #13): starts the Phone companion and shows its QR code. Scanning it opens this
 // week's Menu, recipes, cook mode and the Box checklist on the phone, over the same Wi-Fi, paired by the token
 // inside the QR code's URL. The server, the token and the QR code are the core's (`phone.*`); this is the screen.
+// When the computer has several local network addresses that fit, the person picks the one their phone is on.
 import { useEffect, useState } from "react";
 import type { Companion, CoreError } from "../../contract";
 import { useAdapters } from "../../adapters";
@@ -52,6 +53,30 @@ export function PhoneScreen() {
           <p className="phone__url text-14 muted">
             Or type <code>{state.companion.url}</code>
           </p>
+          {state.companion.addresses.length > 1 ? (
+            // Several networks fit (Wi-Fi and Ethernet, say): the person picks the one their phone is on.
+            <div className="phone__network">
+              <label htmlFor="phone-address">
+                <strong>Network address</strong>
+                <span className="text-14 muted"> Pick another one if your phone can't open the link.</span>
+              </label>
+              <select
+                id="phone-address"
+                value={state.companion.address ?? ""}
+                disabled={busy}
+                onChange={(e) => {
+                  const address = e.target.value;
+                  void run(() => phone.start(address));
+                }}
+              >
+                {state.companion.addresses.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <p className="phone__note text-14 muted">
             <Icon name="shield" size={18} /> The code carries a private pairing key: others on the Wi-Fi can't open your HelloFork without it.
           </p>

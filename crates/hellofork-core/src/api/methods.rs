@@ -86,7 +86,7 @@ core_methods! {
     "videoImport.start" => start_video_import(url: String, week: WeekId);
     "videoImport.list" => list_video_imports();
     // Phone companion (ticket #13)
-    "phone.start" => start_phone();
+    "phone.start" => start_phone(address: Option<String>);
     "phone.stop" => stop_phone();
     "phone.status" => phone_status();
     // Jobs (every long-running service)

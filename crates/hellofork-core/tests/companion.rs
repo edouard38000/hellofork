@@ -2,8 +2,12 @@
 //! are the ones `src/adapters/transport/http.ts` calls (`POST /api/<method>` with a Bearer token and JSON
 //! arguments, `/files/<path>?token=`); desktop-only methods answer 403; the screens come with an SPA fallback;
 //! the QR code decodes back to the local URL with the token; `phone.start` / `phone.stop` run a real server.
+//! Ticket #54: the address comes from the private LAN interfaces before a VPN's (the interface list is injected),
+//! the person can pick another, and a companion on at close comes back at the next start with the same token.
 
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::body::Body;
@@ -348,6 +352,10 @@ async fn phone_start_serves_on_the_network_until_phone_stop() {
         url.starts_with("http://") && url.ends_with(&format!("/?token={token}")),
         "{url}"
     );
+    // It listens on the address it names, the best of the ones it offers.
+    let address = started.address.clone().unwrap();
+    assert!(url.starts_with(&format!("http://{address}:")), "{url}");
+    assert_eq!(started.addresses.first(), Some(&address));
     assert_eq!(decode_qr(started.qr_svg.as_deref().unwrap()), url);
     // Starting again (or asking) gives the same companion.
     assert_eq!(
@@ -420,4 +428,161 @@ async fn the_home_screen_icons_load_without_the_token() {
     let a = send(&s.app, get("/icons/icon-192.png")).await;
     assert_eq!(a.status, StatusCode::OK);
     assert_eq!(a.body, b"png");
+}
+
+fn ifs(list: &[(&str, &str)]) -> Vec<(String, IpAddr)> {
+    list.iter()
+        .map(|(name, ip)| (name.to_string(), ip.parse().unwrap()))
+        .collect()
+}
+
+fn ips(list: &[&str]) -> Vec<Ipv4Addr> {
+    list.iter().map(|ip| ip.parse().unwrap()).collect()
+}
+
+/// B6: a Mac on Wi-Fi with Tailscale and a VPN up, listed VPN-first as macOS often does: the Wi-Fi address wins.
+#[test]
+fn the_wifi_address_wins_over_a_vpn() {
+    let mac = ifs(&[
+        ("lo0", "127.0.0.1"),
+        ("utun4", "100.101.102.103"),
+        ("utun5", "10.8.0.2"),
+        ("en0", "192.168.1.20"),
+        ("en0", "fe80::1"),
+        ("awdl0", "169.254.3.4"),
+    ]);
+    assert_eq!(companion::lan_addresses(&mac), ips(&["192.168.1.20"]));
+    // Tailscale's own name, CGNAT range, on Linux.
+    let linux = ifs(&[
+        ("tailscale0", "100.64.0.9"),
+        ("docker0", "172.17.0.1"),
+        ("wlp2s0", "10.0.0.7"),
+    ]);
+    assert_eq!(companion::lan_addresses(&linux), ips(&["10.0.0.7"]));
+    // Windows names.
+    let windows = ifs(&[
+        ("vEthernet (WSL)", "172.29.16.1"),
+        ("Wi-Fi", "192.168.0.12"),
+    ]);
+    assert_eq!(companion::lan_addresses(&windows), ips(&["192.168.0.12"]));
+}
+
+/// Wi-Fi and Ethernet both up: both fit, home ranges first (192.168, 10, 172.16), so the person can pick.
+#[test]
+fn several_lan_addresses_are_offered_best_first() {
+    let both = ifs(&[
+        ("en1", "172.16.4.2"),
+        ("en0", "10.0.0.7"),
+        ("en7", "192.168.1.20"),
+        ("utun2", "100.70.0.1"),
+    ]);
+    assert_eq!(
+        companion::lan_addresses(&both),
+        ips(&["192.168.1.20", "10.0.0.7", "172.16.4.2"])
+    );
+    // The same address on two interfaces is offered once.
+    let twice = ifs(&[("en0", "192.168.1.20"), ("en1", "192.168.1.20")]);
+    assert_eq!(companion::lan_addresses(&twice), ips(&["192.168.1.20"]));
+}
+
+/// No private LAN address: every usable one is offered, a public LAN before a VPN's private one before CGNAT;
+/// loopback and link-local never.
+#[test]
+fn without_a_lan_the_rest_is_offered_in_order() {
+    let only = ifs(&[
+        ("utun3", "100.100.1.1"),
+        ("wg0", "10.66.0.2"),
+        ("eth0", "203.0.113.5"),
+        ("lo", "127.0.0.1"),
+        ("eth1", "169.254.9.9"),
+    ]);
+    assert_eq!(
+        companion::lan_addresses(&only),
+        ips(&["203.0.113.5", "10.66.0.2", "100.100.1.1"])
+    );
+    assert!(companion::lan_addresses(&ifs(&[("lo0", "127.0.0.1")])).is_empty());
+}
+
+/// HK-50: the companion on at close starts again at the next launch, with the same token and address; turned
+/// off by the person, it stays off.
+#[tokio::test]
+async fn the_companion_comes_back_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let first = Core::new(CoreConfig::new(dir.path()));
+    let started = match first.call("phone.start", Value::Null).await {
+        Ok(v) => serde_json::from_value::<Companion>(v).unwrap(),
+        Err(e) if e.message.contains("no local network address") => {
+            eprintln!("skipped: {}", e.message);
+            return;
+        }
+        Err(e) => panic!("{e}"),
+    };
+    assert!(companion::saved(dir.path()).is_some());
+    // HelloFork closes without stopping it (the first core is simply dropped).
+    drop(first);
+
+    let second = Core::new(CoreConfig::new(dir.path()));
+    second.store().await.unwrap();
+    let start = Instant::now();
+    let back = loop {
+        let now: Companion =
+            serde_json::from_value(second.call("phone.status", Value::Null).await.unwrap())
+                .unwrap();
+        if now.running {
+            break now;
+        }
+        assert!(start.elapsed() < Duration::from_secs(10), "it stayed off");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    assert_eq!(back.token, started.token);
+    assert_eq!(back.address, started.address);
+
+    second.call("phone.stop", Value::Null).await.unwrap();
+    assert_eq!(companion::saved(dir.path()), None);
+    let third = Core::new(CoreConfig::new(dir.path()));
+    third.store().await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let off: Companion =
+        serde_json::from_value(third.call("phone.status", Value::Null).await.unwrap()).unwrap();
+    assert!(!off.running);
+}
+
+/// The person picks another of the offered addresses: the server moves there; an address the computer doesn't
+/// have is refused.
+#[tokio::test]
+async fn phone_start_moves_to_the_address_picked() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::new(CoreConfig::new(dir.path()));
+    let started = match core.call("phone.start", Value::Null).await {
+        Ok(v) => serde_json::from_value::<Companion>(v).unwrap(),
+        Err(e) if e.message.contains("no local network address") => {
+            eprintln!("skipped: {}", e.message);
+            return;
+        }
+        Err(e) => panic!("{e}"),
+    };
+    let err = core
+        .call("phone.start", json!({ "address": "192.0.2.77" }))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, hellofork_core::ErrorCode::Invalid);
+    // Still running where it was.
+    let still: Companion =
+        serde_json::from_value(core.call("phone.status", Value::Null).await.unwrap()).unwrap();
+    assert_eq!(still, started);
+    let last = started.addresses.last().unwrap().clone();
+    let moved: Companion = serde_json::from_value(
+        core.call("phone.start", json!({ "address": last }))
+            .await
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(moved.address.as_deref(), Some(last.as_str()));
+    assert!(moved.url.unwrap().starts_with(&format!("http://{last}:")));
+    assert_eq!(moved.token, started.token);
+    assert_eq!(
+        companion::saved(dir.path()).unwrap().address.as_deref(),
+        Some(last.as_str())
+    );
+    core.call("phone.stop", Value::Null).await.unwrap();
 }

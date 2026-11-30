@@ -14,6 +14,7 @@ use super::detect::{Finder, parse_version};
 use super::prompts::{FILES, JSON_ONLY, JSON_RETRY, SIGNED_IN_CHECK};
 use super::spec;
 use crate::error::{CoreError, ErrorCode, Result};
+use crate::store::Store;
 use crate::types::AgentKind;
 
 /// One Agent run.
@@ -126,6 +127,9 @@ pub struct AgentRunner {
     pub timeout: Duration,
     /// Longest a check (signed in, Instacart reach, version) may take.
     pub check_timeout: Duration,
+    /// The store each live run is recorded in while it runs ([`crate::jobs::end_left_behind_runs`] ends what a
+    /// crash or a force quit left running). `None`: runs aren't recorded.
+    runs: Option<Store>,
 }
 
 /// One MCP server (a claude.ai connector, a plugin) as Claude Code's init event lists it.
@@ -179,7 +183,15 @@ impl AgentRunner {
             finder,
             timeout: Duration::from_secs(15 * 60),
             check_timeout: Duration::from_secs(90),
+            runs: None,
         }
+    }
+
+    /// Records each live run (its process, and so its group) in `store` while it runs, so the next start ends a
+    /// run HelloFork didn't live to end ([`crate::jobs::end_left_behind_runs`]).
+    pub fn recording_runs_in(mut self, store: Option<Store>) -> Self {
+        self.runs = store;
+        self
     }
 
     pub fn finder(&self) -> &Finder {
@@ -381,7 +393,23 @@ impl AgentRunner {
                 CoreError::internal(format!("couldn't start {label}: {e}"))
             }
         })?;
-        let group = ProcessGroup(child.id());
+        // The watchdog ends the group if HelloFork dies without running this guard (a crash, a force quit).
+        #[cfg(unix)]
+        let watchdog = child.id().and_then(start_watchdog);
+        #[cfg(not(unix))]
+        let watchdog = None;
+        let mut group = RunGuard {
+            pid: child.id(),
+            watchdog,
+            runs: None,
+        };
+        if let (Some(store), Some(pid)) = (&self.runs, group.pid)
+            && let Some(started) = crate::jobs::process_started(pid)
+            // Best effort: an unrecorded run still ends with this guard or the watchdog.
+            && crate::jobs::record_agent_run(store, pid, started).await.is_ok()
+        {
+            group.runs = Some((store.clone(), started));
+        }
         if let Some(mut stdin) = child.stdin.take() {
             let input = prompt.as_bytes().to_vec();
             // Written alongside the reads, so a long prompt can't deadlock against a full stdout pipe.
@@ -784,21 +812,51 @@ impl Drop for TempFile {
     }
 }
 
-/// Kills the run's whole process group when dropped (Unix; on Windows `kill_on_drop` ends the CLI itself).
-struct ProcessGroup(Option<u32>);
+/// Ends the run when dropped, on every path out of it: the watchdog first (so it can't fire on a reused group
+/// id), then the whole process group (Unix; on Windows `kill_on_drop` ends the CLI itself), then the run's record.
+struct RunGuard {
+    pid: Option<u32>,
+    watchdog: Option<tokio::process::Child>,
+    /// Where the run is recorded, and its start time.
+    runs: Option<(Store, u64)>,
+}
 
-impl Drop for ProcessGroup {
+impl Drop for RunGuard {
     fn drop(&mut self) {
-        #[cfg(unix)]
-        if let Some(pid) = self.0.and_then(|p| i32::try_from(p).ok())
-            && pid > 0
+        if let Some(w) = self.watchdog.as_mut() {
+            // SIGKILL before its stdin closes: the watchdog never sees the end of its pipe and kills nothing.
+            let _ = w.start_kill();
+        }
+        if let Some(pid) = self.pid {
+            crate::jobs::kill_group(pid);
+        }
+        if let (Some((store, started)), Some(pid)) = (self.runs.take(), self.pid)
+            && let Ok(rt) = tokio::runtime::Handle::try_current()
         {
-            // SAFETY: kill(2) with a negative pid signals the process group we created; no memory is touched.
-            unsafe {
-                libc::kill(-pid, libc::SIGKILL);
-            }
+            rt.spawn(async move {
+                let _ = crate::jobs::forget_agent_run(&store, pid, started).await;
+            });
         }
     }
+}
+
+/// What the watchdog runs: it waits on its stdin, a pipe only HelloFork holds open. HelloFork kills the watchdog
+/// when a run ends; if HelloFork dies first, the pipe closes, `read` fails and the run's group gets SIGKILL.
+#[cfg(unix)]
+const WATCHDOG: &str = r#"read -r _ || kill -s KILL -- "-$1""#;
+
+/// Starts the watchdog of the run whose process group is `pgid`, in a group of its own (a Ctrl-C to HelloFork's
+/// group doesn't take it down with HelloFork). `None` when it can't start: the run goes on without it.
+#[cfg(unix)]
+fn start_watchdog(pgid: u32) -> Option<tokio::process::Child> {
+    let mut cmd = Command::new("/bin/sh");
+    cmd.args(["-c", WATCHDOG, "hellofork-watchdog", &pgid.to_string()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .process_group(0);
+    cmd.spawn().ok()
 }
 
 fn read_all<R: tokio::io::AsyncRead + Unpin + Send + 'static>(

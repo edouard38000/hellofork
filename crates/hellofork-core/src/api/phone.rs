@@ -6,10 +6,10 @@ use crate::error::Result;
 use crate::types::*;
 
 impl Core {
-    /// `phone.start`: Starts the Phone companion server on the local network address (already running: its
-    /// state).
-    pub async fn start_phone(&self) -> Result<Companion> {
-        self.companion_start().await
+    /// `phone.start`: Starts the Phone companion server on the local network address, or on `address` (one of
+    /// `Companion.addresses`) when the person picked one (already running there: its state).
+    pub async fn start_phone(&self, address: Option<String>) -> Result<Companion> {
+        self.companion_start(address).await
     }
 
     /// `phone.stop`: Stops it.

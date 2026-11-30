@@ -45,3 +45,16 @@
   gap: 8px;
   align-items: flex-start;
 }
+.phone__network {
+  display: grid;
+  gap: 8px;
+  font-size: var(--hf-text-20);
+}
+.phone__network select {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--hf-line-strong);
+  border-radius: 8px;
+  background: var(--hf-surface);
+  font-size: var(--hf-text-20);
+}

@@ -579,3 +579,156 @@ async fn jobs_boxes_and_orders() {
     store.save_order(&later).await.unwrap();
     assert_eq!(store.latest_order(&order.week).await.unwrap(), Some(later));
 }
+
+/// A Job of `week` (writing `recipe`, if any) that was `writing` when the app closed.
+fn writing_job(id: &str, kind: JobKind, week: &str, recipe: Option<&str>) -> Job {
+    let at = "2026-11-30T10:00:00Z".to_string();
+    Job {
+        id: id.into(),
+        kind,
+        status: JobStatus::Writing,
+        step_label: "Writing".into(),
+        progress: None,
+        week: Some(week.into()),
+        recipe_id: recipe.map(Into::into),
+        order_id: None,
+        source_url: None,
+        question: None,
+        error: None,
+        created_at: at.clone(),
+        updated_at: at,
+    }
+}
+
+/// Ticket #54 (HK-24): the Recipe writes a restart cut off start again at the next start, picked cards first; a
+/// Menu a restart cut off stays failed with Try again, and none of its cards gets an Agent run unasked.
+#[cfg(unix)]
+#[tokio::test]
+async fn cut_off_recipe_writes_start_again_and_a_cut_off_menu_stays_failed() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+
+    // A fake Agent CLI that saves each prompt and answers nothing, so each write ends quickly, failed.
+    let agent = tempfile::tempdir().unwrap();
+    let script = agent.path().join("claude");
+    std::fs::write(
+        &script,
+        "#!/bin/sh\nDIR=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nn=1\n\
+         while ! mkdir \"$DIR/run.$n\" 2>/dev/null; do n=$((n+1)); done\n\
+         cat > \"$DIR/prompt.$n\"\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let runs = || {
+        (1..)
+            .take_while(|n| agent.path().join(format!("run.{n}")).exists())
+            .count()
+    };
+    let prompt =
+        |n: usize| std::fs::read_to_string(agent.path().join(format!("prompt.{n}"))).unwrap();
+
+    let dir = tempfile::tempdir().unwrap();
+    let config = CoreConfig {
+        agent_dirs: Some(vec![
+            agent.path().to_path_buf(),
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+        ]),
+        ..CoreConfig::new(dir.path().to_path_buf())
+    };
+    let (week, cut) = ("2026-W49", "2026-W50");
+    let recipe_job = writing_job(
+        "j_recipe_chicken",
+        JobKind::Recipe,
+        week,
+        Some("r_honey_garlic_chicken"),
+    );
+    let menu_job = writing_job("j_menu_cut", JobKind::Menu, cut, None);
+    let cut_recipe_job = writing_job(
+        "j_recipe_curry",
+        JobKind::Recipe,
+        cut,
+        Some("r_cut_off_curry"),
+    );
+    {
+        let core = Core::new(config.clone());
+        let store = core.store().await.unwrap();
+        store
+            .update_settings(SettingsPatch {
+                agent: Some(Some(AgentKind::Claude)),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        // This week: the Menu is in, its Recipes were being written in the background, two cards picked.
+        store.start_menu(week, None).await.unwrap();
+        for card in cards() {
+            let card = RecipeCard {
+                recipe_status: RecipeStatus::Card,
+                ..card
+            };
+            store.add_card(week, &card).await.unwrap();
+        }
+        store
+            .set_menu_status(week, MenuStatus::Ready, None)
+            .await
+            .unwrap();
+        let picks = [
+            "r_sweet_potato_tacos".to_string(),
+            "r_lemon_butter_salmon".to_string(),
+        ];
+        store
+            .set_picks(week, &picks, date(2026, 11, 30))
+            .await
+            .unwrap();
+        store
+            .set_recipe_status("r_honey_garlic_chicken", RecipeStatus::Writing)
+            .await
+            .unwrap();
+        // Next week: the Menu job was cut off with one card in, and a write of that card too.
+        store.start_menu(cut, Some(&menu_job.id)).await.unwrap();
+        let curry = RecipeCard {
+            id: "r_cut_off_curry".into(),
+            title: "Cut Off Curry".into(),
+            recipe_status: RecipeStatus::Writing,
+            ..cards()[0].clone()
+        };
+        store.add_card(cut, &curry).await.unwrap();
+        for job in [&recipe_job, &menu_job, &cut_recipe_job] {
+            store.save_job(job).await.unwrap();
+        }
+        // No close: the app quit mid-write.
+    }
+    assert_eq!(runs(), 0);
+
+    let core = Core::new(config);
+    let store = core.store().await.unwrap();
+    let start = Instant::now();
+    while !(runs() == 4 && store.unfinished_jobs().await.unwrap().is_empty()) {
+        assert!(
+            start.elapsed() < Duration::from_secs(30),
+            "{} runs so far",
+            runs()
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(runs(), 4, "one write per card of this week, nothing else");
+    // Picked cards first, then the rest of the Menu.
+    assert!(prompt(1).contains("Sweet Potato"), "{}", prompt(1));
+    assert!(prompt(2).contains("Lemon Butter Salmon"), "{}", prompt(2));
+    assert!((1..=4).all(|n| !prompt(n).contains("Cut Off Curry")));
+    for job in [&recipe_job, &menu_job, &cut_recipe_job] {
+        let got = store.job(&job.id).await.unwrap().unwrap();
+        assert_eq!(got.status, JobStatus::Failed, "{}", job.id);
+        assert_eq!(
+            got.error.as_deref(),
+            Some(hellofork_core::jobs::CLOSED_WHILE_RUNNING),
+            "{}",
+            job.id
+        );
+    }
+    let next = store.menu(cut).await.unwrap();
+    assert_eq!(next.status, MenuStatus::Failed);
+    assert_eq!(next.cards[0].recipe_status, RecipeStatus::Failed);
+}

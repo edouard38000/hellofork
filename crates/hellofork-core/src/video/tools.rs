@@ -134,6 +134,7 @@ mod tests {
             yt_dlp: Some("/opt/yt-dlp".into()),
             ffmpeg: Some("/opt/ffmpeg".into()),
             web_dist: None,
+            agent_dirs: None,
         };
         assert_eq!(yt_dlp(&config).unwrap(), PathBuf::from("/opt/yt-dlp"));
         assert_eq!(ffmpeg(&config).await.unwrap(), PathBuf::from("/opt/ffmpeg"));

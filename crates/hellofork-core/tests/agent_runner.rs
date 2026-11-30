@@ -2,7 +2,8 @@
 //! folder the runner searches instead of PATH. For its n-th run the script prints `out.<n>` (else `out`), saves
 //! the prompt it got on stdin as `prompt.<n>`, and exits with `exit.<n>` (else 0). `--version` prints a version.
 //! Covers: good JSON, bad JSON then the retry, bad twice, not signed in, not installed, the Instacart reach
-//! check and the Store list.
+//! check and the Store list. The script also saves its pid as `pid.<n>`, and hangs when `hang` (or `hang.<n>`)
+//! exists: ticket #54's tests check a run never outlives HelloFork (killed, or restarted on the same data).
 //!
 //! The script is written once per test process and each test links to it from its own folder: an executable
 //! written while another test thread forks a child can't be run until that child execs ("Text file busy" on
@@ -13,9 +14,11 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use hellofork_core::ErrorCode;
+use std::time::{Duration, Instant};
+
 use hellofork_core::agent::{AgentRunner, Finder, RunRequest, schema_of};
-use hellofork_core::types::{AgentKind, InstacartReach, StoreSource};
+use hellofork_core::types::{AgentKind, InstacartReach, Job, JobKind, JobStatus, StoreSource};
+use hellofork_core::{Core, CoreConfig, ErrorCode, jobs};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -32,9 +35,10 @@ done
 # Count runs (mkdir is atomic, so parallel runs from one test get distinct numbers).
 n=1
 while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
+echo $$ > "$DIR/pid.$n"
 cat > "$DIR/prompt.$n"
 if [ -f "$DIR/last.$n" ] && [ -n "$LAST" ]; then cp "$DIR/last.$n" "$LAST"; fi
-if [ -f "$DIR/hang" ]; then sleep 30; fi
+if [ -f "$DIR/hang" ] || [ -f "$DIR/hang.$n" ]; then sleep 30; fi
 if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
 if [ -f "$DIR/err.$n" ]; then cat "$DIR/err.$n" >&2; fi
 if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
@@ -99,6 +103,41 @@ impl Fake {
     fn args(&self) -> String {
         std::fs::read_to_string(self.path().join("args")).unwrap_or_default()
     }
+
+    /// The pid of the n-th run, once it has started.
+    fn pid(&self, n: usize) -> Option<u32> {
+        std::fs::read_to_string(self.path().join(format!("pid.{n}")))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
+    }
+}
+
+/// Whether the process runs (a zombie, ended but not yet reaped by its parent, counts as gone).
+fn alive(pid: u32) -> bool {
+    use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
+    let pid = Pid::from_u32(pid);
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[pid]),
+        true,
+        ProcessRefreshKind::nothing(),
+    );
+    sys.process(pid)
+        .is_some_and(|p| p.status() != ProcessStatus::Zombie)
+}
+
+/// Waits up to `limit` for `done`.
+fn wait_until(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
+    let start = Instant::now();
+    while start.elapsed() < limit {
+        if done() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    done()
 }
 
 /// Claude Code's stream-json for one answer, after an init event listing `tools`.
@@ -540,4 +579,146 @@ async fn a_run_that_hangs_times_out() {
     assert_eq!(err.code, ErrorCode::AgentFailed);
     assert!(err.message.contains("didn't answer"), "{}", err.message);
     assert!(started.elapsed() < std::time::Duration::from_secs(10));
+}
+
+/// Ticket #54 (B7): HelloFork killed outright (SIGKILL: no guard, no `kill_on_drop` runs) doesn't leave its
+/// Agent run behind: the run's watchdog sees HelloFork's end of its pipe close and ends the run's group.
+#[test]
+fn a_run_ends_when_hellofork_is_killed() {
+    let fake = Fake::new("claude");
+    fake.write("hang", "");
+    let data = tempfile::tempdir().unwrap();
+    let mut app = std::process::Command::new(env!("CARGO_BIN_EXE_hellofork-dev"))
+        .arg("--data-dir")
+        .arg(data.path())
+        .args(["run", "claude", "Write this week's Menu."])
+        .env("PATH", format!("{}:/usr/bin:/bin", fake.path().display()))
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    assert!(
+        wait_until(Duration::from_secs(20), || fake.pid(1).is_some()),
+        "the run never started"
+    );
+    let pid = fake.pid(1).unwrap();
+    assert!(alive(pid));
+    app.kill().unwrap();
+    app.wait().unwrap();
+    assert!(
+        wait_until(Duration::from_secs(10), || !alive(pid)),
+        "the Agent run outlived HelloFork"
+    );
+}
+
+/// Ticket #54 (B7, HK-44): a run HelloFork didn't live to end, watchdog or not, is ended at the next start
+/// before its job is marked "closed while this ran". HelloFork A records its run and is then dropped without any
+/// cleanup: its runtime is leaked mid-run, so no guard, `kill_on_drop` or record removal ever runs, and the
+/// watchdog stays quiet (this process still holds its pipe), as after a crash on a platform without one.
+#[test]
+fn a_restart_ends_the_run_left_behind_and_fails_its_job() {
+    let fake = Fake::new("claude");
+    fake.write("hang", "");
+    let data = tempfile::tempdir().unwrap();
+    let at = "2026-11-30T10:00:00Z".to_string();
+    let job = Job {
+        id: "j_menu_cut_off".into(),
+        kind: JobKind::Menu,
+        status: JobStatus::Writing,
+        step_label: "Writing your Menu".into(),
+        progress: None,
+        week: Some("2026-W49".into()),
+        recipe_id: None,
+        order_id: None,
+        source_url: None,
+        question: None,
+        error: None,
+        created_at: at.clone(),
+        updated_at: at,
+    };
+
+    let first = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let pid = first.block_on(async {
+        let core = Core::new(CoreConfig::new(data.path()));
+        let store = core.store().await.unwrap().clone();
+        store.save_job(&job).await.unwrap();
+        let runner = fake.runner().recording_runs_in(Some(store.clone()));
+        tokio::spawn(async move {
+            let _ = runner
+                .run(
+                    AgentKind::Claude,
+                    RunRequest::new("Write this week's Menu."),
+                )
+                .await;
+        });
+        let start = Instant::now();
+        loop {
+            let recorded = jobs::agent_runs(&store).await.unwrap();
+            if let Some(pid) = fake.pid(1)
+                && recorded.contains(&pid)
+            {
+                break pid;
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(20),
+                "the run never started"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    });
+    std::mem::forget(first);
+    assert!(alive(pid));
+
+    let second = tokio::runtime::Runtime::new().unwrap();
+    second.block_on(async {
+        let core = Core::new(CoreConfig::new(data.path()));
+        let store = core.store().await.unwrap();
+        assert!(
+            wait_until(Duration::from_secs(10), || !alive(pid)),
+            "the old Agent run is still running"
+        );
+        let got = store.job(&job.id).await.unwrap().unwrap();
+        assert_eq!(got.status, JobStatus::Failed);
+        assert_eq!(got.error.as_deref(), Some(jobs::CLOSED_WHILE_RUNNING));
+        assert!(jobs::agent_runs(store).await.unwrap().is_empty());
+    });
+}
+
+/// A run that ends leaves no record behind, and a record whose pid now belongs to another process (it started
+/// at another time) never gets that process killed.
+#[tokio::test]
+async fn finished_runs_are_forgotten_and_a_reused_pid_is_left_alone() {
+    let data = tempfile::tempdir().unwrap();
+    let core = Core::new(CoreConfig::new(data.path()));
+    let store = core.store().await.unwrap();
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out(&[], "ok"));
+    let runner = fake.runner().recording_runs_in(Some(store.clone()));
+    runner
+        .run(AgentKind::Claude, RunRequest::new("hi"))
+        .await
+        .unwrap();
+    let start = Instant::now();
+    while !jobs::agent_runs(store).await.unwrap().is_empty() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "the record stayed"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    // A process that isn't a run: recorded with a start time it never had, as when a pid is reused.
+    let mut other = std::process::Command::new("/bin/sh")
+        .args(["-c", "sleep 30"])
+        .spawn()
+        .unwrap();
+    jobs::record_agent_run(store, other.id(), 1).await.unwrap();
+    assert_eq!(jobs::end_left_behind_runs(store).await.unwrap(), 0);
+    assert!(alive(other.id()), "a reused pid was killed");
+    assert!(jobs::agent_runs(store).await.unwrap().is_empty());
+    other.kill().unwrap();
+    other.wait().unwrap();
 }

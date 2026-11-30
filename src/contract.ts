@@ -559,6 +559,11 @@ export interface Companion {
   token: string | null;
   /** The QR code as an SVG document. */
   qrSvg: string | null;
+  /** The local network address it listens on ("192.168.1.20"). */
+  address: string | null;
+  /** The addresses it can listen on, best first (Wi-Fi or Ethernet before a VPN's); with several, the Phone screen
+   *  lets the person pick one (`start(address)`). Empty when it isn't running. */
+  addresses: string[];
 }
 
 // ----- Jobs (long-running work)
@@ -720,8 +725,8 @@ export interface VideoImportAdapter {
 
 /** Phone companion: LAN server with pairing token and QR code. Ticket #13. */
 export interface PhoneAdapter {
-  /** phone.start */
-  start(): Promise<Companion>;
+  /** phone.start: on `address` (one of `Companion.addresses`) when given, else on the best one. */
+  start(address?: string): Promise<Companion>;
   /** phone.stop */
   stop(): Promise<Companion>;
   /** phone.status */

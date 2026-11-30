@@ -7,14 +7,31 @@ use crate::error::Result;
 use crate::types::*;
 
 impl Core {
-    /// The Agent runner every service uses to ask the person's Agent for something (`crate::agent`).
+    /// The Agent runner every service uses to ask the person's Agent for something (`crate::agent`). Its runs
+    /// are recorded in the store once it is open, so a restart ends any it left behind ([`crate::jobs`]).
     pub fn agent_runner(&self) -> AgentRunner {
-        AgentRunner::from_env()
+        self.agent_runner_recording(self.store.get().cloned())
+    }
+
+    /// The runner for onboarding's checks, which can come before anything opened the store: it opens it first
+    /// (when it can) so these runs are recorded too.
+    async fn checks_runner(&self) -> AgentRunner {
+        let _ = self.store().await;
+        self.agent_runner()
+    }
+
+    /// [`Core::agent_runner`] recording its runs in `store`.
+    pub(crate) fn agent_runner_recording(&self, store: Option<crate::store::Store>) -> AgentRunner {
+        let finder = match &self.config().agent_dirs {
+            Some(dirs) => agent::Finder::with_dirs(dirs.clone()),
+            None => agent::Finder::from_env(),
+        };
+        AgentRunner::with_finder(finder).recording_runs_in(store)
     }
 
     /// `agent.detectAll`: Finds Claude Code, Codex CLI and Gemini CLI (PATH and the usual install folders).
     pub async fn detect_agents(&self) -> Result<Vec<AgentStatus>> {
-        let runner = self.agent_runner();
+        let runner = self.checks_runner().await;
         let [a, b, c] = ALL_AGENTS;
         let (a, b, c) = tokio::join!(runner.status(a), runner.status(b), runner.status(c));
         Ok(vec![a, b, c])
@@ -22,7 +39,7 @@ impl Core {
 
     /// `agent.detect`: Detects one Agent: installed, version, signed in (a tiny prompt).
     pub async fn detect_agent(&self, kind: AgentKind) -> Result<AgentStatus> {
-        Ok(self.agent_runner().status(kind).await)
+        Ok(self.checks_runner().await.status(kind).await)
     }
 
     /// `agent.install`: Runs the official install command in a visible terminal, or opens the official page.
@@ -61,7 +78,7 @@ impl Core {
     pub async fn sign_in_agent(&self, kind: AgentKind) -> Result<AgentAction> {
         let s = spec(kind);
         // The CLI must be there to sign in with it.
-        let runner = self.agent_runner();
+        let runner = self.checks_runner().await;
         let bin = runner.binary(kind)?;
         if let Some(cmd) = s.sign_in_command {
             // Start the binary we found by its full path: the terminal's PATH may not have it.
@@ -95,12 +112,15 @@ impl Core {
 
     /// `agent.checkInstacart`: Checks whether the Agent can reach Instacart (full cart fill or list only).
     pub async fn check_instacart(&self, kind: AgentKind) -> Result<ReachCheck> {
-        self.agent_runner().check_instacart(kind).await
+        self.checks_runner().await.check_instacart(kind).await
     }
 
     /// `agent.listStores`: Instacart retailers that deliver to `postal_code`, listed by the Agent.
     pub async fn list_stores(&self, kind: AgentKind, postal_code: String) -> Result<Vec<Store>> {
-        self.agent_runner().list_stores(kind, &postal_code).await
+        self.checks_runner()
+            .await
+            .list_stores(kind, &postal_code)
+            .await
     }
 }
 

@@ -12,4 +12,9 @@ pub struct Companion {
     pub token: Option<String>,
     /// The QR code as an SVG document.
     pub qr_svg: Option<String>,
+    /// The local network address it listens on ("192.168.1.20").
+    pub address: Option<String>,
+    /// The addresses it can listen on, best first (private Wi-Fi or Ethernet ones before a VPN's); with several,
+    /// the Phone screen lets the person pick (`phone.start` with `address`). Empty when it isn't running.
+    pub addresses: Vec<String>,
 }
