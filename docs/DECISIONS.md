@@ -4,7 +4,7 @@ One entry per decision. Each has the decision, why, and the trade-off we accepte
 Appended by the orchestrator during `grill-with-docs` and `to-spec`.
 
 ## ADR-001 Web app, Vite + React + TypeScript, minimal server only for secret keys
-Status: Accepted
+Status: Superseded by ADR-003 (HelloFork is a desktop app)
 Decision: the app is a web app (Vite + React + TypeScript, pnpm). A minimal server (Vite middleware or a tiny
 server) exists only where a service's key must stay server-side, and only proxies those calls.
 Why: fast parallel build; a browser app is the stated exception to the Rust-first rule.
@@ -19,6 +19,44 @@ Decision: every outside service sits behind a typed interface in `src/adapters/<
 Why: Edouard (2026-11-19): build a functional demo, not one on fake data. Test mode keeps it free and away from real
 customers, and viewers get foundations that already work.
 Trade-off: the demo needs accounts and test keys in `.env`, and depends on each sandbox being up on camera.
+
+## ADR-003 HelloFork is a desktop app (Tauri) that runs the person's own agent
+Status: Accepted
+Decision: HelloFork ships as a Tauri 2 desktop app for macOS and Windows: a Rust shell (the Rust-first rule) around the
+Vite + React + TypeScript screens. It runs the agent command line the person already installed and signed in to
+(Claude Code, Codex CLI or Gemini CLI) as a subprocess; the agent writes the recipes and, where it can reach Instacart,
+fills the cart. The app never shows an agent login and never reads, stores or passes on agent credentials ("an end user
+signing in to the unmodified Claude Code binary with their own subscription" is what Anthropic's terms allow).
+Why: a standalone app feels like a real meal-kit app copy, which sells the video ("I rebuilt the meal-kit service for free and I'm
+giving it to you"); no API keys and no server costs for us.
+Trade-off: needs a paid plan of one of those agents (Claude Code isn't on Claude Free) and a computer; phones get the
+Wi-Fi phone companion, not their own app. Considered: an MCP App inside Claude (every plan, phones; kept as the
+version after v1, sharing the same core) and a phone web app (can't run the agent without our key or breaking terms).
+
+## ADR-004 Every agent works, Claude first for Instacart
+Status: Accepted
+Decision: onboarding asks which agent the person uses and checks whether it can reach Instacart. Claude Code with the
+claude.ai Instacart connector gets the full cart fill (verified 2026-11-30). Any agent that can't reach Instacart gets
+Order as a store list with one Instacart search link per item. Codex CLI and Gemini CLI are tested during the build.
+Why: Edouard (2026-11-30): "it needs to plug with any agents that people are using, not only Claude"; Instacart's
+connector is only verified in Claude Code's command line.
+Trade-off: a non-Claude agent may give a weaker Order step.
+
+## ADR-005 No meal-kit service content; recipes written by the person's agent
+Status: Accepted
+Decision: HelloFork copies a meal-kit service's flow, layout and data shape only. No meal-kit service recipes, photos, logo,
+fonts, prices or name in the product. Recipes are written by the person's agent to match their Plan, in a meal-kit service's
+recipe shape; dish photos come from Pexels (the person's own free key) or Openverse.
+Why: a meal-kit service's Terms of Use forbid scraping and reuse; the name is theirs.
+Trade-off: recipe quality depends on the person's agent; photos are stock, not the actual dish.
+
+## ADR-006 Reuse before building: the earlier recipe-video project first
+Status: Accepted
+Decision: HelloFork lifts the earlier recipe-video project's code (recipe model, scaling, video ingest, screens) and the earlier shopping tool's Cart Fill
+rules before writing anything new, plus the open-source picks in `docs/research/prior-art.md`. The source repos stay
+untouched: code is copied in, with its origin noted in the PR.
+Why: Edouard (2026-11-30): "write the least code possible from what we already have".
+Trade-off: lifted code carries Albert Heijn and Belgian assumptions that tickets must strip.
 
 <!--
 ## ADR-NNN <title>

@@ -11,9 +11,11 @@ issue your ticket links to, `docs/research/`, and `src/contract.ts`.
 
 ## Rules for builder agents
 
-- **Stack: web app, with a minimal server only where a service's key must stay server-side.** Vite + React +
-  TypeScript with pnpm. The server, when needed, is as small as possible (a Vite middleware or a tiny server proxying
-  only the calls that need the secret key). This is a browser app, the stated exception to Edouard's Rust-first rule.
+- **Stack: Tauri 2 desktop app (ADR-003 in `docs/DECISIONS.md`; ADR-001 is superseded).** A Rust core library crate
+  (no Tauri dependency, builds and tests anywhere) holds all logic; a thin Tauri shell exposes it as commands; the
+  Vite + React + TypeScript (pnpm) front end is screens only and reaches Rust through the adapters' transport (Tauri
+  `invoke` on the desktop, HTTP to the Phone companion server on the phone). Pin Tauri crates and plugins to 2.x.
+  Reuse first (ADR-006): lift from the earlier recipe-video project and the earlier shopping tool as your ticket says, and name what you lifted in the PR.
 - **One ticket = one PR = one owner per folder.** Stay inside the paths your ticket lists; another agent owns the rest.
   Typical split: one folder under `src/screens/`, `src/components/` or `src/adapters/` per ticket.
 - **Ticket 1 freezes the shared contract.** `src/contract.ts` holds the screen list, the data shapes and **every adapter interface the other tickets need** (with the data types those interfaces take and return).

@@ -1,6 +1,6 @@
-# the meal-kit service glossary
+# HelloFork glossary
 
-The words for the app this episode clones. Filled by the orchestrator during `grill-with-docs`; type names in
+The words for HelloFork, this episode's copy of a US meal-kit service. Filled by the orchestrator during `grill-with-docs`; type names in
 `src/contract.ts` use the same words. One entry per term:
 
 <!--
@@ -8,3 +8,39 @@ The words for the app this episode clones. Filled by the orchestrator during `gr
 One or two sentences: what it is in the app being cloned.
 _Avoid_: synonyms we don't use
 -->
+
+**Plan**:
+What the customer picks before the menu: their preferences, how many people they cook for, and how many recipes per week.
+_Avoid_: subscription, package
+
+**Menu**:
+The set of recipes offered for one week, from which the customer picks their recipes.
+_Avoid_: catalogue, feed
+
+**Box**:
+The recipes the customer picked for one week, with every ingredient combined and scaled to the plan's number of people.
+_Avoid_: basket, order (an Order is what the Box becomes at the store)
+
+**Pantry item**:
+An ingredient the customer is assumed to have at home (salt, pepper, oil and the like). It shows on the recipe and in the Box but stays out of the cart unless the customer adds it.
+_Avoid_: staple, basic
+
+**Store**:
+The Instacart retailer that fills the customer's cart, picked from the ones that deliver to their address and remembered.
+_Avoid_: retailer, shop, supermarket
+
+**Order**:
+Sending a Box to the Store: the cart is filled and the customer gets a link to check out and pay on Instacart. The app itself never takes payment.
+_Avoid_: checkout, purchase
+
+**Agent**:
+The AI the person already uses on their computer (Claude Code, Codex or Gemini CLI). HelloFork asks it to write recipes, read recipe videos and, when it can reach Instacart, fill the cart.
+_Avoid_: model, assistant, bot
+
+**Phone companion**:
+HelloFork opened on the person's phone over their home Wi-Fi, from a QR code on the desktop. It shows the same screens, and orders go through the desktop's Agent.
+_Avoid_: mobile app
+
+**Video import**:
+Turning a recipe video link (Reel, TikTok, Short) into a recipe on the person's menu, written by their Agent.
+_Avoid_: ingest, scrape
