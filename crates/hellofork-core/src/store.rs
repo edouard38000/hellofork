@@ -868,6 +868,27 @@ impl Store {
         rows.iter().map(body).collect()
     }
 
+    /// Weeks whose Menu is `writing`, oldest first.
+    pub async fn writing_menu_weeks(&self) -> Result<Vec<WeekId>> {
+        let rows = sqlx::query("SELECT week FROM menus WHERE status = 'writing' ORDER BY week")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(rows.iter().map(|r| r.get("week")).collect())
+    }
+
+    /// Ids of the cards (any week) whose full Recipe is `writing`.
+    pub async fn writing_recipe_ids(&self) -> Result<Vec<RecipeId>> {
+        let rows = sqlx::query(
+            "SELECT DISTINCT recipe_id FROM menu_cards
+             WHERE json_extract(body, '$.recipeStatus') = 'writing' ORDER BY recipe_id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(rows.iter().map(|r| r.get("recipe_id")).collect())
+    }
+
     /// The most recent jobs, newest first.
     pub async fn recent_jobs(&self, limit: u32) -> Result<Vec<Job>> {
         let rows =

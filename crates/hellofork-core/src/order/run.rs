@@ -394,7 +394,7 @@ pub async fn answer(db: Db, runner: AgentRunner, job_id: &str, reply: CartAnswer
         // Forgotten by a restart: nothing was written, so it can just stop.
         job.status = JobStatus::Failed;
         job.question = None;
-        job.error = Some("HelloFork restarted while this Order waited. Press Order again.".into());
+        job.error = Some(crate::jobs::CLOSED_WHILE_RUNNING.into());
         job.updated_at = now();
         db.save_job(&job).await?;
         lock(&ACTIVE).remove(job_id);

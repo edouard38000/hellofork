@@ -282,6 +282,71 @@ async fn claude_reach_from_the_init_event() {
     assert!(r.setup.unwrap().url.contains("claude.ai"));
 }
 
+/// Claude Code's stream-json like [`claude_out`], with the claude.ai Instacart connector in `status`.
+fn claude_out_with_connector(tools: &[&str], status: &str) -> String {
+    format!(
+        "{}\n{}\n{}\n",
+        json!({"type": "system", "subtype": "init", "tools": tools,
+               "mcp_servers": [{"name": "claude.ai Instacart", "status": status}]}),
+        json!({"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}]}}),
+        json!({"type": "result", "subtype": "success", "is_error": false, "result": "ok"}),
+    )
+}
+
+#[tokio::test]
+async fn claude_reach_looks_again_when_the_connector_is_still_pending() {
+    // Cold start: the first init event lists the connector as pending with no tools, the second has them.
+    let fake = Fake::new("claude");
+    fake.write("out.1", &claude_out_with_connector(&["Read"], "pending"));
+    fake.write("out.2", &claude_out_with_connector(INSTACART, "connected"));
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Claude)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::FullCartFill);
+    assert_eq!(fake.runs(), 2);
+
+    // Still pending: list only, after exactly one more look.
+    let fake = Fake::new("claude");
+    fake.write("out", &claude_out_with_connector(&["Read"], "pending"));
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Claude)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::ListOnly);
+    assert!(r.detail.contains("pending"), "{}", r.detail);
+    assert_eq!(fake.runs(), 2);
+
+    // A second look that fails keeps the first answer.
+    let fake = Fake::new("claude");
+    fake.write("out.1", &claude_out_with_connector(&["Read"], "pending"));
+    fake.write("exit.2", "1");
+    let r = fake
+        .runner()
+        .check_instacart(AgentKind::Claude)
+        .await
+        .unwrap();
+    assert_eq!(r.reach, InstacartReach::ListOnly);
+    assert_eq!(fake.runs(), 2);
+
+    // Connected, or not there at all: one look is enough.
+    for out in [
+        claude_out_with_connector(INSTACART, "connected"),
+        claude_out_with_connector(&["Read"], "needs-auth"),
+        claude_out(&["Read"], "ok"),
+    ] {
+        let fake = Fake::new("claude");
+        fake.write("out", &out);
+        fake.runner()
+            .check_instacart(AgentKind::Claude)
+            .await
+            .unwrap();
+        assert_eq!(fake.runs(), 1);
+    }
+}
+
 #[tokio::test]
 async fn claude_lists_stores_with_read_only_instacart_tools() {
     let fake = Fake::new("claude");

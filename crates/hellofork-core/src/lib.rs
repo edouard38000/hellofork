@@ -4,6 +4,7 @@
 pub mod agent;
 pub mod api;
 pub mod error;
+pub mod jobs;
 pub mod menu;
 pub mod order;
 pub mod photos;

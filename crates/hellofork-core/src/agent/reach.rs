@@ -35,6 +35,15 @@ fn short_name(tool: &str) -> &str {
     tool.rsplit("__").next().unwrap_or(tool)
 }
 
+/// Whether Claude's init event lists the Instacart connector as still connecting (`pending`), with none of its
+/// tools yet.
+fn connector_pending(tools: &[String], servers: &[McpServer]) -> bool {
+    instacart_tools(tools).is_empty()
+        && servers.iter().any(|m| {
+            m.name.to_lowercase().contains("instacart") && m.status.eq_ignore_ascii_case("pending")
+        })
+}
+
 /// Claude's reach from the tools and MCP servers its init event listed.
 pub fn reach_from_claude_tools(
     tools: &[String],
@@ -126,7 +135,13 @@ impl AgentRunner {
     /// Whether `kind` can reach Instacart: full cart fill or list only.
     pub async fn check_instacart(&self, kind: AgentKind) -> Result<ReachCheck> {
         if kind == AgentKind::Claude {
-            let out = self.signed_in_check(kind).await?;
+            let mut out = self.signed_in_check(kind).await?;
+            // On a cold start the init event can list the connector as `pending`, before its tools: look once more.
+            if connector_pending(&out.tools, &out.mcp_servers)
+                && let Ok(again) = self.signed_in_check(kind).await
+            {
+                out = again;
+            }
             return Ok(reach_from_claude_tools(
                 &out.tools,
                 &out.mcp_servers,

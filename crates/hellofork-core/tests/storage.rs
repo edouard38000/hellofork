@@ -53,7 +53,9 @@ async fn data_saved_through_the_core_api_survives_a_restart() {
     let this_week = weeks::week_id(weeks::today());
     let plan: Plan = fixture("plan.json");
     let recipes: Vec<Recipe> = fixture("recipes.json");
-    let job: Job = fixture::<Vec<Job>>("jobs.json").remove(0);
+    // A finished job: unfinished ones end as failed on restart (see `jobs_cut_off_by_a_restart_end_failed`).
+    let job: Job = fixture::<Vec<Job>>("jobs.json").remove(1);
+    assert_eq!(job.status, JobStatus::Done);
     {
         let core = core(dir.path());
         assert_eq!(
@@ -169,6 +171,109 @@ async fn data_saved_through_the_core_api_survives_a_restart() {
     assert_eq!(tabs[0].picks, 2);
     assert_eq!(tabs[1].kind, WeekKind::Upcoming);
     assert_eq!(tabs[1].menu_status, MenuStatus::Empty);
+}
+
+/// Ticket #25: jobs cut off when the app closed end as failed when Core opens its store, whatever their kind, and
+/// the Menu and cards they left `writing` stop waiting for them.
+#[tokio::test]
+async fn jobs_cut_off_by_a_restart_end_failed() {
+    let dir = tempfile::tempdir().unwrap();
+    let jobs: Vec<Job> = fixture("jobs.json");
+    let menu_job = jobs[0].clone(); // menu, writing
+    let done = jobs[1].clone(); // video import, done
+    let order = jobs[3].clone(); // order, waiting_for_you
+    assert_eq!(menu_job.status, JobStatus::Writing);
+    assert_eq!(order.status, JobStatus::WaitingForYou);
+    let week = menu_job.week.clone().unwrap();
+    let recipe_job = Job {
+        id: "j_recipe_tacos".into(),
+        kind: JobKind::Recipe,
+        status: JobStatus::Writing,
+        recipe_id: Some("r_steak_fajita_bowls".into()),
+        week: Some(week.clone()),
+        ..done.clone()
+    };
+    let swap = Job {
+        id: "j_swap".into(),
+        kind: JobKind::Swap,
+        status: JobStatus::Queued,
+        ..done.clone()
+    };
+    {
+        let core = core(dir.path());
+        let store = core.store().await.unwrap();
+        store.start_menu(&week, Some(&menu_job.id)).await.unwrap();
+        for card in cards() {
+            store.add_card(&week, &card).await.unwrap();
+        }
+        for r in fixture::<Vec<Recipe>>("recipes.json") {
+            store.save_recipe(&r).await.unwrap();
+        }
+        // A rewrite of a saved Recipe and a first write, both cut off.
+        store
+            .set_recipe_status("r_lemon_butter_salmon", RecipeStatus::Writing)
+            .await
+            .unwrap();
+        store
+            .set_recipe_status("r_steak_fajita_bowls", RecipeStatus::Writing)
+            .await
+            .unwrap();
+        for job in [&menu_job, &done, &order, &recipe_job, &swap] {
+            store.save_job(job).await.unwrap();
+        }
+        assert_eq!(store.unfinished_jobs().await.unwrap().len(), 4);
+        // No close: the app quit mid-run.
+    }
+
+    let core = core(dir.path());
+    let store = core.store().await.unwrap();
+    assert!(store.unfinished_jobs().await.unwrap().is_empty());
+    for job in [&menu_job, &order, &recipe_job, &swap] {
+        let got: Job = serde_json::from_value(
+            core.call("jobs.get", json!({ "id": job.id }))
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(got.status, JobStatus::Failed, "{}", job.id);
+        assert_eq!(
+            got.error.as_deref(),
+            Some(hellofork_core::jobs::CLOSED_WHILE_RUNNING),
+            "{}",
+            job.id
+        );
+        assert_eq!(got.question, None, "{}", job.id);
+        assert_eq!(got.kind, job.kind);
+        assert_eq!(got.created_at, job.created_at);
+    }
+    assert_eq!(store.job(&done.id).await.unwrap(), Some(done.clone()));
+
+    // Read from the store, not `menu.getMenu`, which settles on its own.
+    let menu = store.menu(&week).await.unwrap();
+    assert_eq!(menu.status, MenuStatus::Failed);
+    assert_eq!(menu.job_id, None);
+    let status = |id: &str| {
+        menu.cards
+            .iter()
+            .find(|c| c.id == id)
+            .unwrap()
+            .recipe_status
+    };
+    assert_eq!(status("r_lemon_butter_salmon"), RecipeStatus::Ready);
+    assert_eq!(status("r_steak_fajita_bowls"), RecipeStatus::Failed);
+    assert_eq!(status("r_honey_garlic_chicken"), RecipeStatus::Ready);
+    assert!(store.writing_recipe_ids().await.unwrap().is_empty());
+    assert!(store.writing_menu_weeks().await.unwrap().is_empty());
+
+    // A failed Order isn't waiting any more: answering it is refused, nothing gets filled.
+    let err = core
+        .call(
+            "order.answer",
+            json!({ "jobId": order.id, "answer": "keep_items" }),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Invalid);
 }
 
 #[tokio::test]
