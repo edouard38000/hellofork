@@ -1,58 +1,56 @@
-# the meal-kit service live status board
+# HelloFork status board
 
-**Owned by the orchestrator.** Every session reads this file on `main`
-(`git fetch origin main && git show origin/main:docs/STATUS.md`) **before starting a step and before opening a PR**.
-The orchestrator session (`the meal-kit episode orchestrator`, the meal-kit episode session that dispatched you (builders report back to it directly)) keeps it current. When you change
-anything another session depends on (the contract, a shared component, a decision), **message the orchestrator with
-SendMessage** (`to: <orchestrator-session-id>`). Don't edit this file yourself: the orchestrator relays the change to
-the sessions it affects.
+**Owned by the orchestrator** (the meal-kit episode session). Builders read this file on `main`
+(`git fetch origin main && git show origin/main:docs/STATUS.md`) before starting a step and before opening a PR,
+and message the orchestrator instead of editing it.
 
 ## Episode
 
 | What | Value |
 |---|---|
-| App being cloned | the meal-kit service |
-| Core screen | HelloFork v1: the whole a US meal-kit service flow as a desktop app |
+| App being cloned | the meal-kit service (US flow), ordering through Instacart |
+| Our app | HelloFork v1: a Tauri 2 desktop app on the person's own AI agent |
 | Research | `docs/research/` |
 | Spec | #1 |
-| Orchestrator session | the meal-kit episode session that dispatched you (builders report back to it directly) |
+| CI | the home server runner `self-hosted` |
 
-## Clock
+## Where it stands (2026-11-30)
 
-| Phase | Mark | Time | Rule |
-|---|---|---|---|
-| Research (30 min) | Start | `2026-11-30` | wheel spun, repo created |
-| Research (30 min) | End | `<HH:MM>` (+30 min) | `docs/research/` notes, grill and spec done |
-| Build | Start | `<HH:MM>` | tickets out, agents dispatched |
-| Build | Target | `<HH:MM or none>` | optional; no fixed limit |
-| Build | Demo | `<HH:MM>` | `pnpm dev` on `main`, on camera |
+- **Build done.** All 15 tickets (#2–#16) and their follow-up fixes are merged on `main`.
+- **Demo pass (#15):** the whole flow runs on the Mac up to the Order button. The live Instacart cart run waits for
+  Edouard, on camera.
+- **Before going public:** #44, Edouard's checklist (repo name, `scripts/release-setup.sh`, make public, Actions
+  approval for outside contributors, tag v0.1.0, then the edtheginger-site download page).
 
 ## Shared facts (latest wins)
 
-- 2026-11-30: tickets #2–#16 filed. #2 (contract freeze) is building on the Mac; #3–#7 start when it merges. the home server was full at dispatch.
-- CI runs on the home server runner `self-hosted`.
-
-| What | Current truth | Since |
-|---|---|---|
-| Contract | `src/contract.ts`: not frozen yet (ticket 1) | <HH:MM> |
-| Adapters | <one per outside service, e.g. `payments`, `auth`; real, in test mode> | <HH:MM> |
-| Look | <colours, font, reference screenshot> | <HH:MM> |
-| Demo flow | <the clicks we show on camera> | <HH:MM> |
-
-## Accounts and keys
-
-From the research (`docs/research/`). Edouard creates each account and puts the test keys in `.env` (never committed;
-names in `.env.example`).
-
-| Service | Adapter | Account to create | Test / sandbox mode | Env vars | Free tier / cost | State |
-|---|---|---|---|---|---|---|
-| <Stripe> | `payments` | <link> | <test mode keys> | `VITE_PAYMENTS_MODE`, `PAYMENTS_SECRET_KEY` | <free in test mode> | to create |
+| What | Current truth |
+|---|---|
+| Core | Rust `crates/hellofork-core`, one entry point `Core::call`; method list in `METHOD_NAMES`, desktop-only ones in `DESKTOP_ONLY` |
+| Storage | SQLite through sqlx; data folder overridable with `HELLOFORK_DATA_DIR` (absolute path) |
+| Menu cards | `menu_cards.source` is `agent` or `person`; writing a new Menu replaces Agent cards only |
+| Phone | axum companion server, pairing token, desktop-only methods answer 403 |
+| Release | `.github/workflows/release.yml`: signed and notarized macOS universal, Windows NSIS, Tauri updater; download names `HelloFork_universal.dmg`, `HelloFork_x64-setup.exe` |
+| Guide | `README.md`, `docs/BUILD-ON-TOP.md` |
 
 ## Tickets
 
-| Ticket | Issue | Owns | Blocked by | State |
-|---|---|---|---|---|
-| T1 contract | #<n> | `src/contract.ts`, `src/data/` | none | waiting |
-| T<n> adapter <service> | #<n> | `src/adapters/<service>/` | T1 | waiting |
-| T<n> screen <name> | #<n> | `src/screens/<Name>/` | T1 | waiting |
-| T<last> Guide | #<n> | `docs/BUILD-ON-TOP.md`, `README.md` | all other tickets | waiting |
+| Ticket | Issue | PR | State |
+|---|---|---|---|
+| 1. Contract freeze | #2 | #17 | merged |
+| 2. Local storage | #3 | #19 | merged |
+| 3. Desktop shell | #4 | #31 | merged |
+| 4. Agent runner and onboarding | #5 | #21 | merged |
+| 5. Photos | #6 | #18 | merged |
+| 6. Box | #7 | #20 | merged |
+| 7. Plan picker and Menu | #8 | #26 | merged |
+| 8. Recipe page and cook mode | #9 | #27 | merged |
+| 9. Order | #10 | #22 | merged |
+| 10. Past weeks | #11 | #33 | merged |
+| 11. Video import | #12 | #32 | merged |
+| 12. Phone companion | #13 | #37 | merged |
+| 13. Release | #14 | #43 | merged |
+| 14. End-to-end demo pass | #15 | #45 | merged |
+| 15. README and build-on-top guide | #16 | #48 | merged |
+
+Follow-up fixes merged: #28, #29, #30, #35, #38, #41, #42, #47, #50.
