@@ -146,6 +146,10 @@ const BUILT: &[&str] = &[
     "jobs.get",
     "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
     "settings.setPexelsKey", // ticket #6
+    // Ticket #7 (Box): tests/week_box.rs.
+    "order.getBox",
+    "order.setPantry",
+    "order.setChecked",
 ];
 
 #[tokio::test]

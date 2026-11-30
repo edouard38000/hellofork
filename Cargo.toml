@@ -24,3 +24,6 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 tempfile = "3.27.0"
 # HTTP for the outside services (Pexels, Openverse). Default TLS (rustls + the OS trust store).
 reqwest = { version = "0.13.5", features = ["json", "query"] }
+# Box (ticket #7): the earlier shopping tool regexes use lookarounds; NFC/NFKD for accent folding.
+fancy-regex = "0.14"
+unicode-normalization = "0.1"

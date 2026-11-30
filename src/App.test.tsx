@@ -20,8 +20,8 @@ test("has a placeholder route for every screen in the contract", () => {
 });
 
 test("follows the hash to a screen", async () => {
-  location.hash = "#/box?week=2026-W49";
+  location.hash = "#/past-weeks";
   render(<App />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Your box" })).toBeInTheDocument();
-  expect(screen.getByText("Coming in ticket #7")).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Past weeks" })).toBeInTheDocument();
+  expect(screen.getByText("Coming in ticket #11")).toBeInTheDocument();
 });

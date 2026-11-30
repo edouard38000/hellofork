@@ -1,0 +1,254 @@
+//! The week's Box from the shared fixtures (src/data/fixtures/recipes.json, the Recipes the Menu picks): merge,
+//! US units, the Pantry split, the person's moves and ticks, search phrases and Cart Fill counts.
+
+use std::path::PathBuf;
+
+use hellofork_core::shopping::{BoxMarks, amount_label, build_box};
+use hellofork_core::types::*;
+use hellofork_core::{Core, CoreConfig, ErrorCode, weeks};
+use serde_json::json;
+
+fn recipes() -> Vec<Recipe> {
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/recipes.json");
+    serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("recipes")
+}
+
+fn week_box(people: u8, marks: &BoxMarks) -> WeekBox {
+    build_box("2026-W49".into(), people, &recipes(), &[], marks)
+}
+
+fn line<'a>(b: &'a WeekBox, name: &str) -> &'a BoxLine {
+    b.lines
+        .iter()
+        .find(|l| l.name == name)
+        .unwrap_or_else(|| panic!("no {name:?} in {:#?}", b.lines))
+}
+
+#[test]
+fn two_recipes_sharing_an_ingredient_merge_into_one_line() {
+    let b = week_box(2, &BoxMarks::default());
+    let garlic = line(&b, "Garlic");
+    assert_eq!((garlic.amount, garlic.unit), (Some(5.0), Unit::Clove)); // 3 + 2 cloves
+    assert_eq!(
+        garlic.recipe_ids,
+        vec!["r_honey_garlic_chicken", "r_lemon_butter_salmon"]
+    );
+    assert_eq!(garlic.id, "garlic|clove");
+    let oil = line(&b, "Olive oil");
+    assert_eq!(
+        (oil.amount, oil.unit, oil.pantry),
+        (Some(4.0), Unit::Tbsp, true)
+    ); // 2 + 1 + 1
+    assert_eq!(b.lines.iter().filter(|l| l.name == "Salt").count(), 1);
+    assert_eq!(b.recipe_ids.len(), 3);
+}
+
+#[test]
+fn amounts_scale_to_the_plans_people() {
+    let b = week_box(4, &BoxMarks::default());
+    let chicken = line(&b, "Boneless skinless chicken breasts");
+    assert_eq!((chicken.amount, chicken.unit), (Some(24.0), Unit::Oz));
+    assert_eq!(chicken.needs.as_deref(), Some("24 oz"));
+    assert_eq!(line(&b, "Garlic").amount, Some(10.0));
+    assert_eq!(line(&b, "Jasmine rice").amount, Some(1.5));
+    assert_eq!(b.people, 4);
+}
+
+#[test]
+fn pantry_items_never_appear_in_the_order_lines() {
+    let b = week_box(2, &BoxMarks::default());
+    let mut pantry: Vec<&str> = b
+        .lines
+        .iter()
+        .filter(|l| l.pantry)
+        .map(|l| l.name.as_str())
+        .collect();
+    pantry.sort();
+    // The Agent's flags (olive oil, salt, pepper, sugar, red pepper flakes) plus the Staples it didn't flag
+    // (butter, chili powder, ground cumin).
+    assert_eq!(
+        pantry,
+        vec![
+            "Black pepper",
+            "Butter",
+            "Chili powder",
+            "Ground cumin",
+            "Olive oil",
+            "Red pepper flakes",
+            "Salt",
+            "Sugar"
+        ]
+    );
+    for l in &b.lines {
+        assert!(!l.pantry_set_by_you && !l.checked, "{}", l.name);
+    }
+}
+
+#[test]
+fn moving_a_line_changes_which_lines_the_order_carries() {
+    let mut marks = BoxMarks::default();
+    marks.pantry.insert("butter|volume".into(), false);
+    marks.pantry.insert("honey|volume".into(), true);
+    marks.checked.insert("garlic|clove".into());
+    let b = week_box(2, &marks);
+    let butter = line(&b, "Butter");
+    assert!(!butter.pantry && butter.pantry_set_by_you);
+    let honey = line(&b, "Honey");
+    assert!(honey.pantry && honey.pantry_set_by_you);
+    assert!(line(&b, "Garlic").checked);
+    let order: Vec<&str> = b
+        .lines
+        .iter()
+        .filter(|l| !l.pantry)
+        .map(|l| l.name.as_str())
+        .collect();
+    assert!(order.contains(&"Butter") && !order.contains(&"Honey"));
+}
+
+#[test]
+fn each_order_line_carries_its_search_phrase_and_count() {
+    let b = week_box(2, &BoxMarks::default());
+    let cases: &[(&str, &str, u32, Option<&str>)] = &[
+        (
+            "Boneless skinless chicken breasts",
+            "chicken breasts",
+            1,
+            Some("12 oz"),
+        ),
+        ("Jasmine rice", "jasmine rice", 1, None), // ¾ cup: one bag covers it
+        ("Garlic", "garlic", 1, None),             // 5 cloves: one head
+        ("Limes", "limes", 2, None),               // sold one by one
+        ("Red onion", "red onion", 1, None),
+        ("Black beans", "black beans", 1, None), // one can
+        ("Flour tortillas", "flour tortillas", 1, Some("6")),
+        ("Scallions", "scallions", 1, Some("2")),
+        (
+            "Shredded Monterey Jack cheese",
+            "shredded monterey jack cheese",
+            1,
+            Some("2 oz"),
+        ),
+        ("Fresh dill", "fresh dill", 1, None),
+        (
+            "Skin-on salmon fillets",
+            "skin on salmon fillets",
+            1,
+            Some("10 oz"),
+        ),
+        ("Chicken broth", "chicken broth", 1, None), // 4 fl oz
+    ];
+    for (name, phrase, count, needs) in cases {
+        let l = line(&b, name);
+        assert_eq!(
+            (l.search_phrase.as_str(), l.count, l.needs.as_deref()),
+            (*phrase, *count, *needs),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn amount_labels_read_like_a_us_kitchen() {
+    assert_eq!(amount_label(1.5, Unit::Lb), "1.5 lb");
+    assert_eq!(amount_label(24.0, Unit::Count), "24");
+    assert_eq!(amount_label(2.0, Unit::Cup), "2 cups");
+    assert_eq!(amount_label(0.6667, Unit::Cup), "0.67 cup");
+    assert_eq!(amount_label(14.0, Unit::Clove), "14 cloves");
+}
+
+#[test]
+fn box_lines_round_trip_as_the_contract_says() {
+    let b = week_box(2, &BoxMarks::default());
+    let json = serde_json::to_value(&b).unwrap();
+    assert_eq!(json["lines"][0]["pantrySetByYou"], false);
+    let back: WeekBox = serde_json::from_value(json).unwrap();
+    assert_eq!(back, b);
+}
+
+#[tokio::test]
+async fn the_core_refuses_a_week_that_is_not_an_iso_week() {
+    let core = Core::new(CoreConfig {
+        data_dir: tempfile::tempdir().unwrap().keep(),
+    });
+    let err = core.get_box("../../etc".into()).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidArgs);
+    let err = core
+        .set_checked("2026-W49/x".into(), "garlic|clove".into(), true)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::InvalidArgs);
+}
+
+fn fixture<T: serde::de::DeserializeOwned>(name: &str) -> T {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../src/data/fixtures")
+        .join(name);
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// Through the core API and storage: the picks make the Box, a move and a tick survive a restart.
+#[tokio::test]
+async fn the_box_follows_the_picks_and_keeps_the_persons_marks() {
+    let dir = tempfile::tempdir().unwrap();
+    let week = weeks::week_id(weeks::today());
+    {
+        let core = Core::new(CoreConfig {
+            data_dir: dir.path().to_path_buf(),
+        });
+        core.save_plan(fixture("plan.json")).await.unwrap();
+        let store = core.store().await.unwrap();
+        store.start_menu(&week, None).await.unwrap();
+        let menu: Menu = fixture("menu.json");
+        for card in &menu.cards {
+            store.add_card(&week, card).await.unwrap();
+        }
+        store
+            .set_menu_status(&week, MenuStatus::Ready, None)
+            .await
+            .unwrap();
+        for r in recipes() {
+            store.save_recipe(&r).await.unwrap();
+        }
+        core.set_picks(
+            week.clone(),
+            vec![
+                "r_honey_garlic_chicken".into(),
+                "r_lemon_butter_salmon".into(),
+            ],
+        )
+        .await
+        .unwrap();
+
+        let b: WeekBox = serde_json::from_value(
+            core.call("order.getBox", json!({ "week": week }))
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(line(&b, "Garlic").amount, Some(5.0));
+        assert!(!line(&b, "Butter").pantry_set_by_you && line(&b, "Butter").pantry);
+
+        core.set_pantry(week.clone(), "butter|volume".into(), false)
+            .await
+            .unwrap();
+        let b = core
+            .set_checked(week.clone(), "garlic|clove".into(), true)
+            .await
+            .unwrap();
+        assert!(!line(&b, "Butter").pantry && line(&b, "Garlic").checked);
+        let err = core
+            .set_checked(week.clone(), "nope|count".into(), true)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::NotFound);
+    }
+    let core = Core::new(CoreConfig {
+        data_dir: dir.path().to_path_buf(),
+    });
+    let b = core.get_box(week).await.unwrap();
+    let butter = line(&b, "Butter");
+    assert!(!butter.pantry && butter.pantry_set_by_you);
+    assert!(line(&b, "Garlic").checked);
+    assert!(!line(&b, "Jasmine rice").checked);
+}

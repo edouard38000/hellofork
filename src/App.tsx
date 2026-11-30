@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { SCREENS, type Route, type ScreenId, type ScreenInfo } from "./contract";
 import { href, useRoute } from "./lib/router";
+import { BoxScreen } from "./screens/Box/BoxScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
 
@@ -32,7 +33,9 @@ function sampleRoute(id: ScreenId): Route {
 }
 
 /** Screen tickets swap their entry here for the real screen. */
-const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {};
+const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
+  box: (route) => <BoxScreen week={route.screen === "box" ? route.week : undefined} />,
+};
 
 export function App() {
   const route = useRoute();

@@ -5,6 +5,7 @@ pub mod api;
 pub mod error;
 pub mod photos;
 pub mod schema;
+pub mod shopping;
 pub mod store;
 pub mod types;
 pub mod weeks;
