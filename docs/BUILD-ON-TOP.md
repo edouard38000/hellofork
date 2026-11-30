@@ -208,7 +208,9 @@ Try it without the desktop app: `pnpm build`, then
    it once both platforms are in.
 
 Release assets are named by Tauri's bundler, for example `HelloFork_0.1.0_universal.dmg` and
-`HelloFork_0.1.0_x64-setup.exe`. The Windows installer isn't code-signed yet, so SmartScreen warns on first install.
+`HelloFork_0.1.0_x64-setup.exe`. The `publish` job also uploads copies without the version, `HelloFork_universal.dmg`
+and `HelloFork_x64-setup.exe`, so links to `releases/latest/download/<name>` keep working from one release to the
+next. The Windows installer isn't code-signed yet, so SmartScreen warns on first install.
 
 ## What to build next
 

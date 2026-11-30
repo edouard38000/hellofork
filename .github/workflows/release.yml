@@ -213,7 +213,8 @@ jobs:
     if: github.event_name == 'push'
     needs: [draft, build]
     runs-on: [self-hosted]
-    timeout-minutes: 5
+    # Copying the two installers moves a few hundred MB through the runner.
+    timeout-minutes: 15
     steps:
       - uses: actions/github-script@v7
         env:
@@ -231,10 +232,39 @@ jobs:
             const platforms = Object.keys(JSON.parse(Buffer.from(data).toString("utf8")).platforms ?? {});
             const missing = ["darwin-aarch64", "darwin-x86_64", "windows-x86_64"].filter((p) => !platforms.includes(p));
             if (missing.length) throw new Error(`latest.json lacks ${missing.join(", ")}: re-run the failed build`);
+
+            // Copies of the installers under names without the version, so
+            // releases/latest/download/HelloFork_universal.dmg and …/HelloFork_x64-setup.exe keep working across
+            // releases (the download page links there). latest.json still points at the versioned files.
+            const copies = [
+              { suffix: "_universal.dmg", name: "HelloFork_universal.dmg" },
+              { suffix: "_x64-setup.exe", name: "HelloFork_x64-setup.exe" },
+            ];
+            for (const { suffix, name } of copies) {
+              const sources = assets.filter((a) => a.name !== name && a.name.endsWith(suffix));
+              if (sources.length !== 1) {
+                throw new Error(`expected one *${suffix} in the draft, found ${sources.map((a) => a.name).join(", ") || "none"}`);
+              }
+              const source = sources[0];
+              const { data: bytes } = await github.rest.repos.getReleaseAsset({
+                owner, repo, asset_id: source.id, headers: { accept: "application/octet-stream" },
+              });
+              const body = Buffer.from(bytes);
+              if (body.length !== source.size) {
+                throw new Error(`${source.name}: downloaded ${body.length} bytes, expected ${source.size}`);
+              }
+              // A re-run of this job finds the copy from the last attempt: replace it.
+              const stale = assets.find((a) => a.name === name);
+              if (stale) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: stale.id });
+              await github.rest.repos.uploadReleaseAsset({
+                owner, repo, release_id, name, data: body,
+                headers: { "content-type": "application/octet-stream", "content-length": body.length },
+              });
+              core.info(`${source.name} -> ${name}`);
+            }
+
             await github.rest.repos.updateRelease({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: Number(process.env.RELEASE_ID),
+              owner, repo, release_id,
               draft: false,
               make_latest: "true",
             });
