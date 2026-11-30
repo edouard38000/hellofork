@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime exceptions for the notarized Mac build. Tauri signs the yt-dlp sidecar with these same
+  entitlements. yt-dlp_macos is a PyInstaller one-file binary: it unpacks its Python runtime at launch and loads
+  libraries that aren't signed with our Team ID, so library validation has to be off and ctypes needs unsigned
+  executable memory. Without them the notarized yt-dlp is killed at launch and Video import fails.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

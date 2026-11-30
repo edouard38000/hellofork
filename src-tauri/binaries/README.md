@@ -17,3 +17,7 @@ window has no shell permission.
 
 **ffmpeg** is not bundled: the core downloads a static build into `<app data>/bin/` with the `ffmpeg-sidecar`
 crate the first time the app starts (and falls back to an installed ffmpeg if that download fails).
+
+**Release builds** (`.github/workflows/release.yml`) run the same script per target: the macOS universal build needs
+`aarch64-apple-darwin`, `x86_64-apple-darwin` and `universal-apple-darwin` (`yt-dlp_macos` is already a universal
+binary), Windows needs `x86_64-pc-windows-msvc`. The notarized Mac build signs yt-dlp with `Entitlements.plist`.

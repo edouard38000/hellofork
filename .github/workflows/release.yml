@@ -1,0 +1,240 @@
+# Release: the signed and notarized macOS universal app and the Windows installer, built by tauri-action on
+# GitHub-hosted runners, plus the updater manifest (`latest.json`) the app checks at startup.
+#
+# - Push a tag `vX.Y.Z` (X.Y.Z = the workspace version in Cargo.toml) to publish a release. Every signing secret
+#   must be set first: run `scripts/release-setup.sh` once (it sets them with `gh secret set`).
+# - Run it by hand (workflow_dispatch) for a dry run, from any branch or tag: both platforms build, no release is
+#   made, and the bundles are kept as workflow artifacts. Missing secrets are fine there: the Mac app is then unsigned and has no updater key.
+#
+# Secrets (never in the repo): APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_PASSWORD,
+# APPLE_TEAM_ID, TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD. Variable: TAURI_UPDATER_PUBKEY.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # One draft release made up front, so the two builds upload into it instead of racing to create it. Only a tag push
+  # releases: a manual run is always a dry run, even when started from a tag.
+  draft:
+    name: Draft release
+    if: github.event_name == 'push'
+    runs-on: [self-hosted]
+    timeout-minutes: 5
+    outputs:
+      release_id: ${{ steps.draft.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Checked before the draft exists, so a bad tag leaves nothing behind.
+      - name: Tag matches the app version, every secret is set
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match the workspace version ${version} (expected v${version})"
+            exit 1
+          fi
+          missing=""
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID \
+            TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD TAURI_UPDATER_PUBKEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::release needs these secrets/variables, set them with scripts/release-setup.sh:$missing"
+            exit 1
+          fi
+
+      - id: draft
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = context.ref.replace("refs/tags/", "");
+            const { data } = await github.rest.repos.createRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              tag_name: tag,
+              name: `HelloFork ${tag}`,
+              body: "Download the .dmg on a Mac or the -setup.exe on Windows.",
+              draft: true,
+            });
+            return data.id;
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: draft
+    # Runs on a dry run too, where `draft` is skipped.
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS universal
+            os: macos-latest
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            # A universal build compiles each arch, so Tauri wants the sidecar under all three triples.
+            sidecars: aarch64-apple-darwin x86_64-apple-darwin universal-apple-darwin
+            args: --target universal-apple-darwin
+          - name: Windows
+            os: windows-latest
+            rust_targets: ""
+            sidecars: x86_64-pc-windows-msvc
+            args: ""
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: pnpm
+        shell: bash
+        run: |
+          corepack enable
+          pnpm --version
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: yt-dlp sidecar
+        shell: bash
+        run: |
+          for triple in ${{ matrix.sidecars }}; do
+            sh scripts/fetch-yt-dlp.sh "$triple"
+          done
+
+      # Secrets reach the build only when they are set: Tauri treats an empty APPLE_CERTIFICATE as a certificate to
+      # import and fails. A tag release refuses to start with any of them missing, so a published build is always
+      # signed, notarized and updatable.
+      - name: Signing
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          IS_RELEASE: ${{ github.event_name == 'push' }}
+          IS_MAC: ${{ runner.os == 'macOS' }}
+        run: |
+          set -euo pipefail
+          needed="TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD TAURI_UPDATER_PUBKEY"
+          if [ "$IS_MAC" = true ]; then
+            needed="$needed APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID"
+          fi
+          missing=""
+          for name in $needed; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            if [ "$IS_RELEASE" = true ]; then
+              echo "::error::release needs these secrets/variables, set them with scripts/release-setup.sh:$missing"
+              exit 1
+            fi
+            echo "::warning::dry run without:$missing (unsigned, no updater key)"
+          fi
+
+          # Pass a value on to the build steps, only when it's set.
+          pass() {
+            local name="$1" delim
+            [ -n "${!name}" ] || return 0
+            delim="EOF_${name}_${RANDOM}${RANDOM}"
+            { echo "${name}<<${delim}"; printf '%s\n' "${!name}"; echo "${delim}"; } >> "$GITHUB_ENV"
+          }
+          if [ "$IS_MAC" = true ]; then
+            if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ]; then
+              pass APPLE_CERTIFICATE; pass APPLE_CERTIFICATE_PASSWORD
+            fi
+            if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+              pass APPLE_ID; pass APPLE_PASSWORD; pass APPLE_TEAM_ID
+            fi
+          fi
+
+          # The updater key and its public half go in together, or not at all (dry run).
+          config="$RUNNER_TEMP/release.conf.json"
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$TAURI_UPDATER_PUBKEY" ]; then
+            pass TAURI_SIGNING_PRIVATE_KEY; pass TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({bundle: {createUpdaterArtifacts: true}, plugins: {updater: {pubkey: process.env.TAURI_UPDATER_PUBKEY}}}))' "$config"
+          else
+            echo '{}' > "$config"
+          fi
+          echo "RELEASE_CONFIG=$config" >> "$GITHUB_ENV"
+
+      - name: Build
+        id: tauri
+        # tauri-apps/tauri-action v1.0.0
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: pnpm tauri
+          args: ${{ matrix.args }} --config ${{ env.RELEASE_CONFIG }}
+          # A tag uploads into the draft release (published by the last job once both platforms are in); a dry
+          # run makes none and keeps the bundles as workflow artifacts.
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          updaterJsonPreferNsis: true
+          uploadWorkflowArtifacts: ${{ github.event_name != 'push' }}
+          retryAttempts: 1
+
+  publish:
+    name: Publish the release
+    if: github.event_name == 'push'
+    needs: [draft, build]
+    runs-on: [self-hosted]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          RELEASE_ID: ${{ needs.draft.outputs.release_id }}
+        with:
+          script: |
+            // Both builds write latest.json into the draft; make sure neither platform got lost before publishing.
+            const owner = context.repo.owner, repo = context.repo.repo, release_id = Number(process.env.RELEASE_ID);
+            const { data: assets } = await github.rest.repos.listReleaseAssets({ owner, repo, release_id, per_page: 100 });
+            const manifest = assets.find((a) => a.name === "latest.json");
+            if (!manifest) throw new Error("latest.json is missing from the draft release");
+            const { data } = await github.rest.repos.getReleaseAsset({
+              owner, repo, asset_id: manifest.id, headers: { accept: "application/octet-stream" },
+            });
+            const platforms = Object.keys(JSON.parse(Buffer.from(data).toString("utf8")).platforms ?? {});
+            const missing = ["darwin-aarch64", "darwin-x86_64", "windows-x86_64"].filter((p) => !platforms.includes(p));
+            if (missing.length) throw new Error(`latest.json lacks ${missing.join(", ")}: re-run the failed build`);
+            await github.rest.repos.updateRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              release_id: Number(process.env.RELEASE_ID),
+              draft: false,
+              make_latest: "true",
+            });

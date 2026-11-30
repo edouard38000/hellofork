@@ -27,3 +27,5 @@ tauri-plugin-single-instance = "2.5.5"
 # The yt-dlp sidecar (ticket #12, Video import): Tauri's `externalBin` + this plugin's sidecar path, see
 # `binaries/README.md`. The core starts yt-dlp itself, so no shell permission is granted to the window.
 tauri-plugin-shell = "2.6.0"
+# Release updates (ticket #14): checks the GitHub release's `latest.json` and installs signed updates.
+tauri-plugin-updater = "2.14.1"
