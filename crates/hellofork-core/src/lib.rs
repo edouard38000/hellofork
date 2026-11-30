@@ -3,6 +3,7 @@
 
 pub mod agent;
 pub mod api;
+pub mod companion;
 pub mod error;
 pub mod jobs;
 pub mod menu;

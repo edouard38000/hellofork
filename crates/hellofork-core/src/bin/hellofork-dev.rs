@@ -5,6 +5,7 @@
 //!   hellofork-dev call menu.getMenu '{"week":"2026-W49"}'
 //!   hellofork-dev schema RecipeDraft
 //!   hellofork-dev run claude "Write one dinner recipe." --schema RecipeDraft
+//!   hellofork-dev phone --web-dist dist
 //!
 //! `call` prints the result on stdout and exits 0, or prints the error (`{"code":...,"message":...}`) on
 //! stdout and exits 1.
@@ -33,6 +34,9 @@ struct Cli {
     /// The ffmpeg Video import runs (default: `<data dir>/bin/ffmpeg`, downloaded on first use).
     #[arg(long, global = true)]
     ffmpeg: Option<PathBuf>,
+    /// The built screens the Phone companion serves (default: the copy built into this binary).
+    #[arg(long, global = true)]
+    web_dist: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -53,6 +57,8 @@ enum Command {
         /// The week, e.g. 2026-W49 (default: this week).
         week: Option<String>,
     },
+    /// Run the Phone companion (`phone.start`) until the process is stopped, printing its URL and QR code.
+    Phone,
     /// List every core API method (`*` marks the desktop-only ones).
     Methods,
     /// Print the JSON Schema of an Agent output (RecipeDraft, MenuDraft), or `contract` for every type.
@@ -80,6 +86,7 @@ async fn main() -> anyhow::Result<ExitCode> {
     let config = CoreConfig {
         yt_dlp: cli.yt_dlp,
         ffmpeg: cli.ffmpeg,
+        web_dist: cli.web_dist,
         ..CoreConfig::new(cli.data_dir)
     };
     match cli.command {
@@ -115,6 +122,21 @@ async fn main() -> anyhow::Result<ExitCode> {
                     } else {
                         ExitCode::SUCCESS
                     })
+                }
+                Err(e) => {
+                    print(&serde_json::to_value(&e)?);
+                    Ok(ExitCode::FAILURE)
+                }
+            }
+        }
+        Command::Phone => {
+            let core = Core::new(config);
+            match core.call("phone.start", Value::Null).await {
+                Ok(v) => {
+                    print(&v);
+                    eprintln!("Phone companion running; stop this process to stop it.");
+                    std::future::pending::<()>().await;
+                    Ok(ExitCode::SUCCESS)
                 }
                 Err(e) => {
                     print(&serde_json::to_value(&e)?);

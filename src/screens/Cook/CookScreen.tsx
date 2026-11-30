@@ -1,13 +1,14 @@
 // Cook mode (ticket #9): one big step at a time for messy hands, with that step's ingredients (scaled for the
 // people chosen on the Recipe page), its timer, Back / Next (or the arrow keys), and "Mark as cooked" at the
 // end. The screen stays awake while it is open: `recipe.keepAwake` (the `keepawake` crate) on the desktop, the
-// browser's Screen Wake Lock where the page has it (the phone). Lifted from the earlier recipe-video project's Cook screen and
+// browser's Screen Wake Lock where the page has it, NoSleep.js on the Phone companion (`lib/wakeLock`). Lifted from the earlier recipe-video project's Cook screen and
 // `lib/cook` (timers found in the step text when the Agent gave none), restyled.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Recipe, RecipeId, Step, WeekId } from "../../contract";
-import { useAdapters } from "../../adapters";
+import { isPhone, useAdapters } from "../../adapters";
 import { clock, durationLabel, parseDurations } from "../../lib/cook";
 import { formatAmount } from "../../lib/format";
+import { holdScreenAwake } from "../../lib/wakeLock";
 import { goBack, href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
@@ -74,25 +75,18 @@ function queueAwake(call: () => Promise<void>) {
   awakeQueue = awakeQueue.then(call).catch(() => undefined);
 }
 
-/** Keeps the screen awake while mounted: the core on the desktop, the Screen Wake Lock API where it exists. */
+/** Keeps the screen awake while mounted: the core on the desktop (`recipe.keepAwake` is desktop-only), and the
+ *  page itself everywhere (Screen Wake Lock, or NoSleep.js on the phone's plain-HTTP page). */
 function useKeepAwake() {
   const { recipe } = useAdapters();
   useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null;
-    let live = true;
-    queueAwake(() => recipe.keepAwake(true));
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
-    nav.wakeLock?.request("screen").then(
-      (l) => {
-        if (live) lock = l;
-        else l.release().catch(() => undefined);
-      },
-      () => undefined,
-    );
+    const desktop = !isPhone();
+    if (desktop) queueAwake(() => recipe.keepAwake(true));
+    // On the desktop the core holds the keep-awake; the page adds NoSleep.js only on the phone.
+    const release = holdScreenAwake({ noSleep: !desktop });
     return () => {
-      live = false;
-      queueAwake(() => recipe.keepAwake(false));
-      lock?.release().catch(() => undefined);
+      if (desktop) queueAwake(() => recipe.keepAwake(false));
+      release();
     };
   }, [recipe]);
 }

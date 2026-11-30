@@ -1,0 +1,47 @@
+/* "Open on your phone" (ticket #13). */
+.phone {
+  max-width: 720px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.phone__lede {
+  font-size: var(--hf-text-20);
+  color: var(--hf-muted);
+  margin: 0;
+}
+.phone__card {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding: 24px;
+}
+.phone__qr {
+  justify-self: center;
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: var(--hf-radius-card);
+}
+.phone__qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.phone__steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 8px;
+  font-size: var(--hf-text-20);
+}
+.phone__url,
+.phone__note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.phone__note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}

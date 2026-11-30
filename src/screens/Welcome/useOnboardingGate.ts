@@ -2,14 +2,15 @@
 // onboarding redirects there once (ticket #5).
 import { useEffect } from "react";
 import type { Route, ScreenId } from "../../contract";
-import { useAdapters } from "../../adapters";
+import { isPhone, useAdapters } from "../../adapters";
 import { navigate } from "../../lib/router";
 
 const ONBOARDING: ScreenId[] = ["welcome", "agent", "instacart", "store", "settings"];
 
 export function useOnboardingGate(route: Route) {
   const { settings } = useAdapters();
-  const outside = !ONBOARDING.includes(route.screen);
+  // Onboarding runs on the computer; the Phone companion never redirects there.
+  const outside = !isPhone() && !ONBOARDING.includes(route.screen);
   useEffect(() => {
     if (!outside) return;
     let live = true;

@@ -298,3 +298,29 @@
   pointer-events: none;
   opacity: 0.45;
 }
+
+/* Phone width (the Phone companion, ticket #13): the week tabs share the row, the title steps down. */
+@media (max-width: 600px) {
+  .menu__head h1 {
+    font-size: var(--hf-text-32);
+  }
+  .week-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .week-tabs__tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px 6px;
+  }
+  .week-tabs__when {
+    font-size: var(--hf-text-14);
+  }
+  .week-tabs__dates {
+    font-size: var(--hf-text-12);
+  }
+  .menu-filters .chip {
+    font-size: var(--hf-text-14);
+    padding: 0 12px;
+  }
+}

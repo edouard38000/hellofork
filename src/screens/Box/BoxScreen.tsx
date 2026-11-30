@@ -4,7 +4,7 @@
 // list: a big round tick, the name, the amount on the right.
 import { useRef, useState } from "react";
 import type { Box, BoxLine, WeekId } from "../../contract";
-import { useAdapters } from "../../adapters";
+import { isPhone, useAdapters } from "../../adapters";
 import { formatAmount } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
@@ -120,6 +120,10 @@ function BoxView({ week }: { week: WeekId }) {
         {pantry.length ? <ul className="box__list box__list--pantry card">{pantry.map(row)}</ul> : null}
       </section>
 
+      {isPhone() ? (
+        // The Phone companion is the shopping checklist; the Order runs on the computer.
+        <p className="muted box__phone-note">Order these items from HelloFork on your computer.</p>
+      ) : (
       <div className="box__bar">
         {orderLines.length ? (
           <a className="btn btn--primary btn--block box__order" href={href({ screen: "order", week })}>
@@ -131,6 +135,7 @@ function BoxView({ week }: { week: WeekId }) {
           </button>
         )}
       </div>
+      )}
     </>
   );
 }

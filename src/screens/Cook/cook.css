@@ -174,3 +174,12 @@
   min-width: 180px;
   font-size: var(--hf-text-24);
 }
+
+/* Phone width (the Phone companion, ticket #13): Back and Next share the row. */
+@media (max-width: 600px) {
+  .cook-nav__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: var(--hf-text-20);
+  }
+}

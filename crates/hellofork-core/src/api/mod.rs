@@ -19,6 +19,7 @@ mod video_import;
 pub use methods::{DESKTOP_ONLY, METHOD_NAMES, allowed_on_phone};
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use tokio::sync::OnceCell;
 
@@ -36,6 +37,9 @@ pub struct CoreConfig {
     /// The ffmpeg binary. `None`: `<data_dir>/bin/ffmpeg`, downloaded there on first use with `ffmpeg-sidecar`
     /// (the app ships no ffmpeg build of its own).
     pub ffmpeg: Option<PathBuf>,
+    /// The built screens (`dist/`) the Phone companion serves. `None`: the copy embedded in the binary
+    /// ([`crate::companion`]; read from the repo's `dist/` in debug builds).
+    pub web_dist: Option<PathBuf>,
 }
 
 impl CoreConfig {
@@ -53,6 +57,10 @@ impl CoreConfig {
 pub struct Core {
     config: CoreConfig,
     store: OnceCell<Store>,
+    // A field added here must be shared in `sibling` too (an `Arc`), or the Phone companion's core gets its own
+    // copy and drifts from the desktop's.
+    /// The running Phone companion server, shared with the core it serves ([`Core::sibling`]).
+    pub(crate) phone: Arc<crate::companion::Slot>,
 }
 
 impl Core {
@@ -60,6 +68,17 @@ impl Core {
         Self {
             config,
             store: OnceCell::new(),
+            phone: Arc::default(),
+        }
+    }
+
+    /// A second handle on this core, sharing its opened store and Phone companion, for the companion server
+    /// (which needs a core it owns, and `Core` is held by the shell without an `Arc`).
+    pub(crate) fn sibling(&self, store: Store) -> Core {
+        Self {
+            config: self.config.clone(),
+            store: OnceCell::new_with(Some(store)),
+            phone: self.phone.clone(),
         }
     }
 

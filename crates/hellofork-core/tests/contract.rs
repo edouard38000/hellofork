@@ -177,6 +177,10 @@ const BUILT: &[&str] = &[
     "videoImport.list",
     // Ticket #11 (Past weeks re-add): tests/past_weeks.rs.
     "menu.addToWeek",
+    // Ticket #13 (Phone companion): tests/companion.rs. phone.start opens a server on the network.
+    "phone.start",
+    "phone.stop",
+    "phone.status",
 ];
 
 #[tokio::test]

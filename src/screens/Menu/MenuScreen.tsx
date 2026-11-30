@@ -5,7 +5,7 @@
 // the Agent for a replacement card (menu.swapCard, a job polled with jobs.get).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PREFERENCES, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
-import { useAdapters } from "../../adapters";
+import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
@@ -279,6 +279,8 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
             <button type="button" className="btn btn--primary menu-empty__go" onClick={write} disabled={busy || past}>
               {busy ? <Spinner /> : <Icon name="fork" size={20} />} {menu.status === "failed" ? "Try again" : "Write my Menu"}
             </button>
+          ) : isPhone() ? (
+            <p className="muted">Choose your plan in HelloFork on your computer.</p>
           ) : (
             <a className="btn btn--primary menu-empty__go" href={href({ screen: "plan" })}>
               Choose your plan
@@ -377,7 +379,7 @@ export function MenuScreen({ week }: { week?: WeekId }) {
           {plan.data ? (
             <p className="menu__plan">
               {plan.data.recipesPerWeek} meals for {plan.data.people} people · {plan.data.preferences.map(prefLabel).join(", ")}{" "}
-              <a href={href({ screen: "plan" })}>Edit plan</a>
+              {isPhone() ? null : <a href={href({ screen: "plan" })}>Edit plan</a>}
             </p>
           ) : null}
         </div>

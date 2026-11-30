@@ -201,6 +201,7 @@ impl Fakes {
                 data_dir: data_dir.to_path_buf(),
                 yt_dlp: Some(self.path().join("yt-dlp")),
                 ffmpeg: ffmpeg(),
+                web_dist: None,
             },
         }
     }

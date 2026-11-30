@@ -25,6 +25,11 @@ impl FileKeyStore {
             path: data_dir.join("secrets").join("pexels-key"),
         }
     }
+
+    /// The same private file store at another path (the Phone companion's pairing token).
+    pub fn at(path: PathBuf) -> Self {
+        Self { path }
+    }
 }
 
 impl PexelsKeyStore for FileKeyStore {
@@ -88,7 +93,7 @@ fn write_private(path: &Path, key: &str) -> io::Result<()> {
 }
 
 fn io_error(e: io::Error) -> CoreError {
-    CoreError::internal(format!("Pexels key store: {e}"))
+    CoreError::internal(format!("key store: {e}"))
 }
 
 #[cfg(test)]

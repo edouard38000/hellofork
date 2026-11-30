@@ -1,8 +1,10 @@
 // The app shell: wordmark, top navigation and one placeholder route per screen in the contract.
 // Each screen ticket replaces its placeholder in SCREEN_VIEWS with the real screen from src/screens/.
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { SCREENS, type Route, type ScreenId, type ScreenInfo } from "./contract";
-import { href, useRoute } from "./lib/router";
+import { isPhone } from "./adapters";
+import { href, navigate, useRoute } from "./lib/router";
+import { PhoneScreen } from "./screens/Phone/PhoneScreen";
 import { BoxScreen } from "./screens/Box/BoxScreen";
 import { OrderScreen } from "./screens/Order/OrderScreen";
 import { CookScreen } from "./screens/Cook/CookScreen";
@@ -60,20 +62,27 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
   "video-import": () => <VideoImportScreen />,
   "past-weeks": () => <PastWeeksScreen />,
+  phone: () => <PhoneScreen />,
 };
 
 export function App() {
   const route = useRoute();
   useOnboardingGate(route);
+  // The Phone companion shows the phone screens only (Menu, recipe, cook mode, Box); the rest stays on the computer.
+  const phone = isPhone();
+  const offPhone = phone && !SCREENS.some((s) => s.id === route.screen && s.onPhone);
+  useEffect(() => {
+    if (offPhone) navigate({ screen: "menu" }, { replace: true });
+  }, [offPhone]);
   const info = SCREENS.find((s) => s.id === route.screen) ?? SCREENS[0];
-  const view = SCREEN_VIEWS[route.screen];
+  const view = offPhone ? null : SCREEN_VIEWS[route.screen];
   return (
-    <div className="app">
+    <div className={phone ? "app app--phone" : "app"}>
       <header className="topbar">
         <div className="topbar__inner">
           <Wordmark />
           <nav className="topnav" aria-label="Main">
-            {SCREENS.filter((s) => s.inNav).map((s) => (
+            {SCREENS.filter((s) => s.inNav && (!phone || s.onPhone)).map((s) => (
               <a key={s.id} href={href({ screen: s.id } as Route)} aria-current={s.id === route.screen ? "page" : undefined}>
                 {s.id === "settings" ? <Icon name="settings" title="Settings" /> : s.title}
               </a>
@@ -81,7 +90,7 @@ export function App() {
           </nav>
         </div>
       </header>
-      <main className="stage">{view ? view(route) : <Placeholder info={info} />}</main>
+      <main className="stage">{offPhone ? null : view ? view(route) : <Placeholder info={info} />}</main>
     </div>
   );
 }

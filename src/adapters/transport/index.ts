@@ -24,6 +24,19 @@ export function pairingToken(): string | null {
   }
 }
 
+let phoneOverride: boolean | null = null;
+
+/** True on the Phone companion: a browser that opened HelloFork through the QR code (it carries the pairing
+ *  token). The phone shows Menu, recipe, cook mode and the Box checklist only; the rest stays on the computer. */
+export function isPhone(): boolean {
+  return phoneOverride ?? (!isTauri() && pairingToken() !== null);
+}
+
+/** Tests only: force phone mode on or off, or back to auto with null. */
+export function setPhone(on: boolean | null) {
+  phoneOverride = on;
+}
+
 let current: Transport | null = null;
 
 function pick(): Transport {
