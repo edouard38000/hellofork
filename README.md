@@ -1,97 +1,321 @@
-# Can I vibe code it? (episode template)
+<a id="readme-top"></a>
 
-Every episode of "Can I vibe code it?" starts here. A wheel picks a famous app (Tinder, Notion, Duolingo...). We spend
-**30 minutes researching** how it really works, then about 30 Claude Code agents build its core screen in parallel, one
-ticket each: the hackathon setup from the earlier recipe-video project, ready in seconds.
+<!-- PROJECT SHIELDS -->
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![MIT License][license-shield]][license-url]
 
-Every episode ships three things:
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <a href="https://github.com/edouard38000/hellofork">
+    <img src="docs/images/logo.svg" alt="HelloFork logo" width="80" height="80">
+  </a>
 
-1. **A functional demo**, for the video: it calls the real services in their **test / sandbox mode** (a test API key,
-   Stripe test mode, a dev store...), so it works for real without spending money or touching real customers.
-2. **Real foundations:** every outside service (carriers, stores, payments, logins, AI, email...) sits behind a typed
-   adapter interface in `src/adapters/<service>/`, real by default, with a test-only fake so tests run offline.
-3. **A guide** (`docs/BUILD-ON-TOP.md`) for viewers: how to run it themselves (accounts, keys, test vs live mode),
-   what's built, and what to build next.
+<h3 align="center">HelloFork</h3>
 
-Episode repos are built private and fast, with no PR review loop (PRs merge straight away), then open-sourced (MIT)
-after the video. The app is a web app (Vite + React + TypeScript with pnpm), with a minimal server only where a service's key must stay
-server-side.
+  <p align="center">
+    A free meal-kit-style weekly menu on your desktop, written by the AI you already use, with groceries through Instacart.
+    <br />
+    <a href="docs/BUILD-ON-TOP.md"><strong>Read the build-on-top guide »</strong></a>
+    <br />
+    <br />
+    <a href="https://github.com/edouard38000/hellofork/releases/latest">Download</a>
+    &middot;
+    <a href="https://github.com/edouard38000/hellofork/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/edouard38000/hellofork/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
 
-## Episode runbook
+> **Personal project, not affiliated with any meal-kit company or with Instacart.** HelloFork is free and open source. Your own AI
+> Agent (Claude Code, Codex CLI or Gemini CLI) writes the recipes and, where it can reach Instacart, fills your own
+> Instacart cart. HelloFork never pays, never checks out and never sees your passwords: you review and pay on
+> Instacart yourself.
 
-### Phase 1: Research (30 minutes)
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
 
-1. **Spin the wheel.** Note the start time on the board; research ends at +30 min.
-2. **Create the repo:** `scripts/new-episode.sh <app-slug>` (for example `scripts/new-episode.sh tinder`, or
-   `--name "Google Maps"` for a display name). It creates the private repo `edouard38000/civci-<app-slug>` from this
-   template in `~/code/`, adds the five triage labels, fills the placeholders and runs `pnpm install`. Try
-   `--dry-run` first to see every command.
-3. **Orchestrator session** in the new repo: put its session id and the clock in `docs/STATUS.md`.
-4. **Research** the real app, writing notes in `docs/research/`:
-   - how it works and its core flow (the one screen or feature we build);
-   - for each outside service (**one adapter each**): the real API, its test / sandbox mode, the free tier and
-     costs, its limits, and the account Edouard needs;
-   - the accounts and keys to create go on the board (`docs/STATUS.md`, "Accounts and keys"), so Edouard can create
-     them while the build starts.
-5. `/grill-with-docs` on the core flow, then `/to-spec`.
+<!-- ABOUT THE PROJECT -->
+## About The Project
 
-### Phase 2: Build (no fixed time limit)
+[![HelloFork's weekly Menu][product-screenshot]](docs/screenshots/menu.png)
 
-6. `/to-tickets`: **5–10 tickets.**
-   - **Ticket 1 = the contract** (`src/contract.ts`: screen list, data shapes, and every adapter
-     interface the other tickets need). Before freezing it, check every ticket's asks against it.
-   - **Adapter tickets:** one per service: `real.ts` in test mode behind the interface, a test-only `fake.ts`, its
-     `.env.example` block, and the minimal server route if the key must stay server-side (see
-     `src/adapters/README.md`).
-   - **Screen and component tickets.**
-   - **Last ticket, every episode: "Guide: fill docs/BUILD-ON-TOP.md and the README for open source".** `docs/BUILD-ON-TOP.md`
-     (accounts, keys, test vs live mode, what's built, what to build next, one section per adapter) and this README
-     rewritten for viewers: what the app is, how to run it, how to build on top.
-7. **Keys:** Edouard puts the test keys in `.env` (copied from `.env.example`). Never commit them.
-8. **One Claude Code agent per ticket**, each in its own worktree. Ticket 1 first; the rest start once it merges.
-9. **Merge as they land:** `gh pr merge <n> --squash`. Put a target time on the board if you want one.
-10. **Demo:** `pnpm dev` on `main`, on camera, in test mode.
+A meal kit costs about $10–12 a portion plus shipping, on a subscription. What people pay for is the experience: pick
+what you like, get a weekly menu that fits you, cook from a clear recipe card, and have every ingredient arrive
+without writing a shopping list. Most people who want that already pay for an AI, and grocery delivery is already a
+click away on Instacart. HelloFork ties the two together, for free.
 
-### After the video: open-source it
+- **Your Plan:** preferences (Meat & Veggies, Veggie, Quick & Easy...), people (2, 3, 4 or 6), recipes per week
+  (2–6) and anything to avoid.
+- **A weekly Menu** for this week and the next two, written by your own Agent to fit your Plan, with dish photos from
+  Pexels (your own free key) or Openverse.
+- **Recipe pages and cook mode:** amounts for 2, 3, 4 or 6 people in US units, nutrition, allergens, utensils,
+  numbered steps, timers, and a screen that stays awake.
+- **Your Box:** every ingredient for the week's picks, merged and scaled, with Pantry items (salt, oil...) shown but
+  left out of the Order.
+- **Order:** your Agent fills your Instacart cart at your Store and hands back the checkout link. Agents that can't
+  reach Instacart get a Store list with one Instacart search link per item.
+- **Video import:** paste an Instagram Reel, TikTok or YouTube link and the recipe lands on your Menu.
+- **Phone companion:** scan a QR code and cook from your phone over your home Wi-Fi.
+- **Past weeks:** what you picked and cooked, with "Cook again" for a favourite.
 
-1. `LICENSE` is already there (MIT, inherited from this template); check the year and name.
-2. **Check for secrets:** no keys, tokens or `.env` files in the tree or the history (`.env.example` holds names
-   only)
-   (`git log -p | grep -iE "api[_-]?key|secret|token|password"`, and a scanner such as `gitleaks detect` if you have
-   it). Rotate anything that ever leaked; deleting it isn't enough once the repo is public.
-3. Read `docs/BUILD-ON-TOP.md` and the README once more as a viewer would.
-4. Make it public:
-   `gh repo edit edouard38000/civci-<app-slug> --visibility public --accept-visibility-change-consequences`
-5. **From then on, new PRs follow Edouard's review-loop rule for public repos** (the automated PR review loop and the
-   merge gate). PRs no longer merge straight away.
+Everything stays on your computer, in a SQLite database in the app's data folder. HelloFork has no account, no
+server and no subscription.
 
-## What's in the box
+HelloFork was built for an episode of "Can I vibe code it?", whose video compares it with a commercial meal-kit service; the app uses
+none of that service's name, logo, recipes or photos.
 
-| Path | What it is |
-|---|---|
-| `AGENTS.md` (`CLAUDE.md` = `@AGENTS.md`) | Rules for builder agents and the Agent skills config |
-| `docs/STATUS.md` | Live status board, owned by the orchestrator: app, session id, research clock, build target, shared facts, tickets |
-| `docs/research/` | Phase 1 notes: how the real app works; per service the API, sandbox, free tier, costs, account |
-| `docs/BUILD-ON-TOP.md` | The viewer guide: accounts, keys, test vs live mode, what's built, what to build next |
-| `docs/agents/` | Matt Pocock skills config: GitHub Issues via `gh`, the five triage labels, domain docs |
-| `GLOSSARY.md`, `docs/DECISIONS.md` | Empty skeletons the grill fills in |
-| `src/contract.ts` | The shared contract, empty until ticket 1 freezes it |
-| `src/adapters/` | One folder per outside service: interface, `real.ts` (test mode by default), test-only `fake.ts`; `example/` shows the pattern |
-| `.env.example` | Every env variable, no values; copy to `.env` (git-ignored) and fill in the test keys |
-| `src/screens/`, `src/components/`, `src/data/` | One folder per ticket; `src/data/` holds static content and test fixtures |
-| `LICENSE` | MIT, so episodes are ready to open-source |
-| `.claude/settings.json` | Allows `gh pr`, `gh issue` and `pnpm` so agents don't stall on permission prompts |
-| `scripts/new-episode.sh` | Creates an episode repo from this template |
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Commands
+### Built With
 
-```sh
-pnpm install
-cp .env.example .env   # then fill in the test keys
-pnpm dev        # full-screen app shell at http://localhost:5173
-pnpm typecheck
-pnpm build
-pnpm test       # Vitest, offline (test-only fakes)
-```
+* [![Tauri][Tauri-badge]][Tauri-url] Tauri 2, the desktop shell for macOS and Windows
+* [![Rust][Rust-badge]][Rust-url] Rust, all of the logic (`crates/hellofork-core`)
+* [![React][React-badge]][React-url] React, the screens
+* [![Vite][Vite-badge]][Vite-url] Vite and TypeScript, the front-end build
+* [![SQLite][SQLite-badge]][SQLx-url] SQLite through sqlx, local storage
+* [axum](https://github.com/tokio-rs/axum), the Phone companion server
+* The Agent CLIs, run unmodified and signed in with the person's own account:
+  [Claude Code](https://code.claude.com/docs/en/setup), [Codex CLI](https://developers.openai.com/codex/cli) and
+  [Gemini CLI](https://github.com/google-gemini/gemini-cli)
+* Instacart, through Claude's Instacart connector on claude.ai
+* [yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg (through
+  [ffmpeg-sidecar](https://github.com/nathanbabcock/ffmpeg-sidecar)), for Video import
 
-pnpm comes through corepack (`corepack pnpm ...`, or `corepack enable` once) if it isn't on your PATH.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- GETTING STARTED -->
+## Getting Started
+
+### Prerequisites
+
+To **use** HelloFork you need:
+
+* A Mac (Apple silicon or Intel) or a Windows PC (x64).
+* One Agent, installed and signed in with your own account (Claude Code and Codex need a paid plan):
+  * [Claude Code](https://code.claude.com/docs/en/setup): `curl -fsSL https://claude.ai/install.sh | bash` on a Mac,
+    `irm https://claude.ai/install.ps1 | iex` in PowerShell on Windows, then `claude` to sign in;
+  * [Codex CLI](https://developers.openai.com/codex/cli): `npm install -g @openai/codex`, then `codex login`;
+  * [Gemini CLI](https://github.com/google-gemini/gemini-cli): `npm install -g @google/gemini-cli`, then `gemini`
+    to sign in.
+
+  HelloFork's onboarding finds the one you have and can open these official install and sign-in steps for you.
+* For the full cart fill: Claude Code with the **Instacart connector** added to your claude.ai account (onboarding
+  walks you through it). Other Agents get the Store list instead.
+* Optional: a free [Pexels API key](https://www.pexels.com/api/) for nicer dish photos. Without one, photos come from
+  Openverse.
+
+To **run it from source** you also need Node 22+ with pnpm 12 (`corepack enable`; on Node 25+, `npm i -g corepack` first), Rust 1.94+ and
+[Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+
+### Installation
+
+**Download (most people):**
+
+If the releases page is still empty, the first release isn't out yet: run HelloFork from source (below).
+
+
+1. Open the [latest release](https://github.com/edouard38000/hellofork/releases/latest).
+2. On a Mac, download the `.dmg`, open it and drag HelloFork to Applications. On Windows, download the
+   `-setup.exe` and run it. Windows shows a SmartScreen warning on first install because the installer isn't
+   code-signed yet: choose "More info", then "Run anyway".
+3. Open HelloFork and follow the onboarding: your Agent, Instacart, your Store, then your Plan.
+
+**Run from source:**
+
+1. Clone the repo
+   ```sh
+   git clone https://github.com/edouard38000/hellofork.git
+   cd hellofork
+   ```
+2. Install the front-end packages
+   ```sh
+   corepack enable
+   pnpm install
+   ```
+3. Fetch the pinned yt-dlp build that Video import bundles (checked against its SHA-256, never committed)
+   ```sh
+   sh scripts/fetch-yt-dlp.sh
+   ```
+4. Start the desktop app (the first Rust build takes a few minutes)
+   ```sh
+   pnpm tauri dev
+   ```
+5. Optional: run it on a clean data folder instead of your usual one
+   ```sh
+   HELLOFORK_DATA_DIR="$HOME/hellofork-demo" pnpm tauri dev
+   ```
+
+The tests run offline, with no Agent and no keys: `pnpm test` for the screens and `cargo test -p hellofork-core` for
+the core. [`docs/BUILD-ON-TOP.md`](docs/BUILD-ON-TOP.md) is the full guide.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- USAGE EXAMPLES -->
+## Usage
+
+**1. Pick your Agent.** Onboarding finds Claude Code, Codex CLI or Gemini CLI on your computer, checks that it's
+signed in, and checks whether it can reach Instacart.
+
+![Which AI do you use?](docs/screenshots/choose-agent.png)
+
+**2. Set your Plan.** Preferences, people, recipes per week and anything to avoid.
+
+![Your plan](docs/screenshots/plan.png)
+
+**3. Pick from your Menu.** Your Agent writes a Menu for each week. Filter it, swap a recipe you don't like, and add
+as many as your Plan has.
+
+![Menu](docs/screenshots/menu.png)
+
+**4. Read the recipe and cook.** Switch between 2, 3, 4 and 6 servings and the amounts follow. Cook mode shows one
+big step at a time with that step's ingredients and timer, and keeps the screen on.
+
+![Recipe page](docs/screenshots/recipe.png)
+
+![Cook mode](docs/screenshots/cook.png)
+
+**5. Check your Box and Order.** The Box merges every ingredient for the week. Press Order and your Agent fills your
+Instacart cart, asking first if the cart already has items. You get the checkout link and pay on Instacart.
+
+![Your box](docs/screenshots/box.png)
+
+![Checkout](docs/screenshots/order.png)
+
+**6. Come back to favourites.** Past weeks shows what you picked and cooked.
+
+![Past weeks](docs/screenshots/past-weeks.png)
+
+**7. Cook from your phone.** "Open on your phone" shows a QR code. Your phone gets the Menu, the recipes, cook mode
+and the Box checklist over your Wi-Fi.
+
+<img src="docs/screenshots/phone-cook.png" alt="Cook mode on the phone" width="300">
+
+The screenshots show sample recipes; the dish photos are from Openverse (see [Acknowledgments](#acknowledgments)).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ROADMAP -->
+## Roadmap
+
+- [x] Desktop app for macOS and Windows: onboarding, Plan, Menu, recipe page, cook mode, Box, Order, Past weeks,
+  Video import, Phone companion
+- [ ] **The MCP App version:** HelloFork inside Claude chat, on every Claude plan and on phones, sharing the same core
+- [ ] First release, `v0.1.0`: signing secrets, a release dry run, a Mac app that opens without a Gatekeeper warning,
+  and an updater that finds it
+- [ ] A code-signed Windows installer (no SmartScreen warning)
+- [ ] Cook mode amounts that follow the servings switch inside the step text (they stay at the recipe's base servings
+  today)
+- [ ] Fractions instead of decimals in the Box's size hints ("¼ oz", not "0.25 oz")
+- [ ] The same calories on the Menu card and the recipe page (the card is written before the full recipe)
+
+See the [open issues](https://github.com/edouard38000/hellofork/issues) for the full list of proposed features
+and known issues.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTRIBUTING -->
+## Contributing
+
+Contributions are welcome. If you have an idea that would make HelloFork better, fork the repo and open a pull
+request, or open an issue with the "enhancement" label. Start with [`docs/BUILD-ON-TOP.md`](docs/BUILD-ON-TOP.md),
+[`GLOSSARY.md`](GLOSSARY.md) (the app's words) and [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add an amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a pull request
+
+Before you open it, run `pnpm typecheck`, `pnpm build`, `pnpm test`, `cargo fmt --all --check`,
+`cargo clippy -p hellofork-core --all-targets -- -D warnings` and `cargo test -p hellofork-core`.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Top contributors:
+
+<a href="https://github.com/edouard38000/hellofork/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=edouard38000/hellofork" alt="contrib.rocks image" />
+</a>
+
+<!-- LICENSE -->
+## License
+
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTACT -->
+## Contact
+
+Maintainer: [@edouard38000](https://github.com/edouard38000)
+
+Questions and bugs: [open an issue](https://github.com/edouard38000/hellofork/issues)
+
+Project Link: [https://github.com/edouard38000/hellofork](https://github.com/edouard38000/hellofork)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* The maintainer's earlier recipe-video project: HelloFork's recipe model, scaling, video pipeline and
+  screens started from its code
+* [Openverse](https://openverse.org/), openly licensed dish photos when you haven't added a Pexels key
+* [Pexels](https://www.pexels.com/), free dish photos with your own API key
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the shape of this README
+* Dish photos in the screenshots, all [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), found on Openverse:
+  [baked wings with a soy/honey glaze](https://www.flickr.com/photos/7927684@N03/10890372824) by jeffreyw,
+  [smoked sweet potato tacos](https://www.flickr.com/photos/68147320@N02/27872040352) by T.Tseng and
+  [Salmon + Veggies](https://www.flickr.com/photos/155807330@N05/44493005854) by ella.o
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[contributors-shield]: https://img.shields.io/github/contributors/edouard38000/hellofork.svg?style=for-the-badge
+[contributors-url]: https://github.com/edouard38000/hellofork/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/edouard38000/hellofork.svg?style=for-the-badge
+[forks-url]: https://github.com/edouard38000/hellofork/network/members
+[stars-shield]: https://img.shields.io/github/stars/edouard38000/hellofork.svg?style=for-the-badge
+[stars-url]: https://github.com/edouard38000/hellofork/stargazers
+[issues-shield]: https://img.shields.io/github/issues/edouard38000/hellofork.svg?style=for-the-badge
+[issues-url]: https://github.com/edouard38000/hellofork/issues
+[license-shield]: https://img.shields.io/github/license/edouard38000/hellofork.svg?style=for-the-badge
+[license-url]: https://github.com/edouard38000/hellofork/blob/main/LICENSE
+[product-screenshot]: docs/screenshots/menu.png
+[Tauri-badge]: https://img.shields.io/badge/Tauri_2-24C8D8?style=for-the-badge&logo=tauri&logoColor=white
+[Tauri-url]: https://v2.tauri.app/
+[Rust-badge]: https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white
+[Rust-url]: https://www.rust-lang.org/
+[React-badge]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
+[React-url]: https://react.dev/
+[Vite-badge]: https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white
+[Vite-url]: https://vite.dev/
+[SQLite-badge]: https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white
+[SQLx-url]: https://github.com/launchbadge/sqlx
