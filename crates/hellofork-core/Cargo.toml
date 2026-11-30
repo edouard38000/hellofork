@@ -15,6 +15,10 @@ thiserror.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
 clap.workspace = true
+reqwest.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["net", "io-util"] }
 
 [[bin]]
 name = "hellofork-dev"

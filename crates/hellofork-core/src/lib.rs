@@ -3,6 +3,7 @@
 
 pub mod api;
 pub mod error;
+pub mod photos;
 pub mod schema;
 pub mod types;
 

@@ -18,3 +18,5 @@ thiserror = "2.0.21"
 anyhow = "1.0.104"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 clap = { version = "4.5.60", features = ["derive"] }
+# HTTP for the outside services (Pexels, Openverse). Default TLS (rustls + the OS trust store).
+reqwest = { version = "0.13.5", features = ["json", "query"] }

@@ -131,12 +131,18 @@ fn sample_args(method: &str) -> Value {
     }
 }
 
+/// Methods a ticket has filled in (they have their own tests). One line per method, so tickets merge cleanly.
+const BUILT: &[&str] = &[
+    "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
+    "settings.setPexelsKey", // ticket #6
+];
+
 #[tokio::test]
 async fn every_method_is_a_not_built_yet_stub() {
     let core = Core::new(CoreConfig {
         data_dir: std::env::temp_dir().join("hellofork-contract-test"),
     });
-    for method in api::METHOD_NAMES {
+    for method in api::METHOD_NAMES.iter().filter(|m| !BUILT.contains(m)) {
         let err = core
             .call(method, sample_args(method))
             .await
