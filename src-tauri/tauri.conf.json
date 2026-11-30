@@ -41,6 +41,9 @@
     "targets": [
       "app"
     ],
+    "externalBin": [
+      "binaries/yt-dlp"
+    ],
     "category": "Lifestyle",
     "shortDescription": "Plan a week of recipes with your own AI",
     "icon": [

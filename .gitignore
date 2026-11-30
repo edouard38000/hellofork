@@ -14,3 +14,6 @@ target/
 *.db
 *.db-wal
 *.db-shm
+
+# The yt-dlp sidecar, downloaded by scripts/fetch-yt-dlp.sh (ticket #12); never committed
+src-tauri/binaries/yt-dlp-*

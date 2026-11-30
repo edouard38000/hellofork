@@ -24,6 +24,7 @@ jsonschema = { version = "0.63", default-features = false }
 fancy-regex.workspace = true
 unicode-normalization.workspace = true
 keepawake = "0.6.1"
+ffmpeg-sidecar = { version = "2.7.1", default-features = false, features = ["download_ffmpeg"] }
 
 [dev-dependencies]
 tempfile.workspace = true

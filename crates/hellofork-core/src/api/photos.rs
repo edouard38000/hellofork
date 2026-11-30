@@ -45,9 +45,7 @@ mod tests {
     async fn the_saved_key_sends_photos_find_to_pexels() {
         use crate::photos::tests::{OPENVERSE, PEXELS, mock};
         let dir = fresh_dir("photos-wiring");
-        let core = Core::new(CoreConfig {
-            data_dir: dir.clone(),
-        });
+        let core = Core::new(CoreConfig::new(dir.clone()));
         let m = mock(vec![
             ("/v1/search", 200, PEXELS),
             ("/v1/images", 200, OPENVERSE),
@@ -80,9 +78,7 @@ mod tests {
     #[tokio::test]
     async fn the_pexels_key_goes_in_and_only_its_presence_comes_back() {
         let dir = fresh_dir("photos-api");
-        let core = Core::new(CoreConfig {
-            data_dir: dir.clone(),
-        });
+        let core = Core::new(CoreConfig::new(dir.clone()));
         assert!(!core.pexels_key_set());
 
         let settings = core
@@ -105,7 +101,7 @@ mod tests {
     #[tokio::test]
     async fn an_empty_query_finds_nothing_without_a_request() {
         let dir = fresh_dir("photos-q");
-        let core = Core::new(CoreConfig { data_dir: dir });
+        let core = Core::new(CoreConfig::new(dir));
         assert_eq!(core.find_photo("  ".into()).await.unwrap(), None);
     }
 }

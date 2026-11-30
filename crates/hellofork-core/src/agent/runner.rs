@@ -58,11 +58,15 @@ pub fn claude_tool_args(allowed: &[&str]) -> Vec<String> {
         return Vec::new();
     }
     let allowed: Vec<&str> = allowed.iter().copied().filter(|t| !t.is_empty()).collect();
-    let mut builtin: Vec<&str> = allowed
-        .iter()
-        .copied()
-        .filter(|t| !t.starts_with("mcp__"))
-        .collect();
+    // A permission rule such as `Read(//frames/**)` pre-approves the tool on those paths only; `--tools` takes the
+    // tool's bare name.
+    let mut builtin: Vec<&str> = Vec::new();
+    for t in allowed.iter().filter(|t| !t.starts_with("mcp__")) {
+        let name = t.split('(').next().unwrap_or(t);
+        if !builtin.contains(&name) {
+            builtin.push(name);
+        }
+    }
     if allowed.iter().any(|t| t.starts_with("mcp__")) && !builtin.contains(&"ToolSearch") {
         builtin.push("ToolSearch");
     }
@@ -927,6 +931,13 @@ mod tests {
         // Built-in tools pass through `--tools`; no Instacart tool named, all three denied.
         let a = claude_tool_args(&["Read"]);
         assert_eq!(flag(&a, "--tools"), "Read");
+        // A permission rule keeps its path in `--allowedTools`; `--tools` gets the bare name, once.
+        let a = claude_tool_args(&["Read(//data/videos/j1/frames/**)", "Read"]);
+        assert_eq!(flag(&a, "--tools"), "Read");
+        assert_eq!(
+            flag(&a, "--allowedTools"),
+            "Read(//data/videos/j1/frames/**),Read"
+        );
         assert_eq!(flag(&a, "--disallowedTools").split(',').count(), 3);
         // No tool at all: no built-in tool, nothing pre-approved, every Instacart tool denied.
         let a = claude_tool_args(NO_TOOLS);

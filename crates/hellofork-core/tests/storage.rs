@@ -18,9 +18,7 @@ fn fixture<T: DeserializeOwned>(name: &str) -> T {
 }
 
 fn core(dir: &Path) -> Core {
-    Core::new(CoreConfig {
-        data_dir: dir.to_path_buf(),
-    })
+    Core::new(CoreConfig::new(dir.to_path_buf()))
 }
 
 fn date(y: i32, m: u32, d: u32) -> NaiveDate {

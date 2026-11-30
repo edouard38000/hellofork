@@ -27,6 +27,12 @@ struct Cli {
     /// The data folder the core uses (default: ./.hellofork-dev).
     #[arg(long, global = true, default_value = ".hellofork-dev")]
     data_dir: PathBuf,
+    /// The yt-dlp Video import runs (default: yt-dlp on PATH or in the usual install folders).
+    #[arg(long, global = true)]
+    yt_dlp: Option<PathBuf>,
+    /// The ffmpeg Video import runs (default: `<data dir>/bin/ffmpeg`, downloaded on first use).
+    #[arg(long, global = true)]
+    ffmpeg: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -39,6 +45,13 @@ enum Command {
         /// The arguments as a JSON object (default: none).
         #[arg(default_value = "null")]
         args: String,
+    },
+    /// Import a recipe video onto a week's Menu and wait for the import to end (`videoImport.start` only starts
+    /// it, and this process would exit before it finished). Prints the final Job.
+    ImportVideo {
+        url: String,
+        /// The week, e.g. 2026-W49 (default: this week).
+        week: Option<String>,
     },
     /// List every core API method (`*` marks the desktop-only ones).
     Methods,
@@ -64,17 +77,44 @@ fn print(v: &Value) {
 #[tokio::main]
 async fn main() -> anyhow::Result<ExitCode> {
     let cli = Cli::parse();
+    let config = CoreConfig {
+        yt_dlp: cli.yt_dlp,
+        ffmpeg: cli.ffmpeg,
+        ..CoreConfig::new(cli.data_dir)
+    };
     match cli.command {
         Command::Call { method, args } => {
             let args: Value = serde_json::from_str(&args)
                 .map_err(|e| anyhow::anyhow!("the arguments are not JSON: {e}"))?;
-            let core = Core::new(CoreConfig {
-                data_dir: cli.data_dir,
-            });
+            let core = Core::new(config);
             match core.call(&method, args).await {
                 Ok(v) => {
                     print(&v);
                     Ok(ExitCode::SUCCESS)
+                }
+                Err(e) => {
+                    print(&serde_json::to_value(&e)?);
+                    Ok(ExitCode::FAILURE)
+                }
+            }
+        }
+        Command::ImportVideo { url, week } => {
+            let core = Core::new(config);
+            let week = week
+                .unwrap_or_else(|| hellofork_core::weeks::week_id(hellofork_core::weeks::today()));
+            let result = async {
+                let store = core.store().await?;
+                hellofork_core::video::import_now(store, &core.video_importer(), &url, &week).await
+            }
+            .await;
+            match result {
+                Ok(job) => {
+                    print(&serde_json::to_value(&job)?);
+                    Ok(if job.status == hellofork_core::types::JobStatus::Failed {
+                        ExitCode::FAILURE
+                    } else {
+                        ExitCode::SUCCESS
+                    })
                 }
                 Err(e) => {
                     print(&serde_json::to_value(&e)?);

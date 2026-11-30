@@ -6,6 +6,7 @@ import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
 import { PexelsKey } from "../../components/PexelsKey/PexelsKey";
+import { BrowserCookies } from "../../components/BrowserCookies/BrowserCookies";
 import "../../components/OnboardingStep/onboarding.css";
 
 const LABEL: Record<AgentKind, string> = { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" };
@@ -72,6 +73,7 @@ const SECTIONS: ((s: SettingsData, reload: () => void) => ReactNode)[] = [
   (s) => <AgentSection key="agent" s={s} />,
   (s) => <StoreSection key="store" s={s} />,
   (s, reload) => <PexelsKey key="pexels" keySet={s.pexelsKeySet} onSaved={reload} />,
+  (s, reload) => <BrowserCookies key="cookies" value={s.cookieBrowser} onSaved={reload} />,
 ];
 
 export function Settings() {

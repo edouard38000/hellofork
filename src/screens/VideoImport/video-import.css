@@ -1,0 +1,108 @@
+/* Video import (ticket #12). */
+.video-import {
+  display: grid;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px var(--hf-gutter) 48px;
+}
+.video-import h1 {
+  font-family: var(--hf-font-display);
+  font-size: var(--hf-text-32);
+  margin: 0 0 8px;
+}
+.video-import h2 {
+  font-family: var(--hf-font-display);
+  font-size: var(--hf-text-20);
+  margin: 0 0 8px;
+}
+.video-import__form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.video-import__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.video-import__week {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.video-import__week select {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--hf-radius-button);
+  border: 1.5px solid var(--hf-line-strong);
+  background: var(--hf-surface);
+  font-size: var(--hf-text-16);
+}
+.video-import__job {
+  display: grid;
+  gap: 12px;
+}
+.video-import__src {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.video-import__steps {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px;
+}
+.video-import__step {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hf-line);
+  color: var(--hf-faint);
+}
+.video-import__step:last-child {
+  border-bottom: 0;
+}
+.video-import__step[data-state="active"],
+.video-import__step[data-state="done"] {
+  color: var(--hf-dark);
+}
+.video-import__step-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hf-sunk);
+}
+.video-import__step[data-state="done"] .video-import__step-icon {
+  background: var(--hf-green-soft);
+  color: var(--hf-green);
+}
+.video-import__step-text {
+  display: grid;
+  gap: 2px;
+  font-weight: 500;
+}
+.video-import__step-text small {
+  font-weight: 400;
+  font-size: var(--hf-text-14);
+  color: var(--hf-muted);
+}
+.video-import__step-state {
+  color: var(--hf-green);
+}
+.video-import__history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.video-import__history strong {
+  overflow-wrap: anywhere;
+}

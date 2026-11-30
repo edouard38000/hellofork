@@ -15,6 +15,7 @@ import { MenuScreen } from "./screens/Menu/MenuScreen";
 import { PlanPicker } from "./screens/PlanPicker/PlanPicker";
 import { PickStore } from "./screens/PickStore/PickStore";
 import { Settings } from "./screens/Settings/Settings";
+import { VideoImportScreen } from "./screens/VideoImport/VideoImportScreen";
 import { Welcome } from "./screens/Welcome/Welcome";
 import { useOnboardingGate } from "./screens/Welcome/useOnboardingGate";
 
@@ -56,6 +57,7 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   cook: (route) => (route.screen === "cook" ? <CookScreen key={route.id} id={route.id} week={route.week} /> : null),
   plan: () => <PlanPicker />,
   menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
+  "video-import": () => <VideoImportScreen />,
 };
 
 export function App() {

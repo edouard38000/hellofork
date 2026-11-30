@@ -13,6 +13,7 @@ pub mod schema;
 pub mod shopping;
 pub mod store;
 pub mod types;
+pub mod video;
 pub mod weeks;
 
 pub use api::{Core, CoreConfig};

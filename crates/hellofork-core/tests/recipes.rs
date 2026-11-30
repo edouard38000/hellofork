@@ -293,9 +293,7 @@ async fn a_week_is_written_picked_cards_first() {
 }
 
 fn core(dir: &Path) -> Core {
-    Core::new(CoreConfig {
-        data_dir: dir.to_path_buf(),
-    })
+    Core::new(CoreConfig::new(dir.to_path_buf()))
 }
 
 /// "12 oz", "1.5 lb" for an ingredient of the scaled Recipe.

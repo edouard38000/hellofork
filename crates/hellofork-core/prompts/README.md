@@ -19,5 +19,6 @@ run can always say which prompt it used. `{{name}}` marks a value the core fills
 | `recipe.v1.txt` | `recipe.write`, a week's background Recipes (`crate::recipes`) | The full Recipe for one Menu card, fitting the Plan's avoid-lists, for 2 servings in US units |
 | `menu_cards.v1.txt` | `menu.writeMenu` | About 3x recipes-per-week Menu cards that fit the Plan and its avoid-list, varied proteins, a concrete photo phrase each |
 | `swap_card.v1.txt` | `menu.swapCard` | One replacement card, different from the swapped card and the rest of the week |
+| `video_import.v1.txt` | `videoImport.start` (`crate::video`) | One video's recipe from its caption, a page the caption links to, the creator's comments, then its subtitles and keyframes (frames passed as files), US units; `no_recipe` with the reason when the video cooks no dish, never an invented one; the frame showing the finished dish |
 
 Other tickets add theirs next to these (Menu cards, full Recipe, swap, Video import, Order, Store list).

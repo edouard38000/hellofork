@@ -168,9 +168,7 @@ fn box_lines_round_trip_as_the_contract_says() {
 
 #[tokio::test]
 async fn the_core_refuses_a_week_that_is_not_an_iso_week() {
-    let core = Core::new(CoreConfig {
-        data_dir: tempfile::tempdir().unwrap().keep(),
-    });
+    let core = Core::new(CoreConfig::new(tempfile::tempdir().unwrap().keep()));
     let err = core.get_box("../../etc".into()).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidArgs);
     let err = core
@@ -193,9 +191,7 @@ async fn the_box_follows_the_picks_and_keeps_the_persons_marks() {
     let dir = tempfile::tempdir().unwrap();
     let week = weeks::week_id(weeks::today());
     {
-        let core = Core::new(CoreConfig {
-            data_dir: dir.path().to_path_buf(),
-        });
+        let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
         core.save_plan(fixture("plan.json")).await.unwrap();
         let store = core.store().await.unwrap();
         store.start_menu(&week, None).await.unwrap();
@@ -243,9 +239,7 @@ async fn the_box_follows_the_picks_and_keeps_the_persons_marks() {
             .unwrap_err();
         assert_eq!(err.code, ErrorCode::NotFound);
     }
-    let core = Core::new(CoreConfig {
-        data_dir: dir.path().to_path_buf(),
-    });
+    let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
     let b = core.get_box(week).await.unwrap();
     let butter = line(&b, "Butter");
     assert!(!butter.pantry && butter.pantry_set_by_you);

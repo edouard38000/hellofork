@@ -24,5 +24,6 @@ tauri-plugin-log = "2.10.2"
 # One HelloFork per data folder: a second launch focuses the open window (the core fails unfinished jobs when it
 # opens its store, so a second process would break the first one's live jobs).
 tauri-plugin-single-instance = "2.5.5"
-# The yt-dlp sidecar slot (ticket #11, Video import): Tauri's `externalBin` + this plugin, see `binaries/README.md`.
+# The yt-dlp sidecar (ticket #12, Video import): Tauri's `externalBin` + this plugin's sidecar path, see
+# `binaries/README.md`. The core starts yt-dlp itself, so no shell permission is granted to the window.
 tauri-plugin-shell = "2.6.0"

@@ -889,6 +889,19 @@ impl Store {
         Ok(rows.iter().map(|r| r.get("recipe_id")).collect())
     }
 
+    /// The most recent jobs of one kind, newest first (`videoImport.list`).
+    pub async fn jobs_of_kind(&self, kind: JobKind, limit: u32) -> Result<Vec<Job>> {
+        let rows = sqlx::query(
+            "SELECT body FROM jobs WHERE kind = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+        )
+        .bind(enum_str(&kind)?)
+        .bind(i64::from(limit))
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        rows.iter().map(body).collect()
+    }
+
     /// The most recent jobs, newest first.
     pub async fn recent_jobs(&self, limit: u32) -> Result<Vec<Job>> {
         let rows =

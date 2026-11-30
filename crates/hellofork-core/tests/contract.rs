@@ -172,14 +172,15 @@ const BUILT: &[&str] = &[
     // Ticket #8 (Menu writing, swap): tests/menu.rs. They run the person's Agent.
     "menu.writeMenu",
     "menu.swapCard",
+    // Ticket #12 (Video import): tests/video_import.rs. They run yt-dlp, ffmpeg and the Agent.
+    "videoImport.start",
+    "videoImport.list",
 ];
 
 #[tokio::test]
 async fn every_unbuilt_method_is_a_not_built_yet_stub() {
     let dir = tempfile::tempdir().unwrap();
-    let core = Core::new(CoreConfig {
-        data_dir: dir.path().to_path_buf(),
-    });
+    let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
     for method in api::METHOD_NAMES.iter().filter(|m| !BUILT.contains(m)) {
         let err = core
             .call(method, sample_args(method))
@@ -193,9 +194,7 @@ async fn every_unbuilt_method_is_a_not_built_yet_stub() {
 #[tokio::test]
 async fn bad_calls_name_the_problem() {
     let dir = tempfile::tempdir().unwrap();
-    let core = Core::new(CoreConfig {
-        data_dir: dir.path().to_path_buf(),
-    });
+    let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
     let err = core.call("menu.nope", Value::Null).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::UnknownMethod);
     let err = core.call("menu.getMenu", json!({})).await.unwrap_err();

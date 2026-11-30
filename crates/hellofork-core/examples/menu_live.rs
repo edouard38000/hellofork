@@ -20,9 +20,7 @@ async fn main() {
     let dir = keep.clone().unwrap_or_else(|| {
         std::env::temp_dir().join(format!("hellofork-menu-live-{}", std::process::id()))
     });
-    let core = Core::new(CoreConfig {
-        data_dir: dir.clone(),
-    });
+    let core = Core::new(CoreConfig::new(dir.clone()));
     let agent = std::env::var("AGENT").unwrap_or_else(|_| "claude".into());
     core.call(
         "menu.savePlan",
