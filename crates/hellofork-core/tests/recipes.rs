@@ -20,6 +20,7 @@ if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
 n=1
 while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
 cat > "$DIR/prompt.$n"
+while [ -f "$DIR/hold" ]; do sleep 0.01; done
 if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
 exit 0
 "#;
@@ -53,6 +54,15 @@ impl Fake {
     fn answer(&self, n: Option<usize>, text: &str) {
         let name = n.map_or("out".to_string(), |n| format!("out.{n}"));
         std::fs::write(self.path().join(name), claude_out(text)).unwrap();
+    }
+
+    /// Every run waits before answering until [`Fake::release`].
+    fn hold(&self) {
+        std::fs::write(self.path().join("hold"), "").unwrap();
+    }
+
+    fn release(&self) {
+        std::fs::remove_file(self.path().join("hold")).unwrap();
     }
 
     fn runs(&self) -> usize {
@@ -233,6 +243,8 @@ async fn a_recipe_still_bad_after_the_retry_fails_the_job() {
 async fn recipe_write_runs_in_the_background_and_get_answers_null_until_saved() {
     let fake = Fake::new();
     fake.answer(None, &draft_json().to_string());
+    // The Agent holds its answer until released, so the first Job is surely still running at the second ask.
+    fake.hold();
     let store = store_with_cards(&[]).await;
 
     let job = recipes::start(&store, fake.runner(), CHICKEN)
@@ -244,6 +256,9 @@ async fn recipe_write_runs_in_the_background_and_get_answers_null_until_saved() 
         .await
         .unwrap();
     assert_eq!(again.id, job.id);
+    // Nothing is saved while the Agent is still writing.
+    assert_eq!(store.recipe(CHICKEN).await.unwrap(), None);
+    fake.release();
 
     let mut done = None;
     for _ in 0..200 {
