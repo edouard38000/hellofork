@@ -1,6 +1,6 @@
-# Build on top of this <App> clone
+# Build on top of this the meal-kit service clone
 
-This repo comes from an episode of "Can I vibe code it?": we researched how **<App>** works for 30 minutes, then
+This repo comes from an episode of "Can I vibe code it?": we researched how **the meal-kit service** works for 30 minutes, then
 Claude Code agents built its core screen in parallel. It talks to **real services**, in their test / sandbox mode by
 default. This guide shows how to run it yourself, what's built, and what to build next.
 
@@ -8,9 +8,9 @@ default. This guide shows how to run it yourself, what's built, and what to buil
 
 ## What this is and isn't
 
-- **It is** a working foundation: the core flow of <App> (<the core screen>), wired to real services through typed
+- **It is** a working foundation: the core flow of the meal-kit service (<the core screen>), wired to real services through typed
   adapters (`src/adapters/`), runnable for free in test mode.
-- **It isn't** a full replacement for <App>: <what's missing, e.g. no accounts, no database, no notifications, one
+- **It isn't** a full replacement for the meal-kit service: <what's missing, e.g. no accounts, no database, no notifications, one
   country, no edge cases>. It was built fast for a video; read the code before trusting it with real money or real
   customers.
 

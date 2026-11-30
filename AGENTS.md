@@ -1,6 +1,6 @@
-# Can I vibe code it? — <App>
+# Can I vibe code it? — a meal-kit app
 
-One episode of "Can I vibe code it?": 30 minutes of research on **<App>**, then about 30 Claude Code agents build its
+One episode of "Can I vibe code it?": 30 minutes of research on **the meal-kit service**, then about 30 Claude Code agents build its
 core screen in parallel, one ticket each. Every episode ships a functional demo that calls the real services in their
 test / sandbox mode, real foundations (every outside service behind a typed adapter), and a guide for viewers to run it
 themselves and build on top (`docs/BUILD-ON-TOP.md`). The orchestrator session owns the research, the spec, the tickets, `docs/STATUS.md`
@@ -53,7 +53,7 @@ issue your ticket links to, `docs/research/`, and `src/contract.ts`.
 
 ### Issue tracker
 
-Issues and tickets live in GitHub Issues on <owner>/<repo>, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and tickets live in GitHub Issues on edouard38000/hellofork, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

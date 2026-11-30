@@ -1,4 +1,4 @@
-# <App> live status board
+# the meal-kit service live status board
 
 **Owned by the orchestrator.** Every session reads this file on `main`
 (`git fetch origin main && git show origin/main:docs/STATUS.md`) **before starting a step and before opening a PR**.
@@ -11,7 +11,7 @@ the sessions it affects.
 
 | What | Value |
 |---|---|
-| App being cloned | <App> |
+| App being cloned | the meal-kit service |
 | Core screen | <the one screen / feature we clone> |
 | Research | `docs/research/` |
 | Spec | #<spec-issue> |

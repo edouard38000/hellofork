@@ -1,4 +1,4 @@
-# <App> glossary
+# the meal-kit service glossary
 
 The words for the app this episode clones. Filled by the orchestrator during `grill-with-docs`; type names in
 `src/contract.ts` use the same words. One entry per term:
