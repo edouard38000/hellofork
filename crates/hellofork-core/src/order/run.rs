@@ -11,13 +11,16 @@
 //!    went in (`prompts/order_fill.v1.txt`, answered as [`FillReport`]).
 //! 4. `done`: the [`OrderResult`] is saved through storage; `order.getResult` reads it back.
 //!
-//! Both runs pre-approve only Claude's Instacart cart tool (`--allowedTools`). That doesn't take the other tools
-//! away: in a `-p` run a tool that needs permission is refused unless the person's own Claude settings allow it,
-//! and tools that need none (Read) stay usable. The prompts forbid every other tool and any write outside the one
+//! Both runs are held to Claude's Instacart cart tool (`crate::agent::claude_tool_args`): `--tools ToolSearch`
+//! takes every other built-in tool away (Read, Bash, WebFetch...), `--disallowedTools` the Instacart retailers and
+//! product search tools, and `--allowedTools` pre-approves the cart tool. `--allowedTools` alone would take
+//! nothing away. The person's other connectors' tools stay listed, but a `-p` run refuses them unless the
+//! person's own Claude settings allow them. The prompts forbid every other tool and any write outside the one
 //! fill call. Codex and Gemini get no tool list at all: there the prompt is the only limit.
 //!
 //! The fill run is never retried with the cart tool: a report that isn't valid JSON is rewritten by a second run
-//! with no tools (`prompts/order_report.v1.txt`), so the cart is written once.
+//! with no tools (`prompts/order_report.v1.txt`; `NO_TOOLS`: for Claude, `--tools ""` and every Instacart tool
+//! denied), so the cart is written once.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
@@ -28,7 +31,7 @@ use serde::{Deserialize, Serialize};
 use super::fill::{FillLine, FillSource, fill_list, norm};
 use super::links::search_url;
 use crate::agent::prompts::{JSON_ONLY, ORDER_CART_CHECK, ORDER_FILL, ORDER_REPORT};
-use crate::agent::{AgentRunner, RunRequest, extract_json, schema_of};
+use crate::agent::{AgentRunner, NO_TOOLS, RunRequest, extract_json, schema_of};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{Store as Db, now};
 use crate::types::{
@@ -573,7 +576,7 @@ async fn fill_run(runner: &AgentRunner, pending: &Pending, prompt: &str) -> Resu
     let previous: String = out.text.trim().chars().take(12_000).collect();
     let repair = ORDER_REPORT.render(&[("store", &pending.store.name), ("previous", &previous)]);
     let (report, _) = runner
-        .run_json::<FillReport>(pending.agent, &repair, &[], &[])
+        .run_json::<FillReport>(pending.agent, &repair, &[], NO_TOOLS)
         .await?;
     Ok(report)
 }

@@ -350,10 +350,13 @@ async fn claude_reach_looks_again_when_the_connector_is_still_pending() {
 #[tokio::test]
 async fn claude_lists_stores_with_read_only_instacart_tools() {
     let fake = Fake::new("claude");
+    // What the claude.ai Instacart retailers tool gives today: names only, so most slugs are derived.
     let answer = json!({"stores": [
-        {"id": "safeway", "name": "Safeway", "logoUrl": "https://example.com/safeway.png"},
-        {"id": "", "name": "Sprouts Farmers Market", "logoUrl": null},
-        {"id": "safeway", "name": "Safeway again", "logoUrl": null}
+        {"name": "Safeway", "slug": "safeway", "logoUrl": "https://example.com/safeway.png"},
+        {"name": "Sprouts Farmers Market", "slug": null, "logoUrl": null},
+        {"name": "Smart & Final", "slug": "Smart & Final", "logoUrl": null},
+        {"name": "CVS®", "slug": null, "logoUrl": null},
+        {"name": "Safeway", "slug": null, "logoUrl": null}
     ]});
     fake.write("out", &claude_out(INSTACART, &answer.to_string()));
     let stores = fake
@@ -361,15 +364,34 @@ async fn claude_lists_stores_with_read_only_instacart_tools() {
         .list_stores(AgentKind::Claude, "94110")
         .await
         .unwrap();
-    assert_eq!(stores.len(), 2);
+    let ids: Vec<&str> = stores.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["safeway", "sprouts", "smart-final", "cvs"]);
     assert_eq!(stores[0].name, "Safeway");
-    assert_eq!(stores[1].id, "sprouts-farmers-market");
+    assert_eq!(stores[3].name, "CVS®");
     assert_eq!(stores[1].source, StoreSource::Instacart);
+    // Every id makes a Store search link on Instacart, not the all-Instacart fallback.
+    for s in &stores {
+        assert_eq!(
+            hellofork_core::order::search_url(Some(s), "garlic"),
+            format!("https://www.instacart.com/store/{}/s?k=garlic", s.id)
+        );
+    }
     assert!(fake.prompt(1).contains("94110"));
+    assert!(fake.prompt(1).contains("Never make a slug up"));
     let args = fake.args();
-    assert!(args.contains("mcp__claude_ai_Instacart__retailers"));
+    let after = |flag: &str| {
+        let rest = &args[args
+            .find(flag)
+            .unwrap_or_else(|| panic!("{flag} in {args}"))
+            + flag.len()..];
+        rest.split_whitespace().next().unwrap_or("").to_string()
+    };
+    assert_eq!(
+        after("--allowedTools"),
+        "mcp__claude_ai_Instacart__retailers"
+    );
     assert!(
-        !args.contains("Instacart__cart"),
+        after("--disallowedTools").contains("mcp__claude_ai_Instacart__cart"),
         "the Store list never gets the cart tool"
     );
 

@@ -8,6 +8,7 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
+use unicode_normalization::UnicodeNormalization;
 
 use super::prompts::{INSTACART_REACH, INSTACART_RETAILERS};
 use super::runner::{AgentRunner, McpServer};
@@ -15,11 +16,9 @@ use super::{claude_connector_setup, now_rfc3339, spec};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::types::{AgentKind, InstacartReach, ReachCheck, Store, StoreSource};
 
-/// The Claude Code tools the Store list may use without asking: Instacart's read-only ones, never the cart.
-pub const CLAUDE_RETAILER_TOOLS: &[&str] = &[
-    "mcp__claude_ai_Instacart__retailers",
-    "mcp__claude_ai_Instacart__search_products",
-];
+/// The one Claude Code tool the Store list may use: Instacart's retailers tool. The cart and product search are
+/// denied ([`super::runner::claude_tool_args`]).
+pub const CLAUDE_RETAILER_TOOLS: &[&str] = &["mcp__claude_ai_Instacart__retailers"];
 
 /// The Instacart tools among `tools` (case-insensitive).
 pub fn instacart_tools(tools: &[String]) -> Vec<String> {
@@ -113,9 +112,66 @@ struct StoresAnswer {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 struct StoreAnswer {
-    id: String,
+    /// The retailer's name exactly as the tool returned it.
     name: String,
+    /// Instacart's store slug ("smart-final"), only when the tool's result carried one.
+    slug: Option<String>,
     logo_url: Option<String>,
+}
+
+/// Instacart store slugs that don't follow [`instacart_slug`]'s rule, by that rule's slug of the name. Each was
+/// checked against `https://www.instacart.com/store/<slug>/s?k=garlic` on 2026-11-30 (the rule's slug: 404).
+const KNOWN_SLUGS: &[(&str, &str)] = &[
+    ("sprouts-farmers-market", "sprouts"),
+    ("mollie-stones-markets", "mollie-stones"),
+    ("chefstore", "chef-store"),
+    ("ulta-beauty", "ulta"),
+    ("the-vitamin-shoppe", "vitamin-shoppe"),
+    ("cardenas-markets", "cardenas"),
+    ("food-4-less", "food4less"),
+    ("1-800-flowers-com", "1-800-flowers"),
+];
+
+/// Instacart's store slug for a retailer name, by Instacart's own rule: accents folded, apostrophes, "!" and
+/// marks like "®" dropped, every other run of non-letters a "-" ("Smart & Final" → "smart-final", "Lowe's" →
+/// "lowes", "CVS®" → "cvs"), then [`KNOWN_SLUGS`] for the stores that don't follow it. The last resort when the
+/// Agent's tool gives no slug: the claude.ai Instacart retailers tool returns names only. The `slug` crate
+/// doesn't fit: it turns "Lowe's" into "lowe-s", a 404 on Instacart.
+pub fn instacart_slug(name: &str) -> String {
+    let mut s = String::new();
+    for c in name.chars().filter(|c| !is_mark(*c)).nfkd() {
+        if c.is_ascii_alphanumeric() {
+            s.push(c.to_ascii_lowercase());
+        } else if c == '\'' || c == '!' || !c.is_ascii() {
+            continue;
+        } else if !s.is_empty() && !s.ends_with('-') {
+            s.push('-');
+        }
+    }
+    let s = s.trim_end_matches('-');
+    KNOWN_SLUGS
+        .iter()
+        .find(|(rule, _)| *rule == s)
+        .map_or_else(|| s.to_string(), |(_, known)| known.to_string())
+}
+
+/// Whether `c` is a trademark-like sign NFKD would spell out ("™" → "TM"): dropped like "®".
+fn is_mark(c: char) -> bool {
+    matches!(c, '\u{2122}' | '\u{2120}')
+}
+
+/// The Store id for one listed retailer: a known Instacart slug for its name, else the slug the Agent's tool
+/// returned (when it is one and `trust_slug`), else [`instacart_slug`] of the name. Claude's slug is never
+/// trusted: the claude.ai retailers tool returns names only, so any slug Claude gives was made up.
+fn store_id(name: &str, slug: Option<&str>, trust_slug: bool) -> String {
+    let derived = instacart_slug(name);
+    if !trust_slug || KNOWN_SLUGS.iter().any(|(_, known)| *known == derived) {
+        return derived;
+    }
+    match slug.map(str::trim) {
+        Some(s) if !s.is_empty() && s.len() <= 80 && instacart_slug(s) == s => s.to_string(),
+        _ => derived,
+    }
 }
 
 /// A Store id from a name ("Sprouts Farmers Market" → "sprouts-farmers-market").
@@ -219,12 +275,8 @@ impl AgentRunner {
             if name.is_empty() {
                 continue;
             }
-            let id = if s.id.trim().is_empty() {
-                slug(&name)
-            } else {
-                s.id.trim().to_string()
-            };
-            if stores.iter().any(|x| x.id == id) {
+            let id = store_id(&name, s.slug.as_deref(), kind != AgentKind::Claude);
+            if id.is_empty() || stores.iter().any(|x| x.id == id) {
                 continue;
             }
             stores.push(Store {
@@ -291,6 +343,54 @@ mod tests {
         assert_eq!(r.reach, InstacartReach::ListOnly);
         assert!(r.detail.contains("needs-auth"), "{}", r.detail);
         assert!(r.setup.is_some());
+    }
+
+    #[test]
+    fn instacart_slugs_follow_instacart() {
+        // Each checked live on instacart.com/store/<slug>/s on 2026-11-30.
+        for (name, want) in [
+            ("Safeway", "safeway"),
+            ("Smart & Final", "smart-final"),
+            ("CVS®", "cvs"),
+            ("Lowe's", "lowes"),
+            ("Total Wine & More", "total-wine-more"),
+            ("BevMo!", "bevmo"),
+            ("99 Ranch Market", "99-ranch-market"),
+            ("Target: Fast Delivery", "target-fast-delivery"),
+            ("Le Marché Cezanne", "le-marche-cezanne"),
+            ("CVS Pharmacy y más", "cvs-pharmacy-y-mas"),
+            ("Sprouts Farmers Market", "sprouts"),
+            ("CHEF'STORE", "chef-store"),
+            ("Raley\u{2019}s", "raleys"),
+            ("Brand\u{2122} Market", "brand-market"),
+        ] {
+            assert_eq!(instacart_slug(name), want, "{name}");
+        }
+    }
+
+    #[test]
+    fn store_ids_take_a_real_slug_and_derive_the_rest() {
+        assert_eq!(store_id("Costco", Some("costco"), true), "costco");
+        assert_eq!(store_id("Costco", Some(" costco "), true), "costco");
+        // A display name or anything not a slug isn't taken as one.
+        assert_eq!(store_id("Safeway", Some("Safeway"), true), "safeway");
+        assert_eq!(store_id("CVS®", Some("CVS®"), true), "cvs");
+        assert_eq!(store_id("Target", Some("a/b"), true), "target");
+        assert_eq!(store_id("Target", None, true), "target");
+        // A known slug wins over a made-up one.
+        assert_eq!(
+            store_id(
+                "Sprouts Farmers Market",
+                Some("sprouts-farmers-market"),
+                true
+            ),
+            "sprouts"
+        );
+        // Claude's tool gives names only: a slug it sends was made up, and the name decides.
+        assert_eq!(
+            store_id("Total Wine & More", Some("total-wine-and-more"), false),
+            "total-wine-more"
+        );
     }
 
     #[test]

@@ -8,7 +8,8 @@ use crate::types::{Store, StoreSource};
 /// The Instacart search page for `query`, at the person's Store when Instacart listed it with a slug (a path
 /// segment: `https://www.instacart.com/store/costco/s?k=garlic`), else across Instacart
 /// (`https://www.instacart.com/store/s?k=garlic`). Only a lowercase slug is used: Instacart answers 404 for a
-/// display name in the path ("Safeway", "CVS®"), which is what the Store list gives as the id today.
+/// display name in the path ("Safeway", "CVS®"). The Store list gives Instacart's slug as the id
+/// (`crate::agent::instacart_slug`); a Store saved before that still has a name and searches all of Instacart.
 pub fn search_url(store: Option<&Store>, query: &str) -> String {
     let mut url = Url::parse("https://www.instacart.com/").expect("a valid base URL");
     {

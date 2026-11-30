@@ -846,7 +846,15 @@ async fn a_fill_report_that_isnt_json_is_rewritten_without_the_cart_tool() {
     assert_eq!(fake.runs(), 3);
     // The fill had the cart tool; the rewrite had none and was told not to touch the cart.
     assert!(fake.args(2).iter().any(|a| a == CLAUDE_CART_TOOL));
-    assert!(!fake.args(3).iter().any(|a| a == "--allowedTools"));
+    let rewrite_args = fake.args(3);
+    assert!(!rewrite_args.iter().any(|a| a == "--allowedTools"));
+    let tools_at = rewrite_args.iter().position(|a| a == "--tools").unwrap();
+    assert_eq!(rewrite_args[tools_at + 1], "", "the rewrite gets no tool");
+    let denied_at = rewrite_args
+        .iter()
+        .position(|a| a == "--disallowedTools")
+        .unwrap();
+    assert!(rewrite_args[denied_at + 1].contains(CLAUDE_CART_TOOL));
     let rewrite = fake.prompt(3);
     assert!(rewrite.contains("do NOT call any tool"));
     assert!(rewrite.contains("Done! I added everything"));

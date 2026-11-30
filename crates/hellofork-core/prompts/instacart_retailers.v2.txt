@@ -1,0 +1,8 @@
+List the Instacart retailers that deliver to US ZIP code {{postal_code}}, using your Instacart tool (its retailers tool). Do not add anything to any cart, do not search for products and never check out.
+
+For each retailer give:
+- name: the retailer's name exactly as the tool returned it (for example "Smart & Final" or "CVS®"), unchanged.
+- slug: Instacart's store slug, the part after "instacart.com/store/" in the retailer's Instacart address (for example "smart-final"), only if the tool's result contains it as a slug, key or store URL. The retailers tool often returns names only: then give null. Never make a slug up from the name and never put the name here.
+- logoUrl: the logo URL the tool returned, or null.
+
+Keep the tool's order. If you have no Instacart tool, or it returned nothing, return an empty list. Never invent retailers.

@@ -11,6 +11,11 @@
 //! the Agent gets one retry with the validation error ([`AgentRunner::run`]). Other tickets call
 //! [`run_agent`] (or [`AgentRunner::run_json`] for a typed answer) with their own prompts from `prompts/`.
 //!
+//! Tools: a run names the only tools it should use ([`RunRequest::allowed_tools`]). For Claude Code that becomes
+//! `--tools` (no built-in tool but those named, plus ToolSearch), `--allowedTools` and `--disallowedTools` (the
+//! Instacart tools not named). `--allowedTools` on its own only pre-approves tools: it doesn't take the others
+//! away. Codex CLI and Gemini CLI get no tool list at all; for them the prompt is the only limit.
+//!
 //! HelloFork never reads, stores or passes on the Agent's credentials (ADR-003): detection only runs the CLI,
 //! install and sign-in only run or show each tool's official command or page. The Agent Client Protocol's
 //! Claude adapter is not used (it runs through the Agent SDK, which must not run on a person's subscription).
@@ -23,9 +28,12 @@ mod runner;
 
 pub use detect::{Finder, parse_version, usual_dirs};
 pub use launch::{open_url, run_in_terminal, terminal_command};
-pub use reach::{CLAUDE_RETAILER_TOOLS, instacart_tools, reach_from_claude_tools, slug};
+pub use reach::{
+    CLAUDE_RETAILER_TOOLS, instacart_slug, instacart_tools, reach_from_claude_tools, slug,
+};
 pub use runner::{
-    AgentRunner, McpServer, RunOutput, RunRequest, extract_json, run_agent, schema_of,
+    AgentRunner, CLAUDE_INSTACART_TOOLS, McpServer, NO_TOOLS, RunOutput, RunRequest,
+    claude_tool_args, extract_json, run_agent, schema_of,
 };
 
 use crate::error::{CoreError, ErrorCode};

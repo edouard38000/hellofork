@@ -25,8 +25,62 @@ pub struct RunRequest<'a> {
     pub schema: Option<&'a Value>,
     /// Files the Agent reads (video frames, captions): listed in the prompt, and their folders opened to it.
     pub files: &'a [PathBuf],
-    /// Claude Code tools the run may use without asking (e.g. Instacart's retailers tool). Claude only.
+    /// The only tools the run should use (e.g. Instacart's retailers tool). Claude Code only; empty leaves the
+    /// person's Claude Code as it is. A non-empty list makes three flags ([`claude_tool_args`]):
+    ///
+    /// - `--tools`: the built-in tools it names, plus `ToolSearch` when it names an MCP tool (Claude Code defers
+    ///   MCP tools behind ToolSearch), and no other built-in tool (no Bash, Read, Write, WebFetch...);
+    /// - `--allowedTools`: the list itself, pre-approved so `-p` doesn't refuse them ([`NO_TOOLS`]: none);
+    /// - `--disallowedTools`: the claude.ai Instacart tools ([`CLAUDE_INSTACART_TOOLS`]) it doesn't name, so an
+    ///   Order run sees the cart tool alone and the Store list never sees the cart tool.
+    ///
+    /// `--allowedTools` alone only pre-approves: it takes no tool away. Other MCP servers' tools (the person's
+    /// other connectors) can't be named in advance and stay listed; in a `-p` run they are refused unless the
+    /// person's own Claude settings already allow them. Codex CLI and Gemini CLI get no tool list at all: there
+    /// the prompt is the only limit.
     pub allowed_tools: &'a [&'a str],
+}
+
+/// [`RunRequest::allowed_tools`] for a run that must use no tool at all (Claude Code: `--tools ""` and every
+/// Instacart tool denied, nothing pre-approved), e.g. rewriting an Order's report.
+pub const NO_TOOLS: &[&str] = &[""];
+
+/// Claude Code's names for the claude.ai Instacart connector's tools.
+pub const CLAUDE_INSTACART_TOOLS: [&str; 3] = [
+    "mcp__claude_ai_Instacart__cart",
+    "mcp__claude_ai_Instacart__retailers",
+    "mcp__claude_ai_Instacart__search_products",
+];
+
+/// The Claude Code flags that hold a run to `allowed`: see [`RunRequest::allowed_tools`]. Empty for an empty list.
+pub fn claude_tool_args(allowed: &[&str]) -> Vec<String> {
+    if allowed.is_empty() {
+        return Vec::new();
+    }
+    let allowed: Vec<&str> = allowed.iter().copied().filter(|t| !t.is_empty()).collect();
+    let mut builtin: Vec<&str> = allowed
+        .iter()
+        .copied()
+        .filter(|t| !t.starts_with("mcp__"))
+        .collect();
+    if allowed.iter().any(|t| t.starts_with("mcp__")) && !builtin.contains(&"ToolSearch") {
+        builtin.push("ToolSearch");
+    }
+    let denied: Vec<&str> = CLAUDE_INSTACART_TOOLS
+        .iter()
+        .copied()
+        .filter(|t| !allowed.contains(t))
+        .collect();
+    let mut a = vec!["--tools".to_string(), builtin.join(",")];
+    if !allowed.is_empty() {
+        a.push("--allowedTools".into());
+        a.push(allowed.join(","));
+    }
+    if !denied.is_empty() {
+        a.push("--disallowedTools".into());
+        a.push(denied.join(","));
+    }
+    a
 }
 
 impl<'a> RunRequest<'a> {
@@ -402,10 +456,7 @@ fn agent_args(kind: AgentKind, req: &RunRequest<'_>, last_message: &Path) -> Vec
             let mut a: Vec<String> = ["-p", "--output-format", "stream-json", "--verbose"]
                 .map(String::from)
                 .to_vec();
-            if !req.allowed_tools.is_empty() {
-                a.push("--allowedTools".into());
-                a.push(req.allowed_tools.join(","));
-            }
+            a.extend(claude_tool_args(req.allowed_tools));
             for d in dirs {
                 a.push("--add-dir".into());
                 a.push(d);
@@ -848,6 +899,7 @@ mod tests {
             ["-p", "--output-format", "stream-json", "--verbose"]
         );
         assert!(c.contains(&"mcp__claude_ai_Instacart__retailers".to_string()));
+        assert!(c.contains(&"--disallowedTools".to_string()));
         assert_eq!(c.iter().filter(|a| *a == "--add-dir").count(), 1);
         let x = agent_args(AgentKind::Codex, &req, &last);
         assert_eq!(x[0], "exec");
@@ -856,6 +908,39 @@ mod tests {
         let g = agent_args(AgentKind::Gemini, &req, &last);
         assert_eq!(g[0], "-p");
         assert!(g.contains(&"/tmp/v".to_string()));
+    }
+
+    #[test]
+    fn claude_runs_are_held_to_their_tools() {
+        let flag = |a: &[String], f: &str| a[a.iter().position(|x| x == f).unwrap() + 1].clone();
+        // An Order run: the cart tool alone, no built-in tool but ToolSearch, the other Instacart tools denied.
+        let a = claude_tool_args(&["mcp__claude_ai_Instacart__cart"]);
+        assert_eq!(flag(&a, "--tools"), "ToolSearch");
+        assert_eq!(flag(&a, "--allowedTools"), "mcp__claude_ai_Instacart__cart");
+        assert_eq!(
+            flag(&a, "--disallowedTools"),
+            "mcp__claude_ai_Instacart__retailers,mcp__claude_ai_Instacart__search_products"
+        );
+        // The Store list: never the cart tool.
+        let a = claude_tool_args(&["mcp__claude_ai_Instacart__retailers"]);
+        assert!(flag(&a, "--disallowedTools").contains("mcp__claude_ai_Instacart__cart"));
+        // Built-in tools pass through `--tools`; no Instacart tool named, all three denied.
+        let a = claude_tool_args(&["Read"]);
+        assert_eq!(flag(&a, "--tools"), "Read");
+        assert_eq!(flag(&a, "--disallowedTools").split(',').count(), 3);
+        // No tool at all: no built-in tool, nothing pre-approved, every Instacart tool denied.
+        let a = claude_tool_args(NO_TOOLS);
+        assert_eq!(flag(&a, "--tools"), "");
+        assert!(!a.iter().any(|x| x == "--allowedTools"));
+        assert_eq!(flag(&a, "--disallowedTools").split(',').count(), 3);
+        // No list: the person's Claude Code as it is.
+        assert!(claude_tool_args(&[]).is_empty());
+        let req = RunRequest::new("x");
+        let c = agent_args(AgentKind::Claude, &req, Path::new("/tmp/l"));
+        assert!(
+            !c.iter()
+                .any(|a| a.starts_with("--tools") || a.contains("allowedTools"))
+        );
     }
 
     #[test]
