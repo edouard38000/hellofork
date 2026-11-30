@@ -14,7 +14,7 @@ pub mod search;
 pub mod staples;
 pub mod units;
 
-pub use build::{BoxMarks, amount_label, build_box};
+pub use build::{BoxMarks, amount_label, build_box, kitchen_number};
 pub use names::{clean_name, fold_accents, normalise_name};
 pub use search::{product_name, search_terms};
 pub use staples::{DEFAULT_STAPLES, is_staple};

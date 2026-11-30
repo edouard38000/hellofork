@@ -143,9 +143,16 @@ async fn store_with_cards(picks: &[&str]) -> Store {
 #[tokio::test]
 async fn a_full_recipe_is_written_validated_and_stored() {
     let fake = Fake::new();
-    fake.answer(None, &draft_json().to_string());
+    // The Agent's calories differ a little from the card's 640 (the demo run's 620 vs 635).
+    let mut draft = draft_json();
+    draft["nutrition"]["energyKcal"] = json!(635.4);
+    fake.answer(None, &draft.to_string());
     let store = store_with_cards(&[]).await;
     assert_eq!(store.recipe(CHICKEN).await.unwrap(), None);
+    assert_eq!(
+        store.card(WEEK, CHICKEN).await.unwrap().unwrap().calories,
+        640
+    );
 
     let job = recipes::write_now(&store, &fake.runner(), CHICKEN)
         .await
@@ -165,6 +172,9 @@ async fn a_full_recipe_is_written_validated_and_stored() {
     assert_eq!(recipe.origin, card.origin);
     assert_eq!(recipe.draft.ingredients.len(), 12);
     assert_eq!(recipe.draft.steps[0].index, 1);
+    // Once written, the card shows the Recipe's calories, so the Menu and the recipe page agree.
+    assert_eq!(card.calories, 635);
+    assert_eq!(recipe.draft.nutrition.energy_kcal, 635.4);
 
     // The prompt carries the card, the Plan's avoid-lists and notes, and the JSON Schema.
     let prompt = fake.prompt(1);
@@ -176,6 +186,7 @@ async fn a_full_recipe_is_written_validated_and_stored() {
         "a little spicy",
         "for 2 servings",
         "\"baseServings\"",
+        "Never write an ingredient's amount in a step",
     ] {
         assert!(prompt.contains(want), "prompt lacks {want}");
     }
@@ -377,6 +388,23 @@ async fn scale_takes_two_to_four_to_six_people_in_us_units() {
         let got = [&two, &three, &four, &six].map(|r| amount(r, name).replace(".0 ", " "));
         assert_eq!(got, want.map(String::from), "{name}");
     }
+    // Amounts written in the steps scale with the list, in kitchen fractions; times and temperatures stay.
+    let step = |r: &Value, i: usize| r["steps"][i]["text"].as_str().unwrap().to_string();
+    assert!(step(&two, 1).contains("1¼ cups water"), "{}", step(&two, 1));
+    assert!(
+        step(&four, 1).contains("2½ cups water"),
+        "{}",
+        step(&four, 1)
+    );
+    assert!(step(&four, 1).contains("15 minutes"), "{}", step(&four, 1));
+    assert!(step(&four, 2).contains("425°F"), "{}", step(&four, 2));
+    assert!(step(&four, 3).contains("¼ cup water"), "{}", step(&four, 3));
+    assert!(
+        step(&three, 3).contains("3 tbsp water"),
+        "{}",
+        step(&three, 3)
+    );
+
     // Scaling never touches the stored base amounts.
     assert_eq!(
         core.call("recipe.get", json!({"id": CHICKEN}))

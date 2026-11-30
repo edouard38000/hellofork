@@ -18,7 +18,8 @@ use crate::types::{Ingredient, Recipe, ScaledRecipe, Unit};
 /// The people counts the recipe page offers (the Plan's choices).
 pub const PEOPLE: [u8; 4] = [2, 3, 4, 6];
 
-/// The Recipe with its amounts for `people`, from its base amounts.
+/// The Recipe with its amounts for `people`, from its base amounts: the ingredient list and any amount written in
+/// the steps' text ([`super::steps`]), in kitchen fractions.
 pub fn scale_recipe(recipe: &Recipe, people: u8) -> ScaledRecipe {
     let base = if recipe.draft.base_servings == 0 {
         people
@@ -33,6 +34,9 @@ pub fn scale_recipe(recipe: &Recipe, people: u8) -> ScaledRecipe {
         .iter()
         .map(|i| scale_ingredient(i, factor))
         .collect();
+    for step in &mut scaled.draft.steps {
+        step.text = super::steps::scale_step_text(&step.text, factor);
+    }
     ScaledRecipe {
         recipe: scaled,
         people,

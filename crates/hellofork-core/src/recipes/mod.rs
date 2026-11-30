@@ -2,7 +2,7 @@
 //! scales it for 2/3/4/6 people ([`scale`]) and cook mode keeps the screen awake ([`awake`]).
 //!
 //! Writing a Recipe is a `recipe` Job: the card (title, time, calories, tags...) and the Plan (avoid-lists,
-//! notes) go into `prompts/recipe.v1.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
+//! notes) go into `prompts/recipe.v2.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
 //! Schema by the Agent runner (one retry with the error), then checked here for what a schema can't say
 //! (steps point at real ingredients, amounts present, nothing from the avoid-lists). A draft that fails those
 //! checks gets one more run with the problem named. The card's own fields win over the draft's, so the
@@ -14,8 +14,10 @@
 
 pub mod awake;
 pub mod scale;
+pub mod steps;
 
 pub use scale::{PEOPLE, scale_amount, scale_ingredient, scale_recipe};
+pub use steps::scale_step_text;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
@@ -31,12 +33,20 @@ use crate::types::*;
 /// The full-Recipe prompt (see `prompts/README.md`).
 pub const RECIPE_PROMPT: Prompt = Prompt {
     name: "recipe",
-    version: 1,
-    text: include_str!("../../prompts/recipe.v1.txt"),
+    version: 2,
+    text: include_str!("../../prompts/recipe.v2.txt"),
 };
 
 /// The servings the Agent writes amounts for; the recipe page and the Box scale from it.
 pub const BASE_SERVINGS: u8 = 2;
+
+/// A Recipe's calories per serving as its Menu card shows them: its nutrition's energy, rounded; `None` when the
+/// Agent gave none (zero or not a number). Once a Recipe is written its card takes this number
+/// ([`Store::save_recipe`]), so the Menu card and the recipe page agree.
+pub fn card_calories(nutrition: &Nutrition) -> Option<u32> {
+    let kcal = nutrition.energy_kcal;
+    (kcal.is_finite() && kcal >= 0.5).then(|| kcal.round().min(f64::from(u32::MAX)) as u32)
+}
 
 /// Job id → the Recipe id it writes, for every Recipe Job running in this process (any store: tests open
 /// several). A Job left unfinished by a restart isn't here, so it never blocks a new write.

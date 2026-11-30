@@ -150,11 +150,17 @@ fn each_order_line_carries_its_search_phrase_and_count() {
 
 #[test]
 fn amount_labels_read_like_a_us_kitchen() {
-    assert_eq!(amount_label(1.5, Unit::Lb), "1.5 lb");
+    assert_eq!(amount_label(1.5, Unit::Lb), "1½ lb");
     assert_eq!(amount_label(24.0, Unit::Count), "24");
     assert_eq!(amount_label(2.0, Unit::Cup), "2 cups");
-    assert_eq!(amount_label(0.6667, Unit::Cup), "0.67 cup");
+    assert_eq!(amount_label(0.6667, Unit::Cup), "⅔ cup");
     assert_eq!(amount_label(14.0, Unit::Clove), "14 cloves");
+    // Size hints read like the line label: kitchen fractions, other decimals as they are.
+    assert_eq!(amount_label(0.25, Unit::Oz), "¼ oz");
+    assert_eq!(amount_label(1.3333, Unit::Cup), "1⅓ cups");
+    assert_eq!(amount_label(2.75, Unit::Lb), "2¾ lb");
+    assert_eq!(amount_label(0.12, Unit::Lb), "0.12 lb");
+    assert_eq!(amount_label(2.4, Unit::Oz), "2.4 oz");
 }
 
 #[test]

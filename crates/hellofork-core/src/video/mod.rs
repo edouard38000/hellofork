@@ -437,17 +437,12 @@ pub fn check_reading(reading: &mut VideoReading) -> std::result::Result<(), Stri
 
 /// The Menu card for an imported Recipe.
 pub fn card_for(id: &str, draft: &RecipeDraft, photo: Option<Photo>, origin: Origin) -> RecipeCard {
-    let calories = draft.nutrition.energy_kcal;
     RecipeCard {
         id: id.to_string(),
         title: draft.title.clone(),
         subtitle: draft.subtitle.clone(),
         total_minutes: draft.total_minutes,
-        calories: if calories.is_finite() && calories > 0.0 {
-            calories.round() as u32
-        } else {
-            0
-        },
+        calories: crate::recipes::card_calories(&draft.nutrition).unwrap_or(0),
         difficulty: draft.difficulty,
         tags: draft.tags.clone(),
         preferences: draft.preferences.clone(),

@@ -316,7 +316,8 @@ impl Store {
 
     // ---------------------------------------------------------------- Recipes
 
-    /// Saves a full Recipe (insert or replace). Every card with its id, in any week, becomes `ready`.
+    /// Saves a full Recipe (insert or replace). Every card with its id, in any week, becomes `ready` and takes
+    /// the Recipe's calories (`recipes::card_calories`), so the card and the recipe page show one number.
     pub async fn save_recipe(&self, recipe: &Recipe) -> Result<()> {
         let mut tx = self.pool.begin().await.map_err(db)?;
         sqlx::query(
@@ -329,10 +330,14 @@ impl Store {
         .execute(&mut *tx)
         .await
         .map_err(db)?;
+        let calories = crate::recipes::card_calories(&recipe.draft.nutrition).map(i64::from);
         sqlx::query(
-            "UPDATE menu_cards SET body = json_set(body, '$.recipeStatus', 'ready')
+            "UPDATE menu_cards
+             SET body = json_set(body, '$.recipeStatus', 'ready',
+                                 '$.calories', COALESCE(?, json_extract(body, '$.calories')))
              WHERE recipe_id = ?",
         )
+        .bind(calories)
         .bind(&recipe.id)
         .execute(&mut *tx)
         .await

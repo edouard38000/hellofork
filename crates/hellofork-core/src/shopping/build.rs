@@ -14,7 +14,7 @@
 //!
 //! Count and needs (Cart Fill rules, ADR-0006 in the earlier shopping tool): produce sold one by one (lemons, limes,
 //! onions...) and cans go in as their number, rounded up; every other line goes in as 1, with `needs` saying the
-//! amount to set by hand ("1.5 lb", "24") unless one product covers it: a plain count of at most 1, a volume of
+//! amount to set by hand ("1½ lb", "24") unless one product covers it: a plain count of at most 1, a volume of
 //! at most 1 cup, up to 12 cloves.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -356,13 +356,10 @@ fn count_and_needs(key: &str, amount: Option<f64>, unit: Unit) -> (u32, Option<S
     }
 }
 
-/// "1.5 lb", "24", "2 cups", "14 cloves": what the Recipes need, for the person to set on Instacart.
+/// "1½ lb", "24", "2 cups", "¼ oz", "14 cloves": what the Recipes need, for the person to set on Instacart,
+/// and an amount in a scaled cook step. Kitchen fractions read as the ingredient list writes them.
 pub fn amount_label(amount: f64, unit: Unit) -> String {
-    let n = {
-        let rounded = (amount * 100.0).round() / 100.0;
-        let text = format!("{rounded:.2}");
-        text.trim_end_matches('0').trim_end_matches('.').to_string()
-    };
+    let n = kitchen_number(amount);
     let plural = amount > 1.0 + 1e-9;
     let label = match unit {
         Unit::Count => return n,
@@ -384,4 +381,24 @@ pub fn amount_label(amount: f64, unit: Unit) -> String {
         Unit::Pinch => "pinch",
     };
     format!("{n} {label}")
+}
+
+/// The kitchen fractions a label writes as one glyph, by hundredths: the front end's `num` (`src/lib/format.ts`).
+const GLYPHS: [(i64, &str); 5] = [(25, "¼"), (33, "⅓"), (50, "½"), (67, "⅔"), (75, "¾")];
+
+/// 1.5 → "1½", 0.25 → "¼", 0.6667 → "⅔", 12 → "12", 2.4 → "2.4", 0.12 → "0.12": the same glyphs as the
+/// ingredient list (`num` in `src/lib/format.ts`), but other decimals keep two places (`num` keeps one), so a
+/// size to check on Instacart loses nothing.
+pub fn kitchen_number(v: f64) -> String {
+    let hundredths = (v * 100.0).round() as i64;
+    let (whole, frac) = (hundredths.div_euclid(100), hundredths.rem_euclid(100));
+    if let Some((_, glyph)) = GLYPHS.iter().find(|(h, _)| *h == frac) {
+        return if whole == 0 {
+            (*glyph).to_string()
+        } else {
+            format!("{whole}{glyph}")
+        };
+    }
+    let text = format!("{:.2}", hundredths as f64 / 100.0);
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
 }
