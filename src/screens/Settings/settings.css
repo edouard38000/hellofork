@@ -1,0 +1,19 @@
+/* Pantry staples (ticket #56): removable chips and the add row. */
+.staples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.staples .chip {
+  padding-right: 4px;
+  font-size: var(--hf-text-16);
+}
+.staples__remove {
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--hf-radius-pill);
+}
+.staples__add .field {
+  flex: 1;
+  min-width: 220px;
+}

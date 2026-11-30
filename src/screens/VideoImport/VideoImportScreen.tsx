@@ -2,7 +2,7 @@
 // week's Menu. The progress rows are adapted from the earlier recipe-video project's Ingest screen. videoImport.start returns a Job; the
 // screen polls jobs.get about once a second until it is final (done, no_recipe, failed).
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FINAL_JOB_STATUSES, type Job, type JobStatus, type WeekId, type WeekSummary } from "../../contract";
+import { CoreError, FINAL_JOB_STATUSES, type Job, type JobStatus, type WeekId, type WeekSummary } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -15,11 +15,12 @@ const FINAL = new Set<JobStatus>(FINAL_JOB_STATUSES);
 
 type RowState = "waiting" | "active" | "done";
 
-/** The import's steps, in the core's order (crates/hellofork-core/src/video/mod.rs). */
+/** The import's steps, in the core's order, with the core's step labels (`STEP_LABELS` in
+ * crates/hellofork-core/src/video/mod.rs). */
 const ROWS: { status: JobStatus; label: string; hint: string; icon: IconName }[] = [
   { status: "downloading", label: "Fetching the video", hint: "The video, its caption and the creator's comments", icon: "link" },
-  { status: "reading", label: "Watching the video", hint: "Frames at every cut, and the finished dish", icon: "screen" },
-  { status: "writing", label: "Writing the recipe", hint: "Your AI reads it all, in US units", icon: "caption" },
+  { status: "reading", label: "Picking the key frames", hint: "Frames at every cut, the opening and the last shot", icon: "screen" },
+  { status: "writing", label: "Writing the recipe", hint: "Your AI reads the caption, comments and frames, in US units", icon: "caption" },
 ];
 
 /** Which row is running for a Job: -1 before the first, ROWS.length once it ended. Exported for tests. */
@@ -52,6 +53,8 @@ export function VideoImportScreen() {
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // videoImport.start's refusal ("Paste a link to a video."): a plain message, not an error state.
+  const [refused, setRefused] = useState<string | null>(null);
   const [pollErrors, setPollErrors] = useState(0);
   const alive = useRef(true);
   useEffect(
@@ -95,6 +98,7 @@ export function VideoImportScreen() {
     if (!link || !chosen) return;
     setBusy(true);
     setError(null);
+    setRefused(null);
     try {
       const started = await videoImport.start(link, chosen);
       if (!alive.current) return;
@@ -102,7 +106,10 @@ export function VideoImportScreen() {
       setUrl("");
       history.reload();
     } catch (err) {
-      if (alive.current) setError(message(err));
+      if (!alive.current) return;
+      // A refused link or week is the person's to fix: show the message alone. Anything else is an error state.
+      if (err instanceof CoreError && (err.code === "invalid" || err.code === "invalid_args")) setRefused(message(err));
+      else setError(message(err));
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -112,6 +119,8 @@ export function VideoImportScreen() {
   const active = job ? activeRow(job.status) : -1;
   const done = job?.status === "done";
   const stateOf = (i: number): RowState => (done || i < active ? "done" : i === active ? "active" : "waiting");
+  // The list was read when the import started: its row follows the live Job, like the panel above.
+  const imported = history.data?.map((j) => (job && j.id === job.id ? job : j)) ?? null;
 
   return (
     <div className="video-import">
@@ -155,6 +164,12 @@ export function VideoImportScreen() {
         </div>
       </form>
 
+      {refused ? (
+        <div className="notice notice--danger" role="alert">
+          <Icon name="alert" />
+          <span className="notice__body">{sentence(refused)}</span>
+        </div>
+      ) : null}
       {error ? <ErrorState message={error} onRetry={pollErrors > 0 ? () => setPollErrors(0) : undefined} /> : null}
 
       {job ? (
@@ -224,10 +239,10 @@ export function VideoImportScreen() {
       <section aria-labelledby="video-import-history">
         <h2 id="video-import-history">Imported videos</h2>
         {history.error ? <ErrorState message={history.error} onRetry={history.reload} /> : null}
-        {history.data && history.data.length === 0 ? <p className="muted">Nothing imported yet.</p> : null}
-        {history.data && history.data.length > 0 ? (
-          <ul className="video-import__history">
-            {history.data.map((j) => (
+        {imported && imported.length === 0 ? <p className="muted">Nothing imported yet.</p> : null}
+        {imported && imported.length > 0 ? (
+          <ul className="video-import__history" aria-label="Imported videos">
+            {imported.map((j) => (
               <li key={j.id} className="settings-row">
                 <span className="settings-row__value">
                   <strong>{shortLink(j.sourceUrl)}</strong>
@@ -252,7 +267,7 @@ export function VideoImportScreen() {
 const STATUS_WORD: Partial<Record<JobStatus, string>> = {
   queued: "Waiting",
   downloading: "Fetching",
-  reading: "Watching",
+  reading: "Picking frames",
   writing: "Writing",
   no_recipe: "No recipe",
   failed: "Failed",

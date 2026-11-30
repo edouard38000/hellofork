@@ -79,7 +79,17 @@ function WeekSection({ past, canAgain, onAgain }: { past: PastWeek; canAgain: bo
 }
 
 /** The sheet behind "Cook again": this week and the next two, as the Menu tabs show them. */
-function AgainSheet({ card, weeks, onClose, onAdded }: { card: RecipeCard; weeks: WeekSummary[]; onClose: () => void; onAdded: (menu: Menu, week: WeekSummary) => void }) {
+function AgainSheet({
+  card,
+  weeks,
+  onClose,
+  onAdded,
+}: {
+  card: RecipeCard;
+  weeks: WeekSummary[];
+  onClose: () => void;
+  onAdded: (menu: Menu, week: WeekSummary, already: boolean) => void;
+}) {
   const { menu } = useAdapters();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +97,10 @@ function AgainSheet({ card, weeks, onClose, onAdded }: { card: RecipeCard; weeks
     setBusy(week.id);
     setError(null);
     try {
-      onAdded(await menu.addToWeek(card.id, week.id), week);
+      // menu.addToWeek leaves a Menu that already has the card as it is: say so instead of "is on the Menu".
+      const current = await menu.getMenu(week.id);
+      if (current.cards.some((c) => c.id === card.id)) onAdded(current, week, true);
+      else onAdded(await menu.addToWeek(card.id, week.id), week, false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(null);
@@ -132,7 +145,7 @@ export function PastWeeksScreen() {
   const past = useAsync(() => menu.listPastWeeks(), [menu]);
   const weeks = useAsync(() => menu.listWeeks(), [menu]);
   const [again, setAgain] = useState<RecipeCard | null>(null);
-  const [added, setAdded] = useState<{ title: string; week: WeekSummary } | null>(null);
+  const [added, setAdded] = useState<{ title: string; week: WeekSummary; already: boolean } | null>(null);
   const close = useCallback(() => setAgain(null), []);
 
   return (
@@ -146,7 +159,7 @@ export function PastWeeksScreen() {
         <div className="notice notice--ok" role="status">
           <Icon name="check" />
           <div className="notice__body">
-            <strong>{added.title}</strong> is on the Menu for {added.week.label}.{" "}
+            <strong>{added.title}</strong> {added.already ? "is already on the Menu for" : "is on the Menu for"} {added.week.label}.{" "}
             <a href={href({ screen: "menu", week: added.week.id })}>See that Menu</a>
           </div>
         </div>
@@ -173,8 +186,8 @@ export function PastWeeksScreen() {
           card={again}
           weeks={weeks.data}
           onClose={close}
-          onAdded={(_, week) => {
-            setAdded({ title: again.title, week });
+          onAdded={(_, week, already) => {
+            setAdded({ title: again.title, week, already });
             setAgain(null);
           }}
         />

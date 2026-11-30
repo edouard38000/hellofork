@@ -203,7 +203,7 @@ async fn steps(
     let week = job.week.clone().unwrap_or_default();
 
     // 1. Download.
-    step(store, job, JobStatus::Downloading, "Fetching the video", 1).await;
+    step(store, job, JobStatus::Downloading, STEP_LABELS[0], 1).await;
     let yt_dlp = tools::yt_dlp(&importer.config)?;
     let ffmpeg = tools::ffmpeg(&importer.config).await?;
     let cookies = store.settings().await?.cookie_browser;
@@ -218,12 +218,7 @@ async fn steps(
 
     // 2. Keyframes.
     let has_text = |s: &Option<String>| s.as_deref().is_some_and(|t| !t.trim().is_empty());
-    let label = if has_text(&fetched.caption) {
-        "Reading the caption"
-    } else {
-        "Watching the video"
-    };
-    step(store, job, JobStatus::Reading, label, 2).await;
+    step(store, job, JobStatus::Reading, STEP_LABELS[1], 2).await;
     let ff = Ffmpeg::new(&ffmpeg);
     let frames_dir = work.join("frames");
     let extraction = ff.keyframes_into(&fetched.path, &frames_dir).await?;
@@ -244,7 +239,7 @@ async fn steps(
     }
 
     // 3. The Agent reads it.
-    step(store, job, JobStatus::Writing, "Writing the recipe", 3).await;
+    step(store, job, JobStatus::Writing, STEP_LABELS[2], 3).await;
     let prompt = prompt_for(&url, &fetched, linked.as_ref(), &frames);
     let tools = agent_tools(&frames_dir);
     let tools: Vec<&str> = tools.iter().map(String::as_str).collect();
@@ -308,6 +303,14 @@ async fn add_to_menu(store: &Store, week: &str, card: &RecipeCard) -> Result<()>
     let _lock = start_lock().lock().await;
     add_card_locked(store, week, card, CardSource::of(card)).await
 }
+
+/// The Job's `stepLabel` at each step (download, keyframes, Agent), in the words the Video import screen's rows
+/// use: step 2 only picks frames; the Agent reads the caption, comments and frames in step 3.
+pub const STEP_LABELS: [&str; 3] = [
+    "Fetching the video",
+    "Picking the key frames",
+    "Writing the recipe",
+];
 
 /// Saves the Job at a new step (3 steps: download, keyframes, Agent).
 async fn step(store: &Store, job: &mut Job, status: JobStatus, label: &str, done: u32) {

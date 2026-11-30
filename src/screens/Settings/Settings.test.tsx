@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { Settings } from "./Settings";
+import { DEFAULT_PANTRY_STAPLES } from "./PantryStaples";
 
 test("shows the Agent, its Instacart reach and the Store, with links to change them", async () => {
   const fakes = createFakeAdapters();
@@ -19,4 +20,39 @@ test("shows the Agent, its Instacart reach and the Store, with links to change t
   expect(within(store).getByText("Safeway")).toBeInTheDocument();
   expect(within(store).getByText(/ZIP 94110/)).toBeInTheDocument();
   expect(within(store).getByRole("link", { name: "Change store" })).toHaveAttribute("href", "#/store");
+});
+
+test("edits the Pantry staples: add, remove and reset to defaults, saved through settings.update", async () => {
+  const fakes = createFakeAdapters();
+  render(
+    <AdaptersProvider value={fakes}>
+      <Settings />
+    </AdaptersProvider>,
+  );
+  const section = within(await screen.findByRole("region", { name: "Pantry staples" }));
+  const chips = () => section.getAllByRole("listitem").map((li) => li.textContent);
+  expect(chips()).toEqual(fakes.store.settings.staples);
+
+  fireEvent.change(section.getByLabelText("Add a Pantry staple"), { target: { value: "  soy sauce " } });
+  fireEvent.click(section.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(fakes.store.settings.staples).toContain("soy sauce"));
+  await waitFor(() => expect(chips()).toContain("soy sauce"));
+  expect(section.getByLabelText("Add a Pantry staple")).toHaveValue("");
+
+  // The same name twice is not added again.
+  fireEvent.change(section.getByLabelText("Add a Pantry staple"), { target: { value: "Salt" } });
+  fireEvent.click(section.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(section.getByLabelText("Add a Pantry staple")).toHaveValue(""));
+  expect(fakes.store.settings.staples.filter((s) => s.toLowerCase() === "salt")).toHaveLength(1);
+
+  fireEvent.click(section.getByRole("button", { name: "Remove red pepper flakes" }));
+  await waitFor(() => expect(fakes.store.settings.staples).not.toContain("red pepper flakes"));
+  await waitFor(() => expect(chips()).not.toContain("red pepper flakes"));
+
+  fireEvent.click(section.getByRole("button", { name: "Reset to defaults" }));
+  await waitFor(() => expect(fakes.store.settings.staples).toEqual(DEFAULT_PANTRY_STAPLES));
+  await waitFor(() => expect(chips()).toEqual(DEFAULT_PANTRY_STAPLES));
+  expect(section.getByRole("button", { name: "Reset to defaults" })).toBeDisabled();
+  // The Box is built by the core from the saved list; the next settings.get (the Box opening) sees it.
+  expect((await fakes.settings.get()).staples).toEqual(DEFAULT_PANTRY_STAPLES);
 });

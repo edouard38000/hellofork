@@ -25,7 +25,7 @@ test("the steps follow the core's statuses", () => {
 
 test("lists earlier imports: a done one opens its recipe, a no-recipe one says why", async () => {
   renderScreen();
-  const list = await screen.findByRole("list");
+  const list = await screen.findByRole("list", { name: "Imported videos" });
   const items = within(list).getAllByRole("listitem");
   expect(items.length).toBeGreaterThanOrEqual(2);
   expect(within(list).getByRole("link", { name: "Open" })).toHaveAttribute("href", expect.stringContaining("r_lemon_butter_salmon"));
@@ -43,9 +43,18 @@ test("a pasted link starts an import on this week, shows its steps, then links t
   const job = [...fakes.store.jobs.values()].find((j) => j.sourceUrl === "https://www.tiktok.com/@cook/video/42")!;
   expect(job.week).toBe("2026-W49");
 
-  advanceJob(fakes.store, job.id, { status: "reading", stepLabel: "Reading the caption" });
-  await waitFor(() => expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Reading the caption"), { timeout: 3000 });
-  expect(screen.getByRole("heading", { name: "Reading the caption" })).toBeInTheDocument();
+  // Step 2 is titled for what it does (the core's label for it): picking frames, not reading the caption.
+  advanceJob(fakes.store, job.id, { status: "reading", stepLabel: "Picking the key frames" });
+  await waitFor(() => expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Picking the key frames"), { timeout: 3000 });
+  expect(screen.getByRole("heading", { name: "Picking the key frames" })).toBeInTheDocument();
+  expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Frames at every cut, the opening and the last shot");
+
+  // The Imported videos row follows the live Job, like the panel.
+  const row = within(screen.getByRole("list", { name: "Imported videos" }))
+    .getAllByRole("listitem")
+    .find((li) => li.textContent?.includes("tiktok.com/@cook/video/42"))!;
+  expect(row).toHaveTextContent("Picking the key frames");
+  expect(row).toHaveTextContent("Picking frames");
 
   advanceJob(fakes.store, job.id, { status: "done", stepLabel: "Lemon Butter Salmon is on your Menu", recipeId: "r_lemon_butter_salmon" });
   const open = await screen.findByRole("link", { name: "Open the recipe" }, { timeout: 3000 });
@@ -76,4 +85,14 @@ test("a failed import shows the reason and points at the cookies setting", async
   const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
   expect(alert).toHaveTextContent("yt-dlp: login required.");
   expect(within(alert).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "#/settings");
+});
+
+test("a refused link shows the core's message alone, without an error-state prefix", async () => {
+  renderScreen();
+  fireEvent.change(await screen.findByLabelText("Video link"), { target: { value: "ftp://example.com/clip" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Import" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Import" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(/^Paste a link to a video\.$/);
+  expect(screen.queryByText(/Something went wrong/)).not.toBeInTheDocument();
 });

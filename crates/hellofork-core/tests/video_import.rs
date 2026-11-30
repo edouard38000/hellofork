@@ -306,6 +306,20 @@ async fn store_with_agent(cookies: Option<CookieBrowser>) -> Store {
     store
 }
 
+/// The Job's step labels are the Video import screen's row titles (`ROWS` in
+/// `src/screens/VideoImport/VideoImportScreen.tsx`): change both together. Step 2 only picks frames.
+#[test]
+fn step_labels_match_the_screens_rows() {
+    assert_eq!(
+        video::STEP_LABELS,
+        [
+            "Fetching the video",
+            "Picking the key frames",
+            "Writing the recipe"
+        ]
+    );
+}
+
 #[tokio::test]
 async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_dish_frame() {
     if ffmpeg().is_none() {

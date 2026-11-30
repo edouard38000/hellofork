@@ -67,7 +67,9 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
 
 export function App() {
   const route = useRoute();
-  useOnboardingGate(route);
+  // Until onboarding is finished the top nav offers Settings only (the other screens send you back to Welcome);
+  // while Settings load it offers nothing, so neither list flickers in.
+  const onboarded = useOnboardingGate(route);
   // The Phone companion shows the phone screens only (Menu, recipe, cook mode, Box); the rest stays on the computer.
   const phone = isPhone();
   const offPhone = phone && !SCREENS.some((s) => s.id === route.screen && s.onPhone);
@@ -82,7 +84,7 @@ export function App() {
         <div className="topbar__inner">
           <Wordmark />
           <nav className="topnav" aria-label="Main">
-            {SCREENS.filter((s) => s.inNav && (!phone || s.onPhone)).map((s) => (
+            {SCREENS.filter((s) => s.inNav && (!phone || s.onPhone) && (onboarded === true || (onboarded === false && s.id === "settings"))).map((s) => (
               <a key={s.id} href={href({ screen: s.id } as Route)} aria-current={s.id === route.screen ? "page" : undefined}>
                 {s.id === "settings" ? <Icon name="settings" title="Settings" /> : s.title}
               </a>

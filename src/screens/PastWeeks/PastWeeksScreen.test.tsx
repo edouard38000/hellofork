@@ -60,6 +60,30 @@ test("cook again puts the Recipe on the chosen week's Menu", async () => {
   expect([...fakes.store.jobs.values()].filter((j) => j.week === "2026-W51")).toEqual([]);
 });
 
+test("cook again onto a week that already has the card says so, with a link, and adds nothing", async () => {
+  const fakes = renderPast((f) => {
+    const thisWeek = f.store.menus.get("2026-W49")!;
+    const salmon = thisWeek.cards.find((c) => c.id === "r_lemon_butter_salmon")!;
+    f.store.menus.set("2026-W50", { ...thisWeek, week: "2026-W50", picks: [], cards: [{ ...salmon, cooked: false }] });
+  });
+  let adds = 0;
+  const addToWeek = fakes.menu.addToWeek;
+  fakes.menu.addToWeek = async (...args) => {
+    adds += 1;
+    return addToWeek(...args);
+  };
+  fireEvent.click(await screen.findByRole("button", { name: "Cook Lemon Butter Salmon again" }));
+  const sheet = within(await screen.findByRole("dialog"));
+  fireEvent.click(sheet.getByRole("button", { name: "Add to Next week, Dec 7 – 13" }));
+
+  const status = await screen.findByRole("status");
+  expect(status).toHaveTextContent("Lemon Butter Salmon is already on the Menu for Dec 7 – 13.");
+  expect(within(status).getByRole("link", { name: "See that Menu" })).toHaveAttribute("href", "#/menu?week=2026-W50");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(adds).toBe(0);
+  expect(fakes.store.menus.get("2026-W50")?.cards.map((c) => c.id)).toEqual(["r_lemon_butter_salmon"]);
+});
+
 test("a refused re-add says why and keeps the sheet open", async () => {
   renderPast((fakes) => {
     fakes.menu.addToWeek = async () => {
