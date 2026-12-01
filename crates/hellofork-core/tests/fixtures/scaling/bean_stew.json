@@ -1,0 +1,301 @@
+{
+  "_comment": "HelloFork's own test data, written for this test: the title, ingredients, amounts and steps are invented for HelloFork and not taken from any meal-kit site. Base servings 2; `expected` is the whole table at 2, 3, 4 and 6 people (amounts and units from the core's unit ladder, `label` as the recipe page shows it via formatAmount, and the step text). Run by crates/hellofork-core/tests/scaling.rs and src/lib/scaling.test.ts.",
+  "recipe": {
+    "id": "fx_bean_stew",
+    "title": "Tomato and White Bean Stew",
+    "subtitle": "with Kale and Parmesan",
+    "description": "A HelloFork test recipe for the scaling table.",
+    "totalMinutes": 35,
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "tags": ["Test"],
+    "preferences": ["veggie"],
+    "mainProtein": "beans",
+    "allergens": ["milk"],
+    "utensils": ["Large pan"],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "k1",
+        "name": "Cannellini beans",
+        "amount": 1.5,
+        "unit": "can",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k2",
+        "name": "Crushed tomatoes",
+        "amount": 1,
+        "unit": "can",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k3",
+        "name": "Yukon Gold potatoes",
+        "amount": 0.75,
+        "unit": "lb",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k4",
+        "name": "Vegetable broth",
+        "amount": 1.5,
+        "unit": "cup",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k5",
+        "name": "Carrot",
+        "amount": 1,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k6",
+        "name": "Celery stalks",
+        "amount": 1.5,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k7",
+        "name": "Garlic",
+        "amount": 4,
+        "unit": "clove",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k8",
+        "name": "Parmesan",
+        "amount": 0.75,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": ["milk"]
+      },
+      {
+        "id": "k9",
+        "name": "Dried thyme",
+        "amount": 0.5,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k10",
+        "name": "Kale",
+        "amount": 3,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k11",
+        "name": "Heavy cream",
+        "amount": 0.25,
+        "unit": "cup",
+        "pantry": false,
+        "note": null,
+        "contains": ["milk"]
+      },
+      {
+        "id": "k12",
+        "name": "Olive oil",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k13",
+        "name": "Salt",
+        "amount": 1,
+        "unit": "pinch",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "k14",
+        "name": "Black pepper",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      }
+    ],
+    "nutrition": {"energyKcal": 610, "fatG": 24, "saturatedFatG": 7, "carbohydrateG": 68, "sugarG": 9, "dietaryFiberG": 12, "proteinG": 28, "cholesterolMg": 30, "sodiumMg": 890},
+    "steps": [
+      {
+        "index": 1,
+        "title": "Start the stew",
+        "text": "Warm 2 tbsp olive oil in a large pot and cook the celery, carrot and 4 cloves garlic for 5 minutes.",
+        "ingredientIds": [
+          "k12",
+          "k6",
+          "k5",
+          "k7"
+        ],
+        "timerMinutes": 5
+      },
+      {
+        "index": 2,
+        "title": "Simmer",
+        "text": "Add 0.75 lb potatoes, 1 can crushed tomatoes, 1½ cups broth, the thyme and the salt. Simmer 20 minutes.",
+        "ingredientIds": [
+          "k3",
+          "k2",
+          "k4",
+          "k9",
+          "k13"
+        ],
+        "timerMinutes": 20
+      },
+      {
+        "index": 3,
+        "title": "Finish",
+        "text": "Stir in 1½ cans beans, 3 oz kale and ¼ cup cream; cook until the kale wilts, about 3 minutes.",
+        "ingredientIds": [
+          "k1",
+          "k10",
+          "k11"
+        ],
+        "timerMinutes": 3
+      },
+      {
+        "index": 4,
+        "title": "Serve",
+        "text": "Season with pepper and top with ¾ oz parmesan.",
+        "ingredientIds": [
+          "k14",
+          "k8"
+        ],
+        "timerMinutes": null
+      }
+    ],
+    "photoQuery": "tomato and white bean stew",
+    "photo": null,
+    "origin": {"kind": "agent", "agent": "claude"},
+    "createdAt": "2026-12-01T00:00:00Z"
+  },
+  "expected": [
+    {
+      "people": 2,
+      "ingredients": [
+        {"id": "k1", "amount": 1.5, "unit": "can", "label": "1½ cans"},
+        {"id": "k2", "amount": 1, "unit": "can", "label": "1 can"},
+        {"id": "k3", "amount": 12, "unit": "oz", "label": "12 oz"},
+        {"id": "k4", "amount": 1.5, "unit": "cup", "label": "1½ cups"},
+        {"id": "k5", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "k6", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "k7", "amount": 4, "unit": "clove", "label": "4 cloves"},
+        {"id": "k8", "amount": 0.75, "unit": "oz", "label": "¾ oz"},
+        {"id": "k9", "amount": 0.5, "unit": "tsp", "label": "½ tsp"},
+        {"id": "k10", "amount": 3, "unit": "oz", "label": "3 oz"},
+        {"id": "k11", "amount": 0.25, "unit": "cup", "label": "¼ cup"},
+        {"id": "k12", "amount": 2, "unit": "tbsp", "label": "2 tbsp"},
+        {"id": "k13", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "k14", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Warm 2 tbsp olive oil in a large pot and cook the celery, carrot and 4 cloves garlic for 5 minutes.",
+        "Add 12 oz potatoes, 1 can crushed tomatoes, 1½ cups broth, the thyme and the salt. Simmer 20 minutes.",
+        "Stir in 1½ cans beans, 3 oz kale and ¼ cup cream; cook until the kale wilts, about 3 minutes.",
+        "Season with pepper and top with ¾ oz parmesan."
+      ]
+    },
+    {
+      "people": 3,
+      "ingredients": [
+        {"id": "k1", "amount": 2.5, "unit": "can", "label": "2½ cans"},
+        {"id": "k2", "amount": 1.5, "unit": "can", "label": "1½ cans"},
+        {"id": "k3", "amount": 1.25, "unit": "lb", "label": "1¼ lb"},
+        {"id": "k4", "amount": 2.25, "unit": "cup", "label": "2¼ cups"},
+        {"id": "k5", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "k6", "amount": 2.5, "unit": "count", "label": "2½"},
+        {"id": "k7", "amount": 6, "unit": "clove", "label": "6 cloves"},
+        {"id": "k8", "amount": 1, "unit": "oz", "label": "1 oz"},
+        {"id": "k9", "amount": 0.75, "unit": "tsp", "label": "¾ tsp"},
+        {"id": "k10", "amount": 4.5, "unit": "oz", "label": "4½ oz"},
+        {"id": "k11", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "k12", "amount": 3, "unit": "tbsp", "label": "3 tbsp"},
+        {"id": "k13", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "k14", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Warm 3 tbsp olive oil in a large pot and cook the celery, carrot and 6 cloves garlic for 5 minutes.",
+        "Add 1¼ lb potatoes, 1½ cans crushed tomatoes, 2¼ cups broth, the thyme and the salt. Simmer 20 minutes.",
+        "Stir in 2½ cans beans, 4½ oz kale and ⅓ cup cream; cook until the kale wilts, about 3 minutes.",
+        "Season with pepper and top with 1 oz parmesan."
+      ]
+    },
+    {
+      "people": 4,
+      "ingredients": [
+        {"id": "k1", "amount": 3, "unit": "can", "label": "3 cans"},
+        {"id": "k2", "amount": 2, "unit": "can", "label": "2 cans"},
+        {"id": "k3", "amount": 1.5, "unit": "lb", "label": "1½ lb"},
+        {"id": "k4", "amount": 3, "unit": "cup", "label": "3 cups"},
+        {"id": "k5", "amount": 2, "unit": "count", "label": "2"},
+        {"id": "k6", "amount": 3, "unit": "count", "label": "3"},
+        {"id": "k7", "amount": 8, "unit": "clove", "label": "8 cloves"},
+        {"id": "k8", "amount": 1.5, "unit": "oz", "label": "1½ oz"},
+        {"id": "k9", "amount": 1, "unit": "tsp", "label": "1 tsp"},
+        {"id": "k10", "amount": 6, "unit": "oz", "label": "6 oz"},
+        {"id": "k11", "amount": 0.5, "unit": "cup", "label": "½ cup"},
+        {"id": "k12", "amount": 0.25, "unit": "cup", "label": "¼ cup"},
+        {"id": "k13", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "k14", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Warm ¼ cup olive oil in a large pot and cook the celery, carrot and 8 cloves garlic for 5 minutes.",
+        "Add 1½ lb potatoes, 2 cans crushed tomatoes, 3 cups broth, the thyme and the salt. Simmer 20 minutes.",
+        "Stir in 3 cans beans, 6 oz kale and ½ cup cream; cook until the kale wilts, about 3 minutes.",
+        "Season with pepper and top with 1½ oz parmesan."
+      ]
+    },
+    {
+      "people": 6,
+      "ingredients": [
+        {"id": "k1", "amount": 4.5, "unit": "can", "label": "4½ cans"},
+        {"id": "k2", "amount": 3, "unit": "can", "label": "3 cans"},
+        {"id": "k3", "amount": 2.25, "unit": "lb", "label": "2¼ lb"},
+        {"id": "k4", "amount": 4.5, "unit": "cup", "label": "4½ cups"},
+        {"id": "k5", "amount": 3, "unit": "count", "label": "3"},
+        {"id": "k6", "amount": 4.5, "unit": "count", "label": "4½"},
+        {"id": "k7", "amount": 12, "unit": "clove", "label": "12 cloves"},
+        {"id": "k8", "amount": 2.5, "unit": "oz", "label": "2½ oz"},
+        {"id": "k9", "amount": 1.5, "unit": "tsp", "label": "1½ tsp"},
+        {"id": "k10", "amount": 9, "unit": "oz", "label": "9 oz"},
+        {"id": "k11", "amount": 0.75, "unit": "cup", "label": "¾ cup"},
+        {"id": "k12", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "k13", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "k14", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Warm ⅓ cup olive oil in a large pot and cook the celery, carrot and 12 cloves garlic for 5 minutes.",
+        "Add 2¼ lb potatoes, 3 cans crushed tomatoes, 4½ cups broth, the thyme and the salt. Simmer 20 minutes.",
+        "Stir in 4½ cans beans, 9 oz kale and ¾ cup cream; cook until the kale wilts, about 3 minutes.",
+        "Season with pepper and top with 2½ oz parmesan."
+      ]
+    }
+  ]
+}

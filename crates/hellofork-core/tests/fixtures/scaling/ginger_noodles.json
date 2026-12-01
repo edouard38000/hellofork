@@ -1,0 +1,279 @@
+{
+  "_comment": "HelloFork's own test data, written for this test: the title, ingredients, amounts and steps are invented for HelloFork and not taken from any meal-kit site. Base servings 2; `expected` is the whole table at 2, 3, 4 and 6 people (amounts and units from the core's unit ladder, `label` as the recipe page shows it via formatAmount, and the step text). Run by crates/hellofork-core/tests/scaling.rs and src/lib/scaling.test.ts.",
+  "recipe": {
+    "id": "fx_ginger_noodles",
+    "title": "Ginger Pork Noodle Bowls",
+    "subtitle": "with Cucumber and Scallions",
+    "description": "A HelloFork test recipe for the scaling table.",
+    "totalMinutes": 35,
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "tags": ["Test"],
+    "preferences": ["meat_and_veggies"],
+    "mainProtein": "pork",
+    "allergens": [
+      "soy",
+      "wheat",
+      "sesame"
+    ],
+    "utensils": ["Large pan"],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "j1",
+        "name": "Ground pork",
+        "amount": 10,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j2",
+        "name": "Rice noodles",
+        "amount": 6,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j3",
+        "name": "Soy sauce",
+        "amount": 2,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null,
+        "contains": [
+          "soy",
+          "wheat"
+        ]
+      },
+      {
+        "id": "j4",
+        "name": "Rice vinegar",
+        "amount": 2,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j5",
+        "name": "Sugar",
+        "amount": 0.67,
+        "unit": "tsp",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j6",
+        "name": "Fresh ginger",
+        "amount": 1,
+        "unit": "tbsp",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j7",
+        "name": "Toasted sesame oil",
+        "amount": 0.125,
+        "unit": "cup",
+        "pantry": false,
+        "note": null,
+        "contains": ["sesame"]
+      },
+      {
+        "id": "j8",
+        "name": "Scallions",
+        "amount": 2,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j9",
+        "name": "Cucumber",
+        "amount": 0.5,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j10",
+        "name": "Garlic",
+        "amount": 2,
+        "unit": "clove",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j11",
+        "name": "Water",
+        "amount": 0.33,
+        "unit": "cup",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "j12",
+        "name": "Chili sauce",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      }
+    ],
+    "nutrition": {"energyKcal": 610, "fatG": 24, "saturatedFatG": 7, "carbohydrateG": 68, "sugarG": 9, "dietaryFiberG": 12, "proteinG": 28, "cholesterolMg": 30, "sodiumMg": 890},
+    "steps": [
+      {
+        "index": 1,
+        "title": "Cook the noodles",
+        "text": "Cook 6 oz rice noodles in boiling water for 4 to 5 minutes, then drain and rinse.",
+        "ingredientIds": ["j2"],
+        "timerMinutes": 5
+      },
+      {
+        "index": 2,
+        "title": "Mix the sauce",
+        "text": "Whisk 2 tbsp soy sauce, 2 tsp rice vinegar, the sugar and 1/3 cup water.",
+        "ingredientIds": [
+          "j3",
+          "j4",
+          "j5",
+          "j11"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 3,
+        "title": "Brown the pork",
+        "text": "Heat 1 tbsp sesame oil in a large pan. Add 10 oz pork, 2 cloves garlic and the ginger; cook 5 to 6 minutes.",
+        "ingredientIds": [
+          "j7",
+          "j1",
+          "j10",
+          "j6"
+        ],
+        "timerMinutes": 6
+      },
+      {
+        "index": 4,
+        "title": "Build the bowls",
+        "text": "Divide the noodles and pork between bowls, spoon over the sauce and top with the scallions, cucumber, the remaining sesame oil and chili sauce.",
+        "ingredientIds": [
+          "j8",
+          "j9",
+          "j7",
+          "j12"
+        ],
+        "timerMinutes": null
+      }
+    ],
+    "photoQuery": "ginger pork noodle bowls",
+    "photo": null,
+    "origin": {"kind": "agent", "agent": "claude"},
+    "createdAt": "2026-12-01T00:00:00Z"
+  },
+  "expected": [
+    {
+      "people": 2,
+      "ingredients": [
+        {"id": "j1", "amount": 10, "unit": "oz", "label": "10 oz"},
+        {"id": "j2", "amount": 6, "unit": "oz", "label": "6 oz"},
+        {"id": "j3", "amount": 2, "unit": "tbsp", "label": "2 tbsp"},
+        {"id": "j4", "amount": 2, "unit": "tsp", "label": "2 tsp"},
+        {"id": "j5", "amount": 0.67, "unit": "tsp", "label": "⅔ tsp"},
+        {"id": "j6", "amount": 1, "unit": "tbsp", "label": "1 tbsp"},
+        {"id": "j7", "amount": 2, "unit": "tbsp", "label": "2 tbsp"},
+        {"id": "j8", "amount": 2, "unit": "count", "label": "2"},
+        {"id": "j9", "amount": 0.5, "unit": "count", "label": "½"},
+        {"id": "j10", "amount": 2, "unit": "clove", "label": "2 cloves"},
+        {"id": "j11", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "j12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Cook 6 oz rice noodles in boiling water for 4 to 5 minutes, then drain and rinse.",
+        "Whisk 2 tbsp soy sauce, 2 tsp rice vinegar, the sugar and ⅓ cup water.",
+        "Heat 1 tbsp sesame oil in a large pan. Add 10 oz pork, 2 cloves garlic and the ginger; cook 5 to 6 minutes.",
+        "Divide the noodles and pork between bowls, spoon over the sauce and top with the scallions, cucumber, the remaining sesame oil and chili sauce."
+      ]
+    },
+    {
+      "people": 3,
+      "ingredients": [
+        {"id": "j1", "amount": 15, "unit": "oz", "label": "15 oz"},
+        {"id": "j2", "amount": 9, "unit": "oz", "label": "9 oz"},
+        {"id": "j3", "amount": 3, "unit": "tbsp", "label": "3 tbsp"},
+        {"id": "j4", "amount": 1, "unit": "tbsp", "label": "1 tbsp"},
+        {"id": "j5", "amount": 1, "unit": "tsp", "label": "1 tsp"},
+        {"id": "j6", "amount": 1.5, "unit": "tbsp", "label": "1½ tbsp"},
+        {"id": "j7", "amount": 3, "unit": "tbsp", "label": "3 tbsp"},
+        {"id": "j8", "amount": 3, "unit": "count", "label": "3"},
+        {"id": "j9", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "j10", "amount": 3, "unit": "clove", "label": "3 cloves"},
+        {"id": "j11", "amount": 0.5, "unit": "cup", "label": "½ cup"},
+        {"id": "j12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Cook 9 oz rice noodles in boiling water for 4 to 5 minutes, then drain and rinse.",
+        "Whisk 3 tbsp soy sauce, 1 tbsp rice vinegar, the sugar and ½ cup water.",
+        "Heat 1½ tbsp sesame oil in a large pan. Add 15 oz pork, 3 cloves garlic and the ginger; cook 5 to 6 minutes.",
+        "Divide the noodles and pork between bowls, spoon over the sauce and top with the scallions, cucumber, the remaining sesame oil and chili sauce."
+      ]
+    },
+    {
+      "people": 4,
+      "ingredients": [
+        {"id": "j1", "amount": 1.25, "unit": "lb", "label": "1¼ lb"},
+        {"id": "j2", "amount": 12, "unit": "oz", "label": "12 oz"},
+        {"id": "j3", "amount": 0.25, "unit": "cup", "label": "¼ cup"},
+        {"id": "j4", "amount": 1.25, "unit": "tbsp", "label": "1¼ tbsp"},
+        {"id": "j5", "amount": 1.33, "unit": "tsp", "label": "1⅓ tsp"},
+        {"id": "j6", "amount": 2, "unit": "tbsp", "label": "2 tbsp"},
+        {"id": "j7", "amount": 0.25, "unit": "cup", "label": "¼ cup"},
+        {"id": "j8", "amount": 4, "unit": "count", "label": "4"},
+        {"id": "j9", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "j10", "amount": 4, "unit": "clove", "label": "4 cloves"},
+        {"id": "j11", "amount": 0.67, "unit": "cup", "label": "⅔ cup"},
+        {"id": "j12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Cook 12 oz rice noodles in boiling water for 4 to 5 minutes, then drain and rinse.",
+        "Whisk ¼ cup soy sauce, 1¼ tbsp rice vinegar, the sugar and ⅔ cup water.",
+        "Heat 2 tbsp sesame oil in a large pan. Add 1¼ lb pork, 4 cloves garlic and the ginger; cook 5 to 6 minutes.",
+        "Divide the noodles and pork between bowls, spoon over the sauce and top with the scallions, cucumber, the remaining sesame oil and chili sauce."
+      ]
+    },
+    {
+      "people": 6,
+      "ingredients": [
+        {"id": "j1", "amount": 2, "unit": "lb", "label": "2 lb"},
+        {"id": "j2", "amount": 1.25, "unit": "lb", "label": "1¼ lb"},
+        {"id": "j3", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "j4", "amount": 2, "unit": "tbsp", "label": "2 tbsp"},
+        {"id": "j5", "amount": 2, "unit": "tsp", "label": "2 tsp"},
+        {"id": "j6", "amount": 3, "unit": "tbsp", "label": "3 tbsp"},
+        {"id": "j7", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "j8", "amount": 6, "unit": "count", "label": "6"},
+        {"id": "j9", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "j10", "amount": 6, "unit": "clove", "label": "6 cloves"},
+        {"id": "j11", "amount": 1, "unit": "cup", "label": "1 cup"},
+        {"id": "j12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Cook 1¼ lb rice noodles in boiling water for 4 to 5 minutes, then drain and rinse.",
+        "Whisk ⅓ cup soy sauce, 2 tbsp rice vinegar, the sugar and 1 cup water.",
+        "Heat 3 tbsp sesame oil in a large pan. Add 2 lb pork, 6 cloves garlic and the ginger; cook 5 to 6 minutes.",
+        "Divide the noodles and pork between bowls, spoon over the sauce and top with the scallions, cucumber, the remaining sesame oil and chili sauce."
+      ]
+    }
+  ]
+}

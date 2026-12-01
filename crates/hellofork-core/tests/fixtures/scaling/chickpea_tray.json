@@ -1,0 +1,274 @@
+{
+  "_comment": "HelloFork's own test data, written for this test: the title, ingredients, amounts and steps are invented for HelloFork and not taken from any meal-kit site. Base servings 2; `expected` is the whole table at 2, 3, 4 and 6 people (amounts and units from the core's unit ladder, `label` as the recipe page shows it via formatAmount, and the step text). Run by crates/hellofork-core/tests/scaling.rs and src/lib/scaling.test.ts.",
+  "recipe": {
+    "id": "fx_chickpea_tray",
+    "title": "Sheet-Pan Chickpeas with Herb Yogurt",
+    "subtitle": "and Roasted Sweet Potatoes",
+    "description": "A HelloFork test recipe for the scaling table.",
+    "totalMinutes": 35,
+    "prepMinutes": 10,
+    "difficulty": "easy",
+    "tags": ["Test"],
+    "preferences": ["veggie"],
+    "mainProtein": "chickpeas",
+    "allergens": ["milk"],
+    "utensils": ["Large pan"],
+    "baseServings": 2,
+    "ingredients": [
+      {
+        "id": "i1",
+        "name": "Chickpeas",
+        "amount": 1,
+        "unit": "can",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i2",
+        "name": "Sweet potatoes",
+        "amount": 1.5,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i3",
+        "name": "Red onion",
+        "amount": 0.5,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i4",
+        "name": "Garlic",
+        "amount": 3,
+        "unit": "clove",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i5",
+        "name": "Olive oil",
+        "amount": 1.5,
+        "unit": "tbsp",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i6",
+        "name": "Ground cumin",
+        "amount": 0.75,
+        "unit": "tsp",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i7",
+        "name": "Greek yogurt",
+        "amount": 0.375,
+        "unit": "cup",
+        "pantry": false,
+        "note": null,
+        "contains": ["milk"]
+      },
+      {
+        "id": "i8",
+        "name": "Feta",
+        "amount": 2.5,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": ["milk"]
+      },
+      {
+        "id": "i9",
+        "name": "Fresh dill",
+        "amount": 0.25,
+        "unit": "oz",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i10",
+        "name": "Lemon",
+        "amount": 1,
+        "unit": "count",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i11",
+        "name": "Chili flakes",
+        "amount": 1,
+        "unit": "pinch",
+        "pantry": false,
+        "note": null,
+        "contains": []
+      },
+      {
+        "id": "i12",
+        "name": "Salt",
+        "amount": null,
+        "unit": "to_taste",
+        "pantry": true,
+        "note": null,
+        "contains": []
+      }
+    ],
+    "nutrition": {"energyKcal": 610, "fatG": 24, "saturatedFatG": 7, "carbohydrateG": 68, "sugarG": 9, "dietaryFiberG": 12, "proteinG": 28, "cholesterolMg": 30, "sodiumMg": 890},
+    "steps": [
+      {
+        "index": 1,
+        "title": "Roast the vegetables",
+        "text": "Preheat the oven to 425°F. Toss the sweet potatoes and red onion with 1 tbsp olive oil and the cumin. Roast 20 to 25 minutes.",
+        "ingredientIds": [
+          "i2",
+          "i3",
+          "i5",
+          "i6"
+        ],
+        "timerMinutes": 20
+      },
+      {
+        "index": 2,
+        "title": "Crisp the chickpeas",
+        "text": "Drain 1 can chickpeas and pat dry. Toss with the remaining 0.5 tbsp olive oil and roast 15 minutes.",
+        "ingredientIds": [
+          "i1",
+          "i5"
+        ],
+        "timerMinutes": 15
+      },
+      {
+        "index": 3,
+        "title": "Make the herb yogurt",
+        "text": "Stir ⅜ cup yogurt with the dill and 1 clove garlic, grated.",
+        "ingredientIds": [
+          "i7",
+          "i9",
+          "i4"
+        ],
+        "timerMinutes": null
+      },
+      {
+        "index": 4,
+        "title": "Serve",
+        "text": "Spoon the yogurt over the tray and top with 2.5 oz feta, a squeeze of lemon and the chili flakes.",
+        "ingredientIds": [
+          "i8",
+          "i10",
+          "i11",
+          "i12"
+        ],
+        "timerMinutes": null
+      }
+    ],
+    "photoQuery": "sheet-pan chickpeas with herb yogurt",
+    "photo": null,
+    "origin": {"kind": "agent", "agent": "claude"},
+    "createdAt": "2026-12-01T00:00:00Z"
+  },
+  "expected": [
+    {
+      "people": 2,
+      "ingredients": [
+        {"id": "i1", "amount": 1, "unit": "can", "label": "1 can"},
+        {"id": "i2", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "i3", "amount": 0.5, "unit": "count", "label": "½"},
+        {"id": "i4", "amount": 3, "unit": "clove", "label": "3 cloves"},
+        {"id": "i5", "amount": 1.5, "unit": "tbsp", "label": "1½ tbsp"},
+        {"id": "i6", "amount": 0.75, "unit": "tsp", "label": "¾ tsp"},
+        {"id": "i7", "amount": 0.33, "unit": "cup", "label": "⅓ cup"},
+        {"id": "i8", "amount": 2.5, "unit": "oz", "label": "2½ oz"},
+        {"id": "i9", "amount": 0.25, "unit": "oz", "label": "¼ oz"},
+        {"id": "i10", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "i11", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "i12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Preheat the oven to 425°F. Toss the sweet potatoes and red onion with 1 tbsp olive oil and the cumin. Roast 20 to 25 minutes.",
+        "Drain 1 can chickpeas and pat dry. Toss with the remaining 1½ tsp olive oil and roast 15 minutes.",
+        "Stir ⅓ cup yogurt with the dill and 1 clove garlic, grated.",
+        "Spoon the yogurt over the tray and top with 2½ oz feta, a squeeze of lemon and the chili flakes."
+      ]
+    },
+    {
+      "people": 3,
+      "ingredients": [
+        {"id": "i1", "amount": 1.5, "unit": "can", "label": "1½ cans"},
+        {"id": "i2", "amount": 2.5, "unit": "count", "label": "2½"},
+        {"id": "i3", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "i4", "amount": 5, "unit": "clove", "label": "5 cloves"},
+        {"id": "i5", "amount": 2.25, "unit": "tbsp", "label": "2¼ tbsp"},
+        {"id": "i6", "amount": 1, "unit": "tsp", "label": "1 tsp"},
+        {"id": "i7", "amount": 0.5, "unit": "cup", "label": "½ cup"},
+        {"id": "i8", "amount": 4, "unit": "oz", "label": "4 oz"},
+        {"id": "i9", "amount": 0.5, "unit": "oz", "label": "½ oz"},
+        {"id": "i10", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "i11", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "i12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Preheat the oven to 425°F. Toss the sweet potatoes and red onion with 1½ tbsp olive oil and the cumin. Roast 20 to 25 minutes.",
+        "Drain 1½ cans chickpeas and pat dry. Toss with the remaining 2¼ tsp olive oil and roast 15 minutes.",
+        "Stir ½ cup yogurt with the dill and 2 cloves garlic, grated.",
+        "Spoon the yogurt over the tray and top with 4 oz feta, a squeeze of lemon and the chili flakes."
+      ]
+    },
+    {
+      "people": 4,
+      "ingredients": [
+        {"id": "i1", "amount": 2, "unit": "can", "label": "2 cans"},
+        {"id": "i2", "amount": 3, "unit": "count", "label": "3"},
+        {"id": "i3", "amount": 1, "unit": "count", "label": "1"},
+        {"id": "i4", "amount": 6, "unit": "clove", "label": "6 cloves"},
+        {"id": "i5", "amount": 3, "unit": "tbsp", "label": "3 tbsp"},
+        {"id": "i6", "amount": 1.5, "unit": "tsp", "label": "1½ tsp"},
+        {"id": "i7", "amount": 0.75, "unit": "cup", "label": "¾ cup"},
+        {"id": "i8", "amount": 5, "unit": "oz", "label": "5 oz"},
+        {"id": "i9", "amount": 0.5, "unit": "oz", "label": "½ oz"},
+        {"id": "i10", "amount": 2, "unit": "count", "label": "2"},
+        {"id": "i11", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "i12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Preheat the oven to 425°F. Toss the sweet potatoes and red onion with 2 tbsp olive oil and the cumin. Roast 20 to 25 minutes.",
+        "Drain 2 cans chickpeas and pat dry. Toss with the remaining 1 tbsp olive oil and roast 15 minutes.",
+        "Stir ¾ cup yogurt with the dill and 2 cloves garlic, grated.",
+        "Spoon the yogurt over the tray and top with 5 oz feta, a squeeze of lemon and the chili flakes."
+      ]
+    },
+    {
+      "people": 6,
+      "ingredients": [
+        {"id": "i1", "amount": 3, "unit": "can", "label": "3 cans"},
+        {"id": "i2", "amount": 4.5, "unit": "count", "label": "4½"},
+        {"id": "i3", "amount": 1.5, "unit": "count", "label": "1½"},
+        {"id": "i4", "amount": 9, "unit": "clove", "label": "9 cloves"},
+        {"id": "i5", "amount": 0.25, "unit": "cup", "label": "¼ cup"},
+        {"id": "i6", "amount": 2.25, "unit": "tsp", "label": "2¼ tsp"},
+        {"id": "i7", "amount": 1, "unit": "cup", "label": "1 cup"},
+        {"id": "i8", "amount": 7.5, "unit": "oz", "label": "7½ oz"},
+        {"id": "i9", "amount": 0.75, "unit": "oz", "label": "¾ oz"},
+        {"id": "i10", "amount": 3, "unit": "count", "label": "3"},
+        {"id": "i11", "amount": 1, "unit": "pinch", "label": "a pinch"},
+        {"id": "i12", "amount": null, "unit": "to_taste", "label": "to taste"}
+      ],
+      "steps": [
+        "Preheat the oven to 425°F. Toss the sweet potatoes and red onion with 3 tbsp olive oil and the cumin. Roast 20 to 25 minutes.",
+        "Drain 3 cans chickpeas and pat dry. Toss with the remaining 1½ tbsp olive oil and roast 15 minutes.",
+        "Stir 1 cup yogurt with the dill and 3 cloves garlic, grated.",
+        "Spoon the yogurt over the tray and top with 7½ oz feta, a squeeze of lemon and the chili flakes."
+      ]
+    }
+  ]
+}
