@@ -45,16 +45,16 @@ and message the orchestrator instead of editing it.
 | #80 | #61 | Quick view on the Menu: modal on wide screens, full-screen sheet on phones, closes with ×, backdrop or Escape. |
 | #81 | #60 | Scaling fixtures from HelloFork's own recipes at 2, 3, 4 and 6 people, run by both Rust and TS. |
 | #83 | #82 | README gaps found by a README-only newcomer check. |
-| #84 | #63 | Edge-state tests: `tests/edge_states.rs` and `src/edgeStates.test.tsx`. |
+| #84 | #63 | Edge-state tests: `tests/it/edge_states.rs` and `src/edgeStates.test.tsx`. |
 | #85 | none | The restart write test waits up to 120 s on a loaded runner. |
 | #88 | #86 | Whole flow on a clean data folder: `tests/whole_flow.rs` and `src/wholeFlow.test.tsx`. |
+| #90 | #89 | This file and the parity list after the parity run. |
+| #91 | #87 | Core integration tests as one binary in `tests/it/`, shared fake Agent CLI in `tests/common/`, lighter debug info: the Core CI job went from 11–18 min to under 1 min. |
 
 ### Still open
 
 - **#44, going public:** Edouard's checklist (repo name, `scripts/release-setup.sh`, make public, Actions approval for
   outside contributors, tag v0.1.0, then the edtheginger-site download page).
-- **#87, core tests as one binary:** keeps CI under 20 minutes. It moves the files in
-  `crates/hellofork-core/tests/*.rs` into one test binary, so test paths in the parity list change; test names stay.
 
 ### Known follow-ups (not ticketed)
 
@@ -62,7 +62,6 @@ and message the orchestrator instead of editing it.
 - A pinch with no amount reads "a pinch", so no line is ever blank. Kept on purpose for now; a stated pinch amount may read better.
 - No in-app demo mode without an Agent. Without one, onboarding stops at "Which AI do you use?"; the offline tests are
   the way to try the flow.
-- The fake Agent CLI script is copied between core test files. #87's single test binary lets them share one copy.
 
 ## Shared facts (latest wins)
 

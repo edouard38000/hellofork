@@ -174,6 +174,8 @@ async fn the_agent_writes_a_menu_from_the_plan() {
     fake.answer(1, &six_cards());
     let w = writer(&fake, true).await;
     let week = this_week();
+    // Hold the answer so the job is still writing when the second press comes.
+    std::fs::write(fake.path().join("hold"), "").unwrap();
 
     let job = w.start_menu(&week).await.unwrap();
     assert_eq!(job.kind, JobKind::Menu);
@@ -189,6 +191,7 @@ async fn the_agent_writes_a_menu_from_the_plan() {
     assert_eq!(menu.job_id.as_deref(), Some(job.id.as_str()));
     // A second press while it runs returns the same job.
     assert_eq!(w.start_menu(&week).await.unwrap().id, job.id);
+    std::fs::remove_file(fake.path().join("hold")).unwrap();
 
     let done = finish(&w.store, &job.id).await;
     assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
