@@ -132,16 +132,19 @@ To **use** HelloFork you need:
   Openverse.
 
 To **run it from source** you also need Node 22+ with pnpm 12 (`corepack enable`; on Node 25+, `npm i -g corepack` first), Rust 1.94+ and
-[Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+[Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your system. If a Node version manager (mise,
+asdf, nvm) installed your Node, reshim it (`mise reshim`, `asdf reshim nodejs`) or open a new shell after installing
+corepack, so `pnpm` is found.
+
+The desktop app runs on macOS and Windows. On Linux, the core and the screens build and their tests
+pass (CI runs there), but the desktop app isn't supported.
 
 ### Installation
 
 **Download (most people):**
 
-If the releases page is still empty, the first release isn't out yet: run HelloFork from source (below).
-
-
-1. Open the [latest release](https://github.com/edouard38000/hellofork/releases/latest).
+1. If the releases page is still empty, the first release isn't out yet: run HelloFork from source (below).
+   Otherwise, open the [latest release](https://github.com/edouard38000/hellofork/releases/latest).
 2. On a Mac, download the `.dmg`, open it and drag HelloFork to Applications. On Windows, download the
    `-setup.exe` and run it. Windows shows a SmartScreen warning on first install because the installer isn't
    code-signed yet: choose "More info", then "Run anyway".
@@ -154,26 +157,45 @@ If the releases page is still empty, the first release isn't out yet: run HelloF
    git clone https://github.com/edouard38000/hellofork.git
    cd hellofork
    ```
-2. Install the front-end packages
+2. Install the front-end packages (Node 25+: `npm i -g corepack` first, then reshim or open a new shell)
    ```sh
    corepack enable
    pnpm install
    ```
-3. Fetch the pinned yt-dlp build that Video import bundles (checked against its SHA-256, never committed)
+3. Fetch the pinned yt-dlp build that Video import bundles (checked against its SHA-256, never committed). On
+   Windows, run it from Git Bash.
    ```sh
    sh scripts/fetch-yt-dlp.sh
    ```
-4. Start the desktop app (the first Rust build takes a few minutes)
+4. Start the desktop app (the first Rust build takes a few minutes). Step 3 is required: Tauri won't start without
+   the yt-dlp binary. On first launch the app downloads ffmpeg into its data folder; if that fails, it uses an
+   ffmpeg already installed on your system.
    ```sh
    pnpm tauri dev
    ```
-5. Optional: run it on a clean data folder instead of your usual one
+5. Optional: run it on a clean data folder instead of your usual one. The usual folder is
+   `~/Library/Application Support/com.hellofork.desktop/` on a Mac and `%APPDATA%\com.hellofork.desktop\` on
+   Windows. `HELLOFORK_DATA_DIR` must be an absolute path (a relative one falls back to your usual folder).
+   Deleting a data folder erases what's in it and brings onboarding back.
    ```sh
    HELLOFORK_DATA_DIR="$HOME/hellofork-demo" pnpm tauri dev
    ```
 
-The tests run offline, with no Agent and no keys: `pnpm test` for the screens and `cargo test -p hellofork-core` for
-the core. [`docs/BUILD-ON-TOP.md`](docs/BUILD-ON-TOP.md) is the full guide.
+Onboarding needs a signed-in Agent: with none, the "Which AI do you use?" step keeps Next off and offers to install
+or sign in to one. To try HelloFork without an Agent, run the offline check below.
+
+**Check your setup offline** (no Agent, no Instacart, no keys; works on Linux too):
+
+```sh
+pnpm test                       # the screens, against fake adapters
+cargo test -p hellofork-core    # the core, with a fake Agent CLI; the first build takes several minutes
+```
+
+Other scripts: `pnpm dev`, `pnpm build`, `pnpm typecheck`. `pnpm dev` only serves the screens in a browser: with no
+core behind them, every call fails. Use `pnpm tauri dev` for the app.
+
+[`docs/BUILD-ON-TOP.md`](docs/BUILD-ON-TOP.md) is the full guide: the data folder's contents, building an installer,
+the Agent and Instacart setup, and how the pieces fit.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
