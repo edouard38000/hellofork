@@ -1,0 +1,10 @@
+{
+  "cards": [
+    {"title": "Smoky Chickpea Skillet", "subtitle": "with Charred Peppers & Warm Flatbread", "totalMinutes": 25, "calories": 610, "difficulty": "easy", "tags": ["Quick"], "preferences": ["quick_and_easy"], "mainProtein": "chickpeas", "photoQuery": "chickpea skillet"},
+    {"title": "Garlic Shrimp Orzo", "subtitle": "with Spinach & Lemon", "totalMinutes": 30, "calories": 640, "difficulty": "easy", "tags": [], "preferences": ["quick_and_easy"], "mainProtein": "shrimp", "photoQuery": "shrimp orzo"},
+    {"title": "Pesto Turkey Meatballs", "subtitle": "with Roasted Zucchini", "totalMinutes": 35, "calories": 690, "difficulty": "medium", "tags": [], "preferences": ["meat_and_veggies"], "mainProtein": "turkey", "photoQuery": "turkey meatballs pesto"},
+    {"title": "Ginger Beef Noodle Bowl", "subtitle": "with Snap Peas", "totalMinutes": 30, "calories": 720, "difficulty": "easy", "tags": [], "preferences": ["meat_and_veggies"], "mainProtein": "beef", "photoQuery": "beef noodle bowl"},
+    {"title": "Roasted Veggie Grain Bowl", "subtitle": "with Tahini Drizzle", "totalMinutes": 40, "calories": 580, "difficulty": "easy", "tags": [], "preferences": ["quick_and_easy"], "mainProtein": "veggie", "photoQuery": "roasted vegetable grain bowl"},
+    {"title": "Crispy Tofu Lettuce Cups", "subtitle": "with Pickled Carrots", "totalMinutes": 25, "calories": 540, "difficulty": "easy", "tags": ["Quick"], "preferences": ["quick_and_easy"], "mainProtein": "tofu", "photoQuery": "tofu lettuce cups"}
+  ]
+}

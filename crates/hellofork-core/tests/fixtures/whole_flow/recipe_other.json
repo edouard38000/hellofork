@@ -1,0 +1,25 @@
+{
+  "title": "Any card",
+  "subtitle": "with a side",
+  "description": "A simple weeknight dinner for the rest of the Menu's cards.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [],
+  "preferences": ["quick_and_easy"],
+  "mainProtein": "veggie",
+  "allergens": [],
+  "utensils": ["Large pan"],
+  "baseServings": 2,
+  "ingredients": [
+    {"id": "i1", "name": "Brown rice", "amount": 0.75, "unit": "cup", "pantry": false, "note": null, "contains": []},
+    {"id": "i2", "name": "Carrots", "amount": 2, "unit": "count", "pantry": false, "note": "sliced", "contains": []},
+    {"id": "i3", "name": "Vegetable oil", "amount": 1, "unit": "tbsp", "pantry": true, "note": null, "contains": []}
+  ],
+  "nutrition": {"energyKcal": 560, "fatG": 14, "saturatedFatG": 2, "carbohydrateG": 90, "sugarG": 8, "dietaryFiberG": 9, "proteinG": 14, "cholesterolMg": 0, "sodiumMg": 600},
+  "steps": [
+    {"index": 1, "title": "Cook the rice", "text": "Simmer the brown rice in water until tender.", "ingredientIds": ["i1"], "timerMinutes": 25},
+    {"index": 2, "title": "Cook the carrots", "text": "Cook the carrots in the vegetable oil and serve over the rice.", "ingredientIds": ["i2", "i3"], "timerMinutes": null}
+  ],
+  "photoQuery": "rice and carrots"
+}

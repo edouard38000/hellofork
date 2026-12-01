@@ -1,0 +1,30 @@
+{
+  "title": "Pesto Turkey Meatballs",
+  "subtitle": "with Roasted Zucchini",
+  "description": "Tender turkey meatballs baked with basil pesto next to roasted zucchini.",
+  "totalMinutes": 35,
+  "prepMinutes": 15,
+  "difficulty": "medium",
+  "tags": [],
+  "preferences": ["meat_and_veggies"],
+  "mainProtein": "turkey",
+  "allergens": ["milk", "tree_nuts", "wheat"],
+  "utensils": ["Baking sheet", "Medium bowl"],
+  "baseServings": 2,
+  "ingredients": [
+    {"id": "i1", "name": "Ground turkey", "amount": 10, "unit": "oz", "pantry": false, "note": null, "contains": []},
+    {"id": "i2", "name": "Basil pesto", "amount": 3, "unit": "tbsp", "pantry": false, "note": null, "contains": ["milk", "tree_nuts"]},
+    {"id": "i3", "name": "Zucchini", "amount": 2, "unit": "count", "pantry": false, "note": "cut into half moons", "contains": []},
+    {"id": "i4", "name": "Garlic", "amount": 2, "unit": "clove", "pantry": false, "note": "grated", "contains": []},
+    {"id": "i5", "name": "Panko breadcrumbs", "amount": 0.25, "unit": "cup", "pantry": false, "note": null, "contains": ["wheat"]},
+    {"id": "i6", "name": "Black pepper", "amount": 0.5, "unit": "tsp", "pantry": false, "note": null, "contains": []},
+    {"id": "i7", "name": "Olive oil", "amount": 1, "unit": "tbsp", "pantry": true, "note": null, "contains": []}
+  ],
+  "nutrition": {"energyKcal": 690, "fatG": 38, "saturatedFatG": 8, "carbohydrateG": 30, "sugarG": 7, "dietaryFiberG": 5, "proteinG": 48, "cholesterolMg": 160, "sodiumMg": 820},
+  "steps": [
+    {"index": 1, "title": "Roast the zucchini", "text": "Toss the zucchini with the olive oil on a baking sheet and roast at 425°F.", "ingredientIds": ["i3", "i7"], "timerMinutes": 20},
+    {"index": 2, "title": "Shape the meatballs", "text": "Mix the ground turkey, garlic, panko breadcrumbs, black pepper and half the basil pesto in a medium bowl and shape into balls.", "ingredientIds": ["i1", "i2", "i4", "i5", "i6"], "timerMinutes": null},
+    {"index": 3, "title": "Bake and finish", "text": "Bake the meatballs next to the zucchini, then spoon over the rest of the basil pesto.", "ingredientIds": ["i1", "i2"], "timerMinutes": 15}
+  ],
+  "photoQuery": "turkey meatballs pesto"
+}
