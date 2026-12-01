@@ -209,7 +209,7 @@ impl AgentRunner {
             CoreError::new(
                 ErrorCode::AgentNotInstalled,
                 format!(
-                    "{} is not installed (no `{}` on PATH or in the usual install folders).",
+                    "{} is not installed (no `{}` on PATH, in the usual install folders or in the Claude desktop app).",
                     s.label, s.binary
                 ),
             )

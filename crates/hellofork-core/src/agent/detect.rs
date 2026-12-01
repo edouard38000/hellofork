@@ -1,5 +1,6 @@
 //! Finding an Agent CLI: PATH plus the usual install folders (a desktop app on macOS starts with a short PATH,
-//! so `~/.local/bin`, Homebrew, npm-global and nvm folders are searched too), and reading its version.
+//! so `~/.local/bin`, Homebrew, npm-global and nvm folders are searched too), then the Claude Code that ships
+//! inside the Claude desktop app (searched last, so a PATH install wins), and reading its version.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -11,15 +12,30 @@ pub struct Finder {
 }
 
 impl Finder {
-    /// PATH, then the usual install folders under the person's home.
+    /// PATH, then the usual install folders under the person's home, then the Claude desktop app's own Claude Code
+    /// (newest version first).
     pub fn from_env() -> Self {
         let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
             .map(|p| std::env::split_paths(&p).collect())
             .unwrap_or_default();
-        if let Some(home) = home_dir() {
-            dirs.extend(usual_dirs(&home));
+        let home = home_dir();
+        if let Some(home) = &home {
+            dirs.extend(usual_dirs(home));
         }
         dirs.extend(system_dirs());
+        let env_dir = |name: &str| {
+            std::env::var_os(name)
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        };
+        for root in desktop_claude_code_roots(
+            std::env::consts::OS,
+            home.as_deref(),
+            env_dir("APPDATA").as_deref(),
+            env_dir("LOCALAPPDATA").as_deref(),
+        ) {
+            dirs.extend(bundled_claude_dirs(&root));
+        }
         Self::with_dirs(dirs)
     }
 
@@ -103,6 +119,96 @@ fn system_dirs() -> Vec<PathBuf> {
     }
 }
 
+/// The Microsoft Store (MSIX) build of the Claude desktop app: Windows redirects its `%APPDATA%\Claude` writes into
+/// this package folder under `%LOCALAPPDATA%\Packages`.
+const CLAUDE_MSIX_PACKAGE: &str = "Claude_pzs8sxrjxfjjc";
+
+/// The `claude-code` folders where the Claude desktop app keeps its own Claude Code on `os` ("macos", "windows"):
+/// - macOS: `~/Library/Application Support/Claude/claude-code` (seen on a real Mac, desktop app 2026-11);
+/// - Windows: `%APPDATA%\Claude\claude-code`, and the same folder redirected into the Microsoft Store package
+///   (`%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude-code`). Inferred from
+///   Claude Code bug reports, not from an official page.
+///
+/// No desktop app ships on other systems. The folders are returned whether or not they exist.
+pub fn desktop_claude_code_roots(
+    os: &str,
+    home: Option<&Path>,
+    appdata: Option<&Path>,
+    local_appdata: Option<&Path>,
+) -> Vec<PathBuf> {
+    match os {
+        "macos" => home
+            .map(|h| h.join("Library/Application Support/Claude/claude-code"))
+            .into_iter()
+            .collect(),
+        "windows" => {
+            let mut roots: Vec<PathBuf> = appdata
+                .map(|a| a.join("Claude").join("claude-code"))
+                .into_iter()
+                .collect();
+            if let Some(local) = local_appdata {
+                roots.push(
+                    local
+                        .join("Packages")
+                        .join(CLAUDE_MSIX_PACKAGE)
+                        .join("LocalCache")
+                        .join("Roaming")
+                        .join("Claude")
+                        .join("claude-code"),
+                );
+            }
+            roots
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The folders under one `claude-code` folder that may hold the desktop app's `claude`, newest version first. Each
+/// version folder (`2.1.331`; names that aren't versions are skipped) is searched itself (`<version>/claude`,
+/// `<version>\claude.exe` on Windows), then each build folder inside it that holds the app's `.verified` marker,
+/// and that folder's macOS app bundle (`<version>/<build>/claude.app/Contents/MacOS/claude`, the layout seen on
+/// macOS). Only folders that exist.
+pub fn bundled_claude_dirs(root: &Path) -> Vec<PathBuf> {
+    let mut versions: Vec<(semver::Version, PathBuf)> = subdirs(root)
+        .into_iter()
+        .filter_map(|d| {
+            let name = d.file_name()?.to_str()?;
+            let v = semver::Version::parse(name.trim_start_matches('v')).ok()?;
+            Some((v, d))
+        })
+        .collect();
+    versions.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut dirs = Vec::new();
+    for (_, version) in versions {
+        let mut builds = subdirs(&version);
+        builds.sort();
+        dirs.push(version);
+        // A build folder counts once the desktop app has checked its download (`.verified`), so a half-downloaded
+        // newest build never wins over an older, complete one.
+        for build in builds.into_iter().filter(|b| b.join(".verified").is_file()) {
+            let app = build.join("claude.app").join("Contents").join("MacOS");
+            if app.is_dir() {
+                dirs.push(app);
+            }
+            dirs.push(build);
+        }
+    }
+    dirs
+}
+
+/// The folders directly inside `dir` (none when it can't be read).
+fn subdirs(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// The first version-looking word of `--version`'s output ("2.4.0 (Claude Code)" → "2.4.0").
 pub fn parse_version(output: &str) -> Option<String> {
     output
@@ -147,6 +253,124 @@ mod tests {
             .collect();
         assert_eq!(nvm.len(), 2);
         assert!(nvm[0].to_string_lossy().contains("v22.3.0"));
+    }
+
+    #[test]
+    fn desktop_roots_per_os() {
+        let home = Path::new("/Users/ada");
+        assert_eq!(
+            desktop_claude_code_roots("macos", Some(home), None, None),
+            [home.join("Library/Application Support/Claude/claude-code")]
+        );
+        let appdata = Path::new("/C/Users/ada/AppData/Roaming");
+        let local = Path::new("/C/Users/ada/AppData/Local");
+        assert_eq!(
+            desktop_claude_code_roots("windows", Some(home), Some(appdata), Some(local)),
+            [
+                appdata.join("Claude").join("claude-code"),
+                local
+                    .join("Packages")
+                    .join("Claude_pzs8sxrjxfjjc")
+                    .join("LocalCache")
+                    .join("Roaming")
+                    .join("Claude")
+                    .join("claude-code"),
+            ]
+        );
+        assert!(desktop_claude_code_roots("windows", Some(home), None, None).is_empty());
+        assert!(desktop_claude_code_roots("linux", Some(home), None, None).is_empty());
+        assert!(desktop_claude_code_roots("macos", None, None, None).is_empty());
+    }
+
+    /// A fake `claude` (an empty executable file is enough for these: nothing runs it) at `dir/name`.
+    fn touch(dir: &Path, name: &str) -> PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        let path = dir.join(name);
+        std::fs::write(&path, "").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
+    }
+
+    // The macOS bundle's `claude` has no extension, which Windows' PATHEXT lookup wouldn't find.
+    #[cfg(unix)]
+    #[test]
+    fn bundled_mac_layout_newest_version_first() {
+        let root = tempfile::tempdir().unwrap();
+        let mac = |v: &str| {
+            root.path()
+                .join(v)
+                .join("5cdc5c10ac5c")
+                .join("claude.app/Contents/MacOS")
+        };
+        // 2.1.99 < 2.1.331 although it sorts after it as text.
+        for v in ["2.1.99", "2.1.331"] {
+            touch(&mac(v), "claude");
+            touch(&root.path().join(v).join("5cdc5c10ac5c"), ".verified");
+        }
+        std::fs::create_dir_all(root.path().join("not-a-version")).unwrap();
+        std::fs::write(root.path().join(".DS_Store"), "").unwrap();
+
+        let dirs = bundled_claude_dirs(root.path());
+        assert_eq!(dirs[0], root.path().join("2.1.331"));
+        assert_eq!(dirs[1], mac("2.1.331"));
+        assert!(dirs.contains(&mac("2.1.99")));
+        assert!(!dirs.iter().any(|d| d.ends_with("not-a-version")));
+        assert_eq!(
+            Finder::with_dirs(dirs).find("claude"),
+            Some(mac("2.1.331").join("claude"))
+        );
+    }
+
+    #[test]
+    fn bundled_windows_layout_newest_version_first() {
+        let root = tempfile::tempdir().unwrap();
+        // `%APPDATA%\Claude\claude-code\<version>\claude.exe`; named `claude` off Windows, where PATHEXT
+        // doesn't apply.
+        let binary = if cfg!(windows) {
+            "claude.exe"
+        } else {
+            "claude"
+        };
+        touch(&root.path().join("1.0.9"), binary);
+        let newest = touch(&root.path().join("1.0.10"), binary);
+        let dirs = bundled_claude_dirs(root.path());
+        assert_eq!(
+            dirs,
+            [root.path().join("1.0.10"), root.path().join("1.0.9")]
+        );
+        assert_eq!(Finder::with_dirs(dirs).find("claude"), Some(newest));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bundled_unverified_build_is_skipped() {
+        let root = tempfile::tempdir().unwrap();
+        let mac = |v: &str| {
+            root.path()
+                .join(v)
+                .join("abc")
+                .join("claude.app/Contents/MacOS")
+        };
+        touch(&mac("2.1.331"), "claude");
+        touch(&root.path().join("2.1.331/abc"), ".verified");
+        // Still downloading: no `.verified` yet.
+        touch(&mac("2.2.0"), "claude");
+        let dirs = bundled_claude_dirs(root.path());
+        assert!(!dirs.contains(&mac("2.2.0")));
+        assert_eq!(
+            Finder::with_dirs(dirs).find("claude"),
+            Some(mac("2.1.331").join("claude"))
+        );
+    }
+
+    #[test]
+    fn bundled_missing_folder_is_empty() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(bundled_claude_dirs(&root.path().join("claude-code")).is_empty());
     }
 
     #[test]

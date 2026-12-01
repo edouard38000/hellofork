@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use hellofork_core::agent::{AgentRunner, Finder, RunRequest, schema_of};
+use hellofork_core::agent::{AgentRunner, Finder, RunRequest, bundled_claude_dirs, schema_of};
 use hellofork_core::types::{AgentKind, InstacartReach, Job, JobKind, JobStatus, StoreSource};
 use hellofork_core::{Core, CoreConfig, ErrorCode, jobs};
 use schemars::JsonSchema;
@@ -212,6 +212,72 @@ async fn signed_in_with_version() {
     assert_eq!(status.signed_in, Some(true));
     assert_eq!(status.label, "Claude Code");
     assert!(status.path.unwrap().ends_with("/claude"));
+}
+
+/// The Claude desktop app's `claude-code` folder in a temp folder: the macOS layout
+/// (`<version>/<build>/claude.app/Contents/MacOS/claude`) for 2.1.331, the Windows one (`<version>/claude`) for
+/// 2.1.99, each a fake Agent answering "ok". Returns the folder and the newest version's binary folder.
+fn desktop_app_claude() -> (tempfile::TempDir, PathBuf) {
+    let root = tempfile::tempdir().unwrap();
+    let newest = root
+        .path()
+        .join("2.1.331/5cdc5c10ac5c/claude.app/Contents/MacOS");
+    let older = root.path().join("2.1.99");
+    for (dir, version) in [
+        (&newest, "2.1.331 (Claude Code)"),
+        (&older, "2.1.99 (Claude Code)"),
+    ] {
+        std::fs::create_dir_all(dir).unwrap();
+        link_agent(dir, "claude");
+        std::fs::write(dir.join("version"), format!("{version}\n")).unwrap();
+        std::fs::write(dir.join("out"), claude_out(INSTACART, "ok")).unwrap();
+    }
+    // The desktop app's mark of a complete download.
+    std::fs::write(root.path().join("2.1.331/5cdc5c10ac5c/.verified"), "").unwrap();
+    (root, newest)
+}
+
+fn runner_with(dirs: Vec<PathBuf>) -> AgentRunner {
+    let mut dirs = dirs;
+    dirs.extend([PathBuf::from("/usr/bin"), PathBuf::from("/bin")]);
+    AgentRunner::with_finder(Finder::with_dirs(dirs))
+}
+
+#[tokio::test]
+async fn desktop_app_claude_code_is_found_and_signed_in_newest_first() {
+    let (root, newest) = desktop_app_claude();
+    let empty_path = tempfile::tempdir().unwrap();
+    let mut dirs = vec![empty_path.path().to_path_buf()];
+    dirs.extend(bundled_claude_dirs(root.path()));
+    let status = runner_with(dirs).status(AgentKind::Claude).await;
+    assert!(status.installed);
+    assert_eq!(
+        status.path.as_deref(),
+        Some(newest.join("claude").to_str().unwrap())
+    );
+    assert_eq!(status.version.as_deref(), Some("2.1.331"));
+    assert_eq!(status.signed_in, Some(true));
+    // The sign-in check ran the newest bundled copy, never the older one.
+    assert!(newest.join("run.1").exists());
+    assert!(!root.path().join("2.1.99/run.1").exists());
+}
+
+#[tokio::test]
+async fn a_path_install_wins_over_the_desktop_app() {
+    let (root, newest) = desktop_app_claude();
+    let path_install = Fake::new("claude");
+    path_install.write("version", "2.4.0 (Claude Code)\n");
+    path_install.write("out", &claude_out(INSTACART, "ok"));
+    let mut dirs = vec![path_install.path().to_path_buf()];
+    dirs.extend(bundled_claude_dirs(root.path()));
+    let status = runner_with(dirs).status(AgentKind::Claude).await;
+    assert_eq!(
+        status.path.as_deref(),
+        Some(path_install.path().join("claude").to_str().unwrap())
+    );
+    assert_eq!(status.version.as_deref(), Some("2.4.0"));
+    assert_eq!(path_install.runs(), 1);
+    assert!(!newest.join("run.1").exists());
 }
 
 #[tokio::test]

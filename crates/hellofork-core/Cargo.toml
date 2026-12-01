@@ -19,6 +19,8 @@ sqlx.workspace = true
 chrono.workspace = true
 reqwest.workspace = true
 which = "8"
+# Ticket #167: picks the newest of the Claude desktop app's bundled Claude Code versions.
+semver = "1"
 open = "5"
 jsonschema = { version = "0.63", default-features = false }
 fancy-regex.workspace = true

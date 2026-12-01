@@ -27,7 +27,9 @@ pub mod prompts;
 mod reach;
 mod runner;
 
-pub use detect::{Finder, parse_version, usual_dirs};
+pub use detect::{
+    Finder, bundled_claude_dirs, desktop_claude_code_roots, parse_version, usual_dirs,
+};
 pub use launch::{open_url, run_in_terminal, terminal_command};
 pub use reach::{
     CLAUDE_RETAILER_TOOLS, instacart_slug, instacart_tools, reach_from_claude_tools, slug,

@@ -130,6 +130,7 @@ To **use** HelloFork you need:
 * One Agent, installed and signed in with your own account (Claude Code and Codex need a paid plan):
   * [Claude Code](https://code.claude.com/docs/en/setup): `curl -fsSL https://claude.ai/install.sh | bash` on a Mac,
     `irm https://claude.ai/install.ps1 | iex` in PowerShell on Windows, then `claude` to sign in;
+    the Claude Code that comes with the [Claude desktop app](https://claude.ai/download) works too;
   * [Codex CLI](https://developers.openai.com/codex/cli): `npm install -g @openai/codex`, then `codex login`;
   * [Gemini CLI](https://github.com/google-gemini/gemini-cli): `npm install -g @google/gemini-cli`, then `gemini`
     to sign in.
