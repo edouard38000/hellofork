@@ -650,26 +650,59 @@ impl Store {
     }
 
     /// Swaps one card for another in the same place. The old card's pick (if any) goes to the new card.
-    /// The new card's id must not already be on that week's Menu. The new card is the Agent's
-    /// ([`CardSource::Agent`]), whoever put the old one there.
+    /// The new card must not repeat that week's Menu: no other card of the week may have its id, nor its
+    /// dish (its title, as [`crate::menu::norm`] reads it). The new card is the Agent's ([`CardSource::Agent`]),
+    /// whoever put the old one there.
     pub async fn replace_card(&self, week: &str, old_id: &str, card: &RecipeCard) -> Result<()> {
-        // Ticket #159: the duplicate check runs inside the transaction, which holds the write lock from its
-        // start ([`Store::write_tx`]), so no other write (a background Recipe, the phone) can add the same card
-        // between the check and the swap. Any error rolls it back.
+        self.replace_card_from(week, old_id, std::slice::from_ref(card))
+            .await
+            .map(|_| ())
+    }
+
+    /// [`Store::replace_card`] with the first of `cards` that doesn't repeat the week's Menu, which it returns.
+    /// When every one repeats it, nothing changes and the error (Invalid) names the first card's repeat.
+    pub async fn replace_card_from(
+        &self,
+        week: &str,
+        old_id: &str,
+        cards: &[RecipeCard],
+    ) -> Result<RecipeCard> {
+        // Tickets #159 and #163: the repeat checks (id and dish) run inside the transaction, which holds the
+        // write lock from its start ([`Store::write_tx`]), so no other write (a background Recipe, the phone)
+        // can add the same card or dish between the check and the swap. Any error rolls it back.
         let mut tx = self.write_tx().await?;
-        if card.id != old_id {
-            let taken: Option<i64> =
-                sqlx::query_scalar("SELECT 1 FROM menu_cards WHERE week = ? AND recipe_id = ?")
-                    .bind(week)
-                    .bind(&card.id)
-                    .fetch_optional(&mut *tx)
-                    .await
-                    .map_err(db)?;
-            if taken.is_some() {
-                return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
-            }
-        }
-        // Test seam: must stay directly after the duplicate check, inside the transaction.
+        let others: Vec<(String, Option<String>)> = sqlx::query_as(
+            "SELECT recipe_id, json_extract(body, '$.title') FROM menu_cards
+             WHERE week = ? AND recipe_id != ?",
+        )
+        .bind(week)
+        .bind(old_id)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db)?;
+        let repeat = |card: &RecipeCard| {
+            let dish = crate::menu::norm(&card.title);
+            others.iter().find_map(|(id, title)| {
+                if *id == card.id {
+                    Some(format!("{} is already on {week}'s Menu", card.id))
+                } else if title
+                    .as_deref()
+                    .is_some_and(|t| crate::menu::norm(t) == dish)
+                {
+                    Some(format!("{} is already on {week}'s Menu", card.title))
+                } else {
+                    None
+                }
+            })
+        };
+        let Some(card) = cards.iter().find(|c| repeat(c).is_none()) else {
+            let why = cards
+                .first()
+                .and_then(repeat)
+                .unwrap_or_else(|| "no card to swap in".into());
+            return Err(invalid(why));
+        };
+        // Test seam: must stay directly after the repeat checks, inside the transaction.
         #[cfg(test)]
         swap_race_tests::between_check_and_write().await;
         let done = sqlx::query(
@@ -694,7 +727,7 @@ impl Store {
             .await
             .map_err(db)?;
         tx.commit().await.map_err(db)?;
-        Ok(())
+        Ok(card.clone())
     }
 
     /// Sets the full-Recipe status on every card with this id, in every week.
@@ -1318,12 +1351,12 @@ mod swap_race_tests {
     type Write = Pin<Box<dyn Future<Output = ()> + Send>>;
 
     tokio::task_local! {
-        /// What another writer does while a swap sits between its duplicate check and its write. Only the test
-        /// below sets it, and only for its own task, so no other test's swap runs it.
+        /// What another writer does while a swap sits between its repeat checks and its write. Only the race
+        /// tests below set it, each for its own task, so no other test's swap runs it.
         static BETWEEN: Mutex<Option<Write>>;
     }
 
-    /// Called by [`Store::replace_card`] between its duplicate check and its write (test builds only).
+    /// Called by [`Store::replace_card_from`] between its repeat checks and its write (test builds only).
     pub(super) async fn between_check_and_write() {
         let write = BETWEEN
             .try_with(|w| w.lock().unwrap().take())
@@ -1436,6 +1469,121 @@ mod swap_race_tests {
         );
         assert_eq!(count(third.id.clone()).await, 1);
         assert_eq!(count(second.id.clone()).await, 1);
+    }
+
+    /// A card for the same dish as `card` under another id (a background Recipe, the phone, another swap).
+    fn twin(card: &RecipeCard) -> RecipeCard {
+        RecipeCard {
+            id: format!("{}_twin", card.id),
+            ..card.clone()
+        }
+    }
+
+    /// How many cards of `week`'s Menu are `title`'s dish.
+    async fn dishes(store: &Store, week: &str, title: &str) -> usize {
+        let title = crate::menu::norm(title);
+        store
+            .cards(week)
+            .await
+            .unwrap()
+            .iter()
+            .filter(|c| crate::menu::norm(&c.title) == title)
+            .count()
+    }
+
+    /// Ticket #163: a swap and an add race to put the same dish (one title, two ids) on a week's Menu. The add
+    /// tries to land between the swap's repeat check and its write: the swap holds the write lock across both,
+    /// so the add can't and the swap lands with the dish once (this half held since #159). The other way round
+    /// (the add first), the swap finds the dish there and changes nothing: this half fails on main, where the
+    /// store had no title check. Whatever an add does after the swap is the add's, not this ticket's.
+    /// No timers, as above.
+    #[tokio::test]
+    async fn a_swap_and_an_add_racing_for_one_dish_leave_it_once() {
+        const WEEK: &str = "2026-W51";
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).await.unwrap();
+        let cards = cards();
+        let (first, second, third, fourth) = (&cards[0], &cards[1], &cards[2], &cards[3]);
+        for card in [first, second] {
+            store.add_card(WEEK, card).await.unwrap();
+        }
+
+        // The add of `third`'s dish tries to land inside the swap of `first` for `third`.
+        let (add_tx, add_rx) = tokio::sync::oneshot::channel();
+        let (path, card) = (dir.path().to_path_buf(), twin(third));
+        let add: Write = Box::pin(async move {
+            let _ = add_tx.send(add_from_another_connection(path, WEEK, card).await);
+        });
+        let swap = BETWEEN
+            .scope(
+                Mutex::new(Some(add)),
+                store.replace_card(WEEK, &first.id, third),
+            )
+            .await;
+        swap.unwrap_or_else(|e| {
+            panic!("the swap holds the write lock, so it lands: {}", e.message)
+        });
+        let add = add_rx
+            .await
+            .expect("the add should have run between the swap's check and its write");
+        let busy = add.expect_err("the add can't write while the swap holds the write lock");
+        assert!(busy.to_string().contains("(code: 5)"), "{busy}");
+        assert_eq!(dishes(&store, WEEK, &third.title).await, 1);
+
+        // The dish already there (as when the add lands first): the swap of `second` for `fourth` finds it and
+        // changes nothing.
+        store.add_card(WEEK, &twin(fourth)).await.unwrap();
+        let before = store.cards(WEEK).await.unwrap();
+        let err = store
+            .replace_card(WEEK, &second.id, fourth)
+            .await
+            .expect_err("the swap would put a dish on the Menu twice");
+        assert_eq!(err.code, ErrorCode::Invalid);
+        assert_eq!(
+            err.message,
+            format!("{} is already on {WEEK}'s Menu", fourth.title)
+        );
+        assert_eq!(dishes(&store, WEEK, &fourth.title).await, 1);
+        assert_eq!(store.cards(WEEK).await.unwrap(), before);
+    }
+
+    /// Ticket #163: a swap whose dish another write landed while the Agent wrote brings the Agent's next card,
+    /// and fails with nothing changed when no card is left.
+    #[tokio::test]
+    async fn a_swap_whose_dish_landed_meanwhile_brings_the_next_card() {
+        const WEEK: &str = "2026-W52";
+        let store = Store::in_memory().await.unwrap();
+        let cards = cards();
+        let (first, second, third, fourth) = (&cards[0], &cards[1], &cards[2], &cards[3]);
+        for card in [first, second, &twin(third)] {
+            store.add_card(WEEK, card).await.unwrap();
+        }
+
+        let swapped = store
+            .replace_card_from(WEEK, &second.id, &[third.clone(), fourth.clone()])
+            .await
+            .unwrap();
+        assert_eq!(swapped.id, fourth.id);
+        let ids: Vec<String> = store
+            .cards(WEEK)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(ids, [first.id.clone(), fourth.id.clone(), twin(third).id]);
+
+        let before = store.cards(WEEK).await.unwrap();
+        let err = store
+            .replace_card_from(WEEK, &first.id, &[third.clone(), fourth.clone()])
+            .await
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::Invalid);
+        assert_eq!(
+            err.message,
+            format!("{} is already on {WEEK}'s Menu", third.title)
+        );
+        assert_eq!(store.cards(WEEK).await.unwrap(), before);
     }
 }
 

@@ -383,47 +383,38 @@ impl MenuWriter {
         let taken: HashSet<String> = on_menu.union(&low).cloned().collect();
         // Demo: the rated-low dishes are left out without moving where the swap starts in its ranked list.
         let demo = || crate::agent::demo::swap(plan, old, &on_menu, &low);
-        let card = self
-            .draft_cards(&prompt, plan, &taken, &demo)
-            .await?
-            .into_iter()
-            .next()
-            .ok_or_else(|| {
-                CoreError::new(
-                    ErrorCode::AgentFailed,
-                    if self.agent == AgentKind::Demo && crate::agent::demo::fitting_count(plan) == 0
-                    {
-                        DEMO_NONE_FIT
-                    } else if self.agent == AgentKind::Demo
-                        && !crate::agent::demo::swap(plan, old, &on_menu, &HashSet::new())
-                            .cards
-                            .is_empty()
-                    {
-                        DEMO_ALL_RATED_LOW
-                    } else if self.agent == AgentKind::Demo {
-                        "every demo recipe that fits your Plan is already on this Menu"
-                    } else {
-                        "the Agent's new card repeated the Menu or broke your Plan"
-                    },
-                )
-            })?;
-        // Another swap may have landed the same dish while the Agent wrote.
-        let now_on: HashSet<String> = self
-            .store
-            .cards(week)
-            .await?
-            .iter()
-            .filter(|c| c.id != old.id)
-            .map(|c| norm(&c.title))
-            .collect();
-        if now_on.contains(&norm(&card.title)) {
+        let cards = self.draft_cards(&prompt, plan, &taken, &demo).await?;
+        if cards.is_empty() {
             return Err(CoreError::new(
                 ErrorCode::AgentFailed,
-                "the Agent's new card repeated the Menu",
+                if self.agent == AgentKind::Demo && crate::agent::demo::fitting_count(plan) == 0 {
+                    DEMO_NONE_FIT
+                } else if self.agent == AgentKind::Demo
+                    && !crate::agent::demo::swap(plan, old, &on_menu, &HashSet::new())
+                        .cards
+                        .is_empty()
+                {
+                    DEMO_ALL_RATED_LOW
+                } else if self.agent == AgentKind::Demo {
+                    "every demo recipe that fits your Plan is already on this Menu"
+                } else {
+                    "the Agent's new card repeated the Menu or broke your Plan"
+                },
             ));
         }
-        self.store.replace_card(week, &old.id, &card).await?;
-        Ok(card)
+        // Ticket #163: another write (a swap, a background Recipe, the phone) may have landed one of these dishes
+        // while the Agent wrote. The store checks for a repeated dish inside the swap's write transaction and
+        // brings the next card instead; when every card repeats the Menu, the swap fails as it always has.
+        self.store
+            .replace_card_from(week, &old.id, &cards)
+            .await
+            .map_err(|e| match e.code {
+                ErrorCode::Invalid => CoreError::new(
+                    ErrorCode::AgentFailed,
+                    "the Agent's new card repeated the Menu",
+                ),
+                _ => e,
+            })
     }
 
     /// Runs the Agent on `prompt` and turns its answer into cards ([`cards_from_draft`]). When a card breaks
