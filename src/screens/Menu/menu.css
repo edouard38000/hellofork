@@ -1,5 +1,5 @@
-/* The Menu (ticket #8), after a meal-kit service's weekly menu: H1 "Menu for …", segmented week tabs (selected
-   #232323), 3-column card grid with 4px-radius cards and a sticky bottom bar. Tokens from src/styles.css. */
+/* The Menu (ticket #8): H1 "Menu for …", segmented week tabs (selected in plum), 3-column card grid and a
+   sticky bottom bar. Tokens from src/styles.css. */
 
 .menu {
   display: grid;
@@ -14,16 +14,16 @@
   gap: 20px;
 }
 .menu__head h1 {
-  font-size: var(--hf-text-40);
+  font-size: var(--hf-text-h1);
   line-height: 1.15;
 }
 .menu__plan {
   margin-top: 8px;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   color: var(--hf-muted);
 }
 .menu__plan a {
-  color: var(--hf-green);
+  color: var(--hf-accent-text);
   font-weight: 600;
   margin-left: 6px;
 }
@@ -39,29 +39,32 @@
   border: 1px solid var(--hf-line-strong);
   margin-left: -1px;
   background: var(--hf-bg);
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   text-decoration: none;
   text-align: center;
 }
 .week-tabs__tab:first-child {
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--hf-radius-sm) 0 0 var(--hf-radius-sm);
   margin-left: 0;
 }
 .week-tabs__tab:last-child {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--hf-radius-sm) var(--hf-radius-sm) 0;
 }
 .week-tabs__tab[aria-current="page"] {
-  background: var(--hf-dark);
-  border-color: var(--hf-dark);
-  color: #fff;
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+  color: var(--hf-bg);
   position: relative;
 }
 .week-tabs__when {
-  font: 700 var(--hf-text-16) / 1.2 var(--hf-font-display);
+  font: 800 var(--hf-text-body) / 1.2 var(--hf-font-display);
 }
 .week-tabs__dates {
-  font-size: var(--hf-text-14);
-  opacity: 0.85;
+  font-size: var(--hf-text-small);
+  color: var(--hf-muted);
+}
+.week-tabs__tab[aria-current="page"] .week-tabs__dates {
+  color: var(--hf-ink-mist);
 }
 
 .menu-writing {
@@ -69,10 +72,10 @@
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  border-radius: 8px;
-  background: var(--hf-green-soft);
-  color: var(--hf-green-press);
-  font-size: var(--hf-text-20);
+  border-radius: var(--hf-radius-sm);
+  background: var(--hf-accent-soft);
+  color: var(--hf-ink);
+  font-size: var(--hf-text-h2);
 }
 
 /* A line above the grid: a failed Menu's reason, or a coming week with fewer cards than picks. */
@@ -82,9 +85,9 @@
   align-items: center;
   gap: 12px 16px;
   padding: 16px 20px;
-  border-radius: 8px;
+  border-radius: var(--hf-radius-sm);
   background: var(--hf-sunk);
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   line-height: 1.4;
 }
 .menu-note > span {
@@ -106,7 +109,7 @@
 }
 .menu-filters .chip {
   min-height: 44px;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   padding: 0 16px;
 }
 .menu-filters__rewrite {
@@ -141,8 +144,8 @@
   display: flex;
   flex-direction: column;
   background: var(--hf-surface);
-  border-radius: var(--hf-radius-card);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  border-radius: var(--hf-radius-md);
+  box-shadow: var(--hf-shadow-card);
   overflow: hidden;
   transition: box-shadow 160ms;
   animation: mcard-in 360ms var(--hf-ease-out);
@@ -154,7 +157,7 @@
   }
 }
 .mcard--picked {
-  box-shadow: inset 0 0 0 3px var(--hf-green), 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  box-shadow: inset 0 0 0 3px var(--hf-success), var(--hf-shadow-card);
 }
 .mcard__link {
   color: inherit;
@@ -198,9 +201,9 @@
 .mcard__pill {
   padding: 4px 12px;
   border-radius: var(--hf-radius-pill);
-  background: var(--hf-dark);
-  color: #fff;
-  font: 600 var(--hf-text-14) / 1.4 var(--hf-font-body);
+  background: var(--hf-ink);
+  color: var(--hf-bg);
+  font: 600 var(--hf-text-small) / 1.4 var(--hf-font-body);
 }
 .mcard__info {
   display: inline-grid;
@@ -209,22 +212,22 @@
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
-  color: var(--hf-dark);
+  background: var(--hf-veil);
+  color: var(--hf-ink);
   cursor: pointer;
 }
 .mcard__info:focus-visible {
-  outline: 3px solid var(--hf-green);
+  outline: 3px solid var(--hf-accent-text);
   outline-offset: 2px;
 }
 .mcard__why {
   flex-basis: 100%;
   max-width: 320px;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hf-dark);
-  color: #fff;
-  font-size: var(--hf-text-14);
+  border-radius: var(--hf-radius-sm);
+  background: var(--hf-ink);
+  color: var(--hf-bg);
+  font-size: var(--hf-text-small);
   line-height: 1.4;
 }
 .mcard__veil {
@@ -234,8 +237,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: rgb(255 255 255 / 0.85);
-  font-size: var(--hf-text-16);
+  background: var(--hf-veil);
+  font-size: var(--hf-text-body);
   font-weight: 600;
 }
 .mcard__body {
@@ -244,11 +247,11 @@
   padding: 16px 16px 8px;
 }
 .mcard__title {
-  font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
+  font: 800 var(--hf-text-h2) / 1.2 var(--hf-font-display);
 }
 /* The headline: two lines at most, then an ellipsis (the link's name keeps the full text). */
 .mcard__sub {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   color: var(--hf-muted);
   line-height: 1.35;
   display: -webkit-box;
@@ -263,7 +266,7 @@
   padding: 8px 16px 16px;
 }
 .mcard__meta {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
 .mcard__actions {
@@ -281,20 +284,19 @@
 .mcard__line {
   display: block;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--hf-radius-pill);
 }
 .mcard__line--short {
   width: 60%;
   margin-bottom: 16px;
 }
 .mcard__shimmer {
-  background: linear-gradient(90deg, var(--hf-sunk) 0%, #f8f6f0 50%, var(--hf-sunk) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  background: var(--hf-sunk);
+  animation: shimmer 1.4s ease-in-out infinite alternate;
 }
 @keyframes shimmer {
   to {
-    background-position: -200% 0;
+    opacity: 0.5;
   }
 }
 
@@ -304,26 +306,26 @@
   text-align: center;
   gap: 16px;
   padding: 64px 24px;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-md);
   background: var(--hf-surface);
   box-shadow: var(--hf-shadow-card);
-  color: var(--hf-green);
+  color: var(--hf-accent-text);
 }
 .menu-empty h2 {
-  font-size: var(--hf-text-32);
-  color: var(--hf-dark);
+  font-size: var(--hf-text-h1);
+  color: var(--hf-ink);
 }
 .menu-empty p {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   max-width: 560px;
 }
 .menu-empty__go {
   min-height: 56px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   padding: 0 32px;
 }
 .menu-none {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 
 .picks-bar {
@@ -333,7 +335,7 @@
   bottom: 0;
   z-index: 15;
   background: var(--hf-surface);
-  box-shadow: 0 -1px 0 var(--hf-line), 0 -8px 24px -12px rgb(35 35 35 / 0.18);
+  box-shadow: var(--hf-shadow-bar);
   padding: 14px var(--hf-gutter) calc(14px + var(--hf-safe-bottom));
 }
 .picks-bar__inner {
@@ -349,7 +351,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 .picks-bar__dots {
   display: inline-flex;
@@ -362,16 +364,16 @@
   background: var(--hf-line);
 }
 .picks-bar__dots .is-on {
-  background: var(--hf-green);
+  background: var(--hf-success);
 }
 .picks-bar__auto {
   min-height: 52px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   margin-left: auto;
 }
 .picks-bar__go {
   min-height: 52px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   padding: 0 28px;
 }
 .picks-bar__go.is-disabled {
@@ -381,8 +383,11 @@
 
 /* Phone width (the Phone companion, ticket #13): the week tabs share the row, the title steps down. */
 @media (max-width: 600px) {
-  .menu__head h1 {
-    font-size: var(--hf-text-32);
+  .picks-bar__count {
+    font-size: var(--hf-text-body);
+  }
+  .picks-bar__go {
+    padding: 0 20px;
   }
   .week-tabs {
     display: flex;
@@ -394,13 +399,13 @@
     padding: 10px 6px;
   }
   .week-tabs__when {
-    font-size: var(--hf-text-14);
+    font-size: var(--hf-text-small);
   }
   .week-tabs__dates {
-    font-size: var(--hf-text-12);
+    font-size: var(--hf-text-caption);
   }
   .menu-filters .chip {
-    font-size: var(--hf-text-14);
+    font-size: var(--hf-text-small);
     padding: 0 12px;
   }
 }

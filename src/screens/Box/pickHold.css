@@ -4,10 +4,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .hold__failed {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .hold__failed-list {
   list-style: none;

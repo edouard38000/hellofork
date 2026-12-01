@@ -44,12 +44,12 @@
 .plan__bar span {
   display: block;
   height: 100%;
-  background: var(--hf-green);
+  background: var(--hf-success);
   border-radius: inherit;
   transition: width 240ms var(--hf-ease-out);
 }
 .plan__count {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
 
@@ -74,7 +74,7 @@
 .plan__next {
   min-height: 52px;
   min-width: 140px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 /* Narrow widths: the one-line summary in the sticky bar replaces the side panel. */
 .plan__line {
@@ -95,18 +95,18 @@
   }
 }
 .plan__head h1 {
-  font-size: var(--hf-text-40);
+  font-size: var(--hf-text-h1);
 }
 .plan__lead {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   color: var(--hf-muted);
   margin-top: 8px;
 }
 .plan__main h2 {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 .plan__size h2 {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   margin-bottom: 10px;
 }
 
@@ -124,18 +124,18 @@
   padding: 16px 16px 16px 52px;
   text-align: left;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--hf-radius-md);
   background: var(--hf-surface);
   box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   transition: box-shadow 160ms, background 160ms;
 }
 .pref:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1.5px var(--hf-dark);
+  box-shadow: inset 0 0 0 1.5px var(--hf-ink);
 }
 .pref[aria-pressed="true"] {
-  background: var(--hf-green-soft);
-  box-shadow: inset 0 0 0 2.5px var(--hf-green);
+  background: var(--hf-accent-soft);
+  box-shadow: inset 0 0 0 2.5px var(--hf-ink);
 }
 .pref:disabled {
   opacity: 0.5;
@@ -154,18 +154,18 @@
   background: var(--hf-surface);
 }
 .pref[aria-pressed="true"] .pref__tick {
-  background: var(--hf-green);
-  color: #fff;
-  box-shadow: none;
+  background: var(--hf-accent);
+  color: var(--hf-ink);
+  box-shadow: inset 0 0 0 1.5px var(--hf-ink);
 }
 .pref__tick--round {
   border-radius: 50%;
 }
 .pref__label {
-  font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
+  font: 800 var(--hf-text-h2) / 1.2 var(--hf-font-display);
 }
 .pref__blurb {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
   line-height: 1.35;
 }
@@ -176,7 +176,7 @@
   gap: 24px 40px;
 }
 
-/* Segmented toggle: selected #232323 with white text, others on the page colour with a 1px border. */
+/* Segmented toggle: selected in plum with cream text, others on the page colour with a 1px border. */
 .seg {
   display: inline-flex;
 }
@@ -187,20 +187,20 @@
   border: 1px solid var(--hf-line-strong);
   margin-left: -1px;
   background: var(--hf-bg);
-  color: var(--hf-dark);
-  font: 600 var(--hf-text-20) / 1 var(--hf-font-body);
+  color: var(--hf-ink);
+  font: 600 var(--hf-text-h2) / 1 var(--hf-font-body);
 }
 .seg__opt:first-child {
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--hf-radius-sm) 0 0 var(--hf-radius-sm);
   margin-left: 0;
 }
 .seg__opt:last-child {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--hf-radius-sm) var(--hf-radius-sm) 0;
 }
 .seg__opt[aria-checked="true"] {
-  background: var(--hf-dark);
-  border-color: var(--hf-dark);
-  color: #fff;
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+  color: var(--hf-bg);
   position: relative;
 }
 
@@ -211,26 +211,26 @@
   max-width: 560px;
 }
 .plan__input {
-  font: 400 var(--hf-text-16) / 1.4 var(--hf-font-body);
+  font: 400 var(--hf-text-body) / 1.4 var(--hf-font-body);
   padding: 12px 14px;
   min-height: 48px;
-  border-radius: 8px;
+  border-radius: var(--hf-radius-sm);
   border: 1px solid var(--hf-line-strong);
   background: var(--hf-surface);
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   resize: vertical;
 }
 .plan__input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 1px var(--hf-dark);
-  border-color: var(--hf-dark);
+  box-shadow: inset 0 0 0 1px var(--hf-ink);
+  border-color: var(--hf-ink);
 }
 
 .plan__summary {
   display: grid;
   gap: 16px;
   padding: 28px;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-md);
   background: var(--hf-surface);
   box-shadow: var(--hf-shadow-card);
 }
@@ -241,11 +241,11 @@
   }
 }
 .plan__summary h2 {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-h2);
 }
 .plan__big {
-  font: 700 var(--hf-text-24) / 1.25 var(--hf-font-display);
-  color: var(--hf-green);
+  font: 800 var(--hf-text-h2) / 1.25 var(--hf-font-display);
+  color: var(--hf-accent-text);
 }
 .plan__facts {
   display: grid;
@@ -259,22 +259,22 @@
   border-bottom: 1px solid var(--hf-line);
 }
 .plan__facts dt {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
 .plan__facts dd {
   margin: 0;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   font-weight: 600;
 }
 .plan__save {
   min-height: 56px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 .plan__edit {
   margin-left: 10px;
   font-weight: 400;
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
 }
 
 /* Like / dislike rows: neutral, liked (green) or disliked (red), one at a time. */
@@ -293,20 +293,20 @@
   gap: 12px;
   min-height: 64px;
   padding: 8px 8px 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--hf-radius-sm);
   background: var(--hf-surface);
   box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
 }
 .taste[data-state="like"] {
-  background: var(--hf-green-soft);
-  box-shadow: inset 0 0 0 2px var(--hf-green);
+  background: var(--hf-success-soft);
+  box-shadow: inset 0 0 0 2px var(--hf-success);
 }
 .taste[data-state="dislike"] {
   background: var(--hf-red-soft);
   box-shadow: inset 0 0 0 2px var(--hf-red);
 }
 .taste__label {
-  font: 600 var(--hf-text-20) / 1.2 var(--hf-font-display);
+  font: 600 var(--hf-text-h2) / 1.2 var(--hf-font-display);
 }
 .taste__btns {
   display: flex;
@@ -321,16 +321,16 @@
   border: 1px solid var(--hf-line-strong);
   border-radius: var(--hf-radius-pill);
   background: var(--hf-bg);
-  color: var(--hf-dark);
-  font: 600 var(--hf-text-14) / 1 var(--hf-font-body);
+  color: var(--hf-ink);
+  font: 600 var(--hf-text-small) / 1 var(--hf-font-body);
 }
 .taste__btn--like[aria-pressed="true"] {
-  background: var(--hf-green);
-  border-color: var(--hf-green);
-  color: #fff;
+  background: var(--hf-success-text);
+  border-color: var(--hf-success-text);
+  color: var(--hf-surface);
 }
 .taste__btn--dislike[aria-pressed="true"] {
   background: var(--hf-red);
   border-color: var(--hf-red);
-  color: #fff;
+  color: var(--hf-surface);
 }

@@ -8,12 +8,12 @@
 }
 .video-import h1 {
   font-family: var(--hf-font-display);
-  font-size: var(--hf-text-32);
+  font-size: var(--hf-text-h1);
   margin: 0 0 8px;
 }
 .video-import h2 {
   font-family: var(--hf-font-display);
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   margin: 0 0 8px;
 }
 .video-import__form {
@@ -36,10 +36,10 @@
 .video-import__week select {
   min-height: 40px;
   padding: 0 10px;
-  border-radius: var(--hf-radius-button);
+  border-radius: var(--hf-radius-sm);
   border: 1.5px solid var(--hf-line-strong);
   background: var(--hf-surface);
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .video-import__job {
   display: grid;
@@ -71,7 +71,7 @@
 }
 .video-import__step[data-state="active"],
 .video-import__step[data-state="done"] {
-  color: var(--hf-dark);
+  color: var(--hf-ink);
 }
 .video-import__step-icon {
   display: grid;
@@ -82,8 +82,8 @@
   background: var(--hf-sunk);
 }
 .video-import__step[data-state="done"] .video-import__step-icon {
-  background: var(--hf-green-soft);
-  color: var(--hf-green);
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
 }
 .video-import__step-text {
   display: grid;
@@ -92,11 +92,11 @@
 }
 .video-import__step-text small {
   font-weight: 400;
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
 .video-import__step-state {
-  color: var(--hf-green);
+  color: var(--hf-success-text);
 }
 .video-import__history {
   list-style: none;

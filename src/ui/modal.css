@@ -14,8 +14,8 @@
   border: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgb(35 35 35 / 0.55);
-  color: var(--hf-dark);
+  background: var(--hf-scrim);
+  color: var(--hf-ink);
   animation: modal-fade 200ms var(--hf-ease-out);
 }
 .modal::backdrop {
@@ -25,7 +25,7 @@
   position: relative;
   width: min(760px, 100%);
   margin: 0 auto;
-  border-radius: 12px;
+  border-radius: var(--hf-radius-lg);
   background: var(--hf-surface);
   box-shadow: var(--hf-shadow-lift);
   overflow: hidden;

@@ -7,16 +7,16 @@
   padding-bottom: 64px;
 }
 .past__head h1 {
-  font-size: var(--hf-text-40);
+  font-size: var(--hf-text-h1);
   line-height: 1.15;
 }
 .past__sub {
   margin-top: 8px;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   color: var(--hf-muted);
 }
 .past .notice a {
-  color: var(--hf-green);
+  color: var(--hf-accent-text);
   font-weight: 600;
 }
 .past__empty {
@@ -26,10 +26,10 @@
   padding: 32px;
   background: var(--hf-surface);
   border: 1px solid var(--hf-line);
-  border-radius: var(--hf-radius-card);
+  border-radius: var(--hf-radius-md);
 }
 .past__empty h2 {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-h2);
 }
 .past__empty p {
   color: var(--hf-muted);
@@ -48,10 +48,10 @@
   border-bottom: 1px solid var(--hf-line);
 }
 .pweek__head h2 {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-h2);
 }
 .pweek__line {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   color: var(--hf-muted);
 }
 .pweek__none {
@@ -78,7 +78,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--hf-surface);
-  border-radius: var(--hf-radius-card);
+  border-radius: var(--hf-radius-md);
   box-shadow: var(--hf-shadow-card);
 }
 .pcard--ghost {
@@ -115,9 +115,9 @@
   gap: 4px;
   padding: 4px 10px;
   border-radius: var(--hf-radius-pill);
-  background: var(--hf-green);
-  color: #fff;
-  font-size: var(--hf-text-14);
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
+  font-size: var(--hf-text-small);
   font-weight: 600;
 }
 .pcard__body {
@@ -126,14 +126,14 @@
   padding: 14px 16px 8px;
 }
 .pcard__title {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   line-height: 1.25;
 }
 .pcard__sub {
   color: var(--hf-muted);
 }
 .pcard__meta {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-faint);
 }
 .pcard__foot {
@@ -149,7 +149,7 @@
   padding-bottom: 8px;
 }
 .again__title {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-h2);
 }
 .again__sub {
   color: var(--hf-muted);

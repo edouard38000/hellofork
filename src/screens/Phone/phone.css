@@ -6,7 +6,7 @@
   gap: 16px;
 }
 .phone__lede {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   color: var(--hf-muted);
   margin: 0;
 }
@@ -20,8 +20,8 @@
   justify-self: center;
   width: min(320px, 100%);
   aspect-ratio: 1;
-  background: #fff;
-  border-radius: var(--hf-radius-card);
+  background: var(--hf-surface);
+  border-radius: var(--hf-radius-md);
 }
 .phone__qr svg {
   display: block;
@@ -33,7 +33,7 @@
   padding-left: 1.4em;
   display: grid;
   gap: 8px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 .phone__url,
 .phone__note {
@@ -48,13 +48,13 @@
 .phone__network {
   display: grid;
   gap: 8px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }
 .phone__network select {
   min-height: 48px;
   padding: 8px 12px;
   border: 1px solid var(--hf-line-strong);
-  border-radius: 8px;
+  border-radius: var(--hf-radius-sm);
   background: var(--hf-surface);
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
 }

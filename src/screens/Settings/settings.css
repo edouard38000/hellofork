@@ -6,7 +6,7 @@
 }
 .staples .chip {
   padding-right: 4px;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .staples__remove {
   min-height: 32px;

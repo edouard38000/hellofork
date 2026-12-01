@@ -1,41 +1,58 @@
-/* HelloFork's look. Tokens follow a meal-kit service's public palette and type scale (colors and sizes only: no logo,
-   no fonts, no copy of theirs). Components lifted from the earlier recipe-video project's kit, renamed --bf-* → --hf-*. */
+/* HelloFork's look: Edouard's brand system (mango and plum, Bricolage Grotesque headings, Inter text, JetBrains
+   Mono for code). The app keeps its own name and wordmark. Values come from the system's tokens.json; screens use
+   only these --hf-* tokens, never a colour literal. Contrast (WCAG AA): plum, plum-soft, accent-text and
+   success-text read on cream and white; plum reads on accent; cream reads on plum. Accent (mango) and success
+   (rosemary) are fills, outlines and shapes, never small text on cream or white. */
 
 :root {
   /* Color */
-  --hf-green: #067a46;
-  --hf-green-press: #05663a;
-  --hf-green-soft: #e3f1e9;
-  --hf-lime: #91c11e;
-  --hf-dark: #232323;
-  --hf-muted: #5c5c5c;
-  --hf-faint: #8a8a8a;
-  --hf-bg: #faf8f3;
-  --hf-surface: #ffffff;
-  --hf-sunk: #f1eee6;
-  --hf-line: #e4e0d6;
-  --hf-line-strong: #cfcabe;
-  --hf-amber-soft: #fdf0d5;
-  --hf-red: #b42318;
+  --hf-accent: #ffa62b; /* mango: primary buttons (plum label), shapes */
+  --hf-accent-press: #f0941a; /* pressed primary button */
+  --hf-accent-soft: #ffe7c2; /* tinted backgrounds, chips */
+  --hf-accent-text: #9a5600; /* mango as text, links, focus rings on cream/white (5.3:1) */
+  --hf-success: #3f9468; /* rosemary: success, "added", picked outlines, ticks (3.5:1) */
+  --hf-success-text: #2a6b49; /* success as text on cream/white (5.9:1) */
+  --hf-success-soft: #d8eedf; /* success backgrounds */
+  --hf-ink: #2b1e2f; /* plum: headings, body, dark surfaces */
+  --hf-muted: #62566a; /* plum-soft: secondary text on cream/white (6.4:1) */
+  --hf-ink-mist: #d9cfdc; /* plum-mist: secondary text on plum */
+  --hf-faint: #766b7a; /* placeholders, disabled (4.7:1 on cream) */
+  --hf-bg: #faf6ef; /* cream: page; also text on plum */
+  --hf-surface: #ffffff; /* cards */
+  --hf-sunk: #f3ebdd; /* sunken wells: inputs, code, empty photos */
+  --hf-line: #eae1d3; /* hairlines, card borders */
+  --hf-line-strong: #d6c9b6; /* input borders, strong dividers */
+  --hf-red: #b42318; /* errors only */
   --hf-red-soft: #fdecea;
+  /* Plum see-throughs, built from the ink token. */
+  --hf-scrim: color-mix(in srgb, var(--hf-ink) 50%, transparent);
+  --hf-veil: color-mix(in srgb, var(--hf-surface) 90%, transparent);
 
-  /* Type: Bricolage Grotesque headings, Roboto body; scale 40/32/24/20/16/14/12 */
+  /* Type: Bricolage Grotesque 600/800 headings, labels and numbers; Inter 400-700 text; JetBrains Mono code.
+     App scale h1 28 / h2 20 / h3 17 / body 16 / small 14 / caption 13. Cook mode alone is read from across the
+     kitchen, so it keeps two display sizes. */
   --hf-font-display: "Bricolage Grotesque Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hf-font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hf-text-40: 40px;
-  --hf-text-32: 32px;
-  --hf-text-24: 24px;
-  --hf-text-20: 20px;
-  --hf-text-16: 16px;
-  --hf-text-14: 14px;
-  --hf-text-12: 12px;
+  --hf-font-body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hf-font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --hf-text-display-lg: 40px;
+  --hf-text-display: 32px;
+  --hf-text-h1: 28px;
+  --hf-text-h2: 20px;
+  --hf-text-h3: 17px;
+  --hf-text-body: 16px;
+  --hf-text-small: 14px;
+  --hf-text-caption: 13px;
 
   /* Shape */
-  --hf-radius-button: 8px;
-  --hf-radius-card: 4px;
-  --hf-radius-pill: 999px;
-  --hf-shadow-card: 0 1px 2px rgb(35 35 35 / 0.06), 0 4px 14px -6px rgb(35 35 35 / 0.14);
-  --hf-shadow-lift: 0 2px 4px rgb(35 35 35 / 0.08), 0 12px 28px -12px rgb(35 35 35 / 0.24);
+  --hf-radius-sm: 10px; /* chips, inputs, small wells */
+  --hf-radius-md: 16px; /* cards */
+  --hf-radius-lg: 22px; /* sheets, dialogs, large cards */
+  --hf-radius-pill: 999px; /* buttons, chips */
+  --hf-shadow-card: 0 1px 2px rgb(43 30 47 / 0.05), 0 6px 18px -8px rgb(43 30 47 / 0.12);
+  --hf-shadow-lift: 0 2px 4px rgb(43 30 47 / 0.08), 0 12px 28px -12px rgb(43 30 47 / 0.24);
+  --hf-shadow-bar: 0 -1px 0 var(--hf-line), 0 -8px 24px -12px rgb(43 30 47 / 0.18);
+  --hf-shadow-sheet: 0 -20px 50px -20px rgb(43 30 47 / 0.4);
+  --hf-shadow-knob: 0 2px 4px rgb(43 30 47 / 0.18);
 
   /* Layout. Breakpoints (media queries can't read variables): tablet >= 768px, desktop >= 1200px. */
   --hf-gutter: 16px;
@@ -75,9 +92,16 @@ body {
   margin: 0;
   min-height: 100dvh;
   background: var(--hf-bg);
-  color: var(--hf-dark);
-  font: 400 var(--hf-text-16) / 1.5 var(--hf-font-body);
+  color: var(--hf-ink);
+  font: 400 var(--hf-text-body) / 1.5 var(--hf-font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--hf-font-mono);
+  font-size: 0.92em;
 }
 
 input,
@@ -95,14 +119,18 @@ button {
 }
 
 a {
-  color: var(--hf-green);
+  color: var(--hf-accent-text);
   text-underline-offset: 3px;
 }
 
+/* Headings the app moves focus to on a new screen (tabindex="-1") need no ring: they are not controls. */
+:is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
 :focus-visible {
-  outline: 2.5px solid var(--hf-green);
+  outline: 2.5px solid var(--hf-accent-text);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--hf-radius-sm);
 }
 
 h1,
@@ -110,44 +138,40 @@ h2,
 h3,
 h4 {
   font-family: var(--hf-font-display);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--hf-dark);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--hf-ink);
   margin: 0;
   text-wrap: balance;
 }
 h1 {
-  font-size: var(--hf-text-32);
-  line-height: 1.15;
+  font-size: var(--hf-text-h1);
+  line-height: 1.12;
 }
 h2 {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-h2);
   line-height: 1.2;
 }
 h3 {
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h3);
   line-height: 1.25;
 }
 h4 {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   line-height: 1.3;
-}
-@media (min-width: 768px) {
-  h1 {
-    font-size: var(--hf-text-40);
-  }
 }
 p {
   margin: 0;
 }
 
 .text-14 {
-  font-size: var(--hf-text-14);
-  line-height: 1.45;
+  font-size: var(--hf-text-small);
+  line-height: 1.4;
 }
 .text-12 {
-  font-size: var(--hf-text-12);
+  font-size: var(--hf-text-caption);
   line-height: 1.35;
+  font-weight: 500;
 }
 .muted {
   color: var(--hf-muted);
@@ -201,9 +225,9 @@ p {
   align-items: center;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: var(--hf-radius-button);
-  color: var(--hf-dark);
-  font: 500 var(--hf-text-14) / 1 var(--hf-font-body);
+  border-radius: var(--hf-radius-pill);
+  color: var(--hf-ink);
+  font: 500 var(--hf-text-small) / 1 var(--hf-font-body);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -211,8 +235,9 @@ p {
   background: var(--hf-sunk);
 }
 .topnav a[aria-current="page"] {
-  color: var(--hf-green);
-  box-shadow: inset 0 -2px 0 var(--hf-green);
+  color: var(--hf-accent-text);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--hf-accent);
   border-radius: 0;
 }
 
@@ -236,10 +261,10 @@ p {
   max-width: 720px;
 }
 .placeholder__tag {
-  font: 500 var(--hf-text-12) / 1 var(--hf-font-body);
+  font: 600 var(--hf-text-caption) / 1 var(--hf-font-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--hf-green);
+  color: var(--hf-accent-text);
 }
 .screen-grid {
   display: grid;
@@ -263,7 +288,7 @@ p {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   text-decoration: none;
 }
 .screen-grid a:hover {
@@ -276,9 +301,9 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 800 var(--hf-text-20) / 1 var(--hf-font-display);
+  font: 800 24px / 1 var(--hf-font-display);
   letter-spacing: -0.02em;
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   text-decoration: none;
   -webkit-user-select: none;
   user-select: none;
@@ -288,12 +313,13 @@ p {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--hf-radius-button);
-  background: var(--hf-green);
-  color: #fff;
+  border-radius: var(--hf-radius-sm);
+  background: var(--hf-accent);
+  color: var(--hf-ink);
 }
+/* "Fork" in rosemary: the wordmark is 24px, display size. Below 24px both halves would be plum. */
 .wordmark__accent {
-  color: var(--hf-green);
+  color: var(--hf-success);
 }
 
 /* ---------- App bar (screens) ---------- */
@@ -316,7 +342,7 @@ p {
 .appbar__title {
   flex: 1;
   min-width: 0;
-  font: 700 var(--hf-text-16) / 1.2 var(--hf-font-display);
+  font: 800 var(--hf-text-body) / 1.2 var(--hf-font-display);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -334,9 +360,9 @@ p {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--hf-radius-button);
+  border-radius: var(--hf-radius-pill);
   background: transparent;
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   transition: background 160ms;
 }
 .icon-btn:hover,
@@ -353,14 +379,19 @@ p {
   gap: 8px;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: var(--hf-radius-button);
+  border-radius: var(--hf-radius-pill);
   border: 0;
-  font: 500 var(--hf-text-16) / 1.1 var(--hf-font-body);
+  font: 600 var(--hf-text-body) / 1.1 var(--hf-font-body);
   text-decoration: none;
   white-space: nowrap;
   transition:
     background 160ms,
     transform 160ms var(--hf-ease-out);
+}
+/* A .btn with no variant: a quiet sunk fill, not the browser's grey. Zero specificity, so screen styles win. */
+:where(.btn) {
+  background: var(--hf-sunk);
+  color: var(--hf-ink);
 }
 .btn:active:not(:disabled) {
   transform: scale(0.98);
@@ -373,20 +404,36 @@ p {
   width: 100%;
 }
 .btn--primary {
-  background: var(--hf-green);
-  color: #fff;
+  background: var(--hf-accent);
+  color: var(--hf-ink);
 }
-.btn--primary:hover:not(:disabled) {
-  background: var(--hf-green-press);
+.btn--primary:hover:not(:disabled),
+.btn--primary:active:not(:disabled) {
+  background: var(--hf-accent-press);
 }
 .btn--secondary {
   background: var(--hf-surface);
-  color: var(--hf-green);
-  box-shadow: inset 0 0 0 1.5px var(--hf-green);
+  color: var(--hf-ink);
+  box-shadow: inset 0 0 0 1.5px var(--hf-ink);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--hf-accent-soft);
+}
+/* A pressed toggle button ("Added"): success, rosemary. */
+.btn--primary[aria-pressed="true"],
+.btn--secondary[aria-pressed="true"] {
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
+  box-shadow: inset 0 0 0 1.5px var(--hf-success);
+}
+.btn--primary[aria-pressed="true"]:is(:hover, :active):not(:disabled),
+.btn--secondary[aria-pressed="true"]:is(:hover, :active):not(:disabled) {
+  background: var(--hf-success-soft);
+  box-shadow: inset 0 0 0 2.5px var(--hf-success);
 }
 .btn--ghost {
   background: transparent;
-  color: var(--hf-dark);
+  color: var(--hf-ink);
   min-height: 40px;
   padding: 0 12px;
 }
@@ -410,7 +457,7 @@ p {
 
 .card {
   background: var(--hf-surface);
-  border-radius: var(--hf-radius-card);
+  border-radius: var(--hf-radius-md);
   box-shadow: var(--hf-shadow-card);
 }
 
@@ -419,9 +466,9 @@ p {
   gap: 10px;
   align-items: flex-start;
   padding: 12px 14px;
-  border-radius: var(--hf-radius-card);
-  font-size: var(--hf-text-14);
-  line-height: 1.45;
+  border-radius: var(--hf-radius-sm);
+  font-size: var(--hf-text-small);
+  line-height: 1.4;
 }
 .notice svg {
   flex: none;
@@ -434,16 +481,16 @@ p {
   margin-top: 8px;
 }
 .notice--warn {
-  background: var(--hf-amber-soft);
-  color: #6b4400;
+  background: var(--hf-accent-soft);
+  color: var(--hf-ink);
 }
 .notice--danger {
   background: var(--hf-red-soft);
-  color: #7a1a12;
+  color: var(--hf-red);
 }
 .notice--ok {
-  background: var(--hf-green-soft);
-  color: var(--hf-green-press);
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
 }
 .notice--info {
   background: var(--hf-sunk);
@@ -458,15 +505,15 @@ p {
   gap: 4px;
   height: 24px;
   padding: 0 8px;
-  border-radius: var(--hf-radius-card);
-  font: 500 var(--hf-text-12) / 1 var(--hf-font-body);
+  border-radius: var(--hf-radius-pill);
+  font: 500 var(--hf-text-caption) / 1 var(--hf-font-body);
   white-space: nowrap;
   background: var(--hf-sunk);
   color: var(--hf-muted);
 }
 .badge--green {
-  background: var(--hf-green-soft);
-  color: var(--hf-green);
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
 }
 .badge--danger {
   background: var(--hf-red-soft);
@@ -474,8 +521,8 @@ p {
 }
 /* Demo mode in the header (ticket #94): a link to Settings. */
 .badge--demo {
-  background: var(--hf-green-soft);
-  color: var(--hf-green);
+  background: var(--hf-accent);
+  color: var(--hf-ink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -504,10 +551,10 @@ p {
   right: 6px;
   bottom: 6px;
   padding: 2px 6px;
-  border-radius: var(--hf-radius-card);
-  background: rgb(35 35 35 / 0.6);
-  color: #fff;
-  font-size: var(--hf-text-12);
+  border-radius: var(--hf-radius-sm);
+  background: color-mix(in srgb, var(--hf-ink) 75%, transparent);
+  color: var(--hf-bg);
+  font-size: var(--hf-text-caption);
 }
 .photo__credit a {
   color: inherit;
@@ -521,12 +568,12 @@ p {
   gap: 8px;
   min-height: 48px;
   padding: 0 6px 0 14px;
-  border-radius: var(--hf-radius-button);
+  border-radius: var(--hf-radius-sm);
   background: var(--hf-surface);
   box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
 }
 .field:focus-within {
-  box-shadow: inset 0 0 0 2px var(--hf-green);
+  box-shadow: inset 0 0 0 2px var(--hf-accent-text);
 }
 .field input {
   flex: 1;
@@ -535,7 +582,7 @@ p {
   outline: 0;
   background: transparent;
   padding: 12px 0;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .field input::placeholder {
   color: var(--hf-faint);
@@ -554,7 +601,7 @@ p {
   display: grid;
   place-items: center;
   background: var(--hf-sunk);
-  color: var(--hf-dark);
+  color: var(--hf-ink);
 }
 .stepper__btn:disabled {
   opacity: 0.35;
@@ -563,7 +610,7 @@ p {
 .stepper__value {
   min-width: 32px;
   text-align: center;
-  font: 700 var(--hf-text-20) / 1 var(--hf-font-display);
+  font: 800 var(--hf-text-h2) / 1 var(--hf-font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -586,12 +633,12 @@ p {
   width: 27px;
   height: 27px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.18);
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-knob);
   transition: transform 240ms var(--hf-ease-out);
 }
 .switch[aria-checked="true"] {
-  background: var(--hf-green);
+  background: var(--hf-success);
 }
 .switch[aria-checked="true"]::after {
   transform: translateX(20px);
@@ -607,11 +654,14 @@ p {
   border: 0;
   background: var(--hf-surface);
   box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
-  font: 500 var(--hf-text-14) / 1 var(--hf-font-body);
+  font: 500 var(--hf-text-small) / 1 var(--hf-font-body);
+}
+.chip:hover:not([aria-pressed="true"]) {
+  background: var(--hf-accent-soft);
 }
 .chip[aria-pressed="true"] {
-  background: var(--hf-green);
-  color: #fff;
+  background: var(--hf-ink);
+  color: var(--hf-bg);
   box-shadow: none;
 }
 .chips {
@@ -629,17 +679,17 @@ p {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(35 35 35 / 0.42);
+  background: var(--hf-scrim);
   animation: sheet-fade 220ms var(--hf-ease-out);
 }
 .sheet {
   width: min(640px, 100%);
   max-height: 92dvh;
   overflow-y: auto;
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--hf-radius-lg) var(--hf-radius-lg) 0 0;
   background: var(--hf-bg);
   padding: 0 var(--hf-gutter) calc(20px + var(--hf-safe-bottom));
-  box-shadow: 0 -20px 50px -20px rgb(0 0 0 / 0.4);
+  box-shadow: var(--hf-shadow-sheet);
   animation: sheet-up 320ms var(--hf-ease-out);
   transition: transform 260ms var(--hf-ease-out);
 }

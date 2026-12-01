@@ -15,7 +15,7 @@
 }
 .pexels-key__lead {
   margin: 0;
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
   line-height: 1.5;
 }
 .pexels-key__form {

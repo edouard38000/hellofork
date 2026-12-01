@@ -8,11 +8,11 @@
   padding-bottom: 96px;
 }
 .box__head h1 {
-  font: 700 var(--hf-text-40) / 1.1 var(--hf-font-display);
+  font: 800 var(--hf-text-h1) / 1.1 var(--hf-font-display);
 }
 .box__week {
   margin-top: 6px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   color: var(--hf-muted);
 }
 .box__summary {
@@ -23,7 +23,7 @@
 .box__summary .badge {
   height: 32px;
   padding: 0 12px;
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
 }
 .box__section {
   display: grid;
@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 var(--hf-text-24) / 1.2 var(--hf-font-display);
+  font: 800 var(--hf-text-h2) / 1.2 var(--hf-font-display);
 }
 .box__count {
   display: inline-grid;
@@ -42,12 +42,12 @@
   height: 32px;
   padding: 0 8px;
   border-radius: var(--hf-radius-pill);
-  background: var(--hf-green-soft);
-  color: var(--hf-green);
-  font: 700 var(--hf-text-16) / 1 var(--hf-font-body);
+  background: var(--hf-accent-soft);
+  color: var(--hf-ink);
+  font: 700 var(--hf-text-body) / 1 var(--hf-font-body);
 }
 .box__hint {
-  font-size: var(--hf-text-16);
+  font-size: var(--hf-text-body);
 }
 .box__list {
   list-style: none;
@@ -79,12 +79,12 @@
   border-radius: 50%;
   border: 2px solid var(--hf-line-strong);
   background: var(--hf-surface);
-  color: #fff;
+  color: var(--hf-surface);
   padding: 0;
 }
 .box-row--checked .box-row__tick {
-  background: var(--hf-green);
-  border-color: var(--hf-green);
+  background: var(--hf-success);
+  border-color: var(--hf-success);
 }
 .box-row__body {
   display: grid;
@@ -92,21 +92,21 @@
   min-width: 0;
 }
 .box-row__name {
-  font: 600 var(--hf-text-20) / 1.25 var(--hf-font-body);
+  font: 600 var(--hf-text-h2) / 1.25 var(--hf-font-body);
 }
 .box-row--checked .box-row__name {
   color: var(--hf-faint);
   text-decoration: line-through;
 }
 .box-row__meta {
-  font-size: var(--hf-text-14);
+  font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
 .box-row__needs {
-  color: #6b4400;
+  color: var(--hf-accent-text);
 }
 .box-row__amount {
-  font: 700 var(--hf-text-20) / 1 var(--hf-font-body);
+  font: 700 var(--hf-text-h2) / 1 var(--hf-font-body);
   white-space: nowrap;
 }
 .box-row .box-row__move {
@@ -130,7 +130,7 @@
   max-width: 880px;
   margin: 0 auto;
   min-height: 56px;
-  font-size: var(--hf-text-20);
+  font-size: var(--hf-text-h2);
   text-decoration: none;
 }
 
