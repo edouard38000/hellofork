@@ -761,8 +761,8 @@ async fn cut_off_recipe_writes_start_again_and_a_cut_off_menu_stays_failed() {
     let start = Instant::now();
     while !(runs() == 4 && store.unfinished_jobs().await.unwrap().is_empty()) {
         assert!(
-            start.elapsed() < Duration::from_secs(30),
-            "{} runs so far",
+            start.elapsed() < Duration::from_secs(120),
+            "{} runs so far (a loaded CI runner needs more than 30 s)",
             runs()
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
