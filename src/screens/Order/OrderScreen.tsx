@@ -6,6 +6,9 @@
 // one Instacart search link per Order line, no Agent run. While a picked Recipe isn't in the Box yet (still being
 // written, or failed), the Order holds however the screen is reached: the same waiting text as the Box, the fill
 // button disabled and no Store list (ticket #52; the core refuses order.start too).
+// The OrderResult has one entry per Box line, so a Fill List line that stands for several Box lines (one search)
+// comes in several times; the screen shows each Fill List line once and counts them the way the job label does
+// (ticket #75).
 import { useEffect, useRef, useState } from "react";
 import type { CartAnswer, Job, MissedLine, OrderResult, StoreList, WeekId } from "../../contract";
 import { useAdapters } from "../../adapters";
@@ -41,6 +44,16 @@ function saveJob(week: WeekId, id: string | null) {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const FINAL = new Set<Job["status"]>(["done", "failed", "cancelled"]);
 
+/** One entry per Fill List line: the first entry for each search phrase, in order. */
+function oneRowPerLine<T extends { searchPhrase: string }>(lines: T[]): T[] {
+  const seen = new Set<string>();
+  return lines.filter((l) => {
+    if (seen.has(l.searchPhrase)) return false;
+    seen.add(l.searchPhrase);
+    return true;
+  });
+}
+
 function Note() {
   return (
     <p className="order__note">
@@ -58,7 +71,8 @@ function SearchLink({ label, url }: { label: string; url: string }) {
   );
 }
 
-function Missed({ title, lines, hint }: { title: string; lines: MissedLine[]; hint: string }) {
+function Missed({ title, entries, hint }: { title: string; entries: MissedLine[]; hint: string }) {
+  const lines = oneRowPerLine(entries);
   if (!lines.length) return null;
   return (
     <section className="order__section" aria-label={title}>
@@ -68,7 +82,7 @@ function Missed({ title, lines, hint }: { title: string; lines: MissedLine[]; hi
       <p className="muted">{hint}</p>
       <ul className="order__list card">
         {lines.map((l) => (
-          <li key={l.lineId} className="order-row">
+          <li key={l.searchPhrase} className="order-row">
             <span className="order-row__name">{l.searchPhrase}</span>
             <SearchLink label={l.searchPhrase} url={l.searchUrl} />
           </li>
@@ -81,6 +95,7 @@ function Missed({ title, lines, hint }: { title: string; lines: MissedLine[]; hi
 /** What an Order did, with the checkout button. */
 export function ResultView({ result }: { result: OrderResult }) {
   const { settings } = useAdapters();
+  const added = oneRowPerLine(result.added);
   return (
     <>
       <div className="order__summary card">
@@ -88,7 +103,7 @@ export function ResultView({ result }: { result: OrderResult }) {
           <Icon name="store" size={22} /> {result.store.name}
         </p>
         <p className="order__total">
-          <span className="num">{result.added.length}</span> {result.added.length === 1 ? "item" : "items"} added to your cart
+          <span className="num">{added.length}</span> {added.length === 1 ? "item" : "items"} added to your cart
           {result.cartEmptied ? <span className="muted"> · cart emptied first</span> : null}
         </p>
         {!result.complete ? (
@@ -107,16 +122,16 @@ export function ResultView({ result }: { result: OrderResult }) {
         <Note />
       </div>
 
-      <Missed title="Not found" lines={result.notFound} hint="Instacart had no match for these. Search and add them by hand." />
-      <Missed title="Already in your cart" lines={result.alreadyInCart} hint="Left as they were." />
+      <Missed title="Not found" entries={result.notFound} hint="Instacart had no match for these. Search and add them by hand." />
+      <Missed title="Already in your cart" entries={result.alreadyInCart} hint="Left as they were." />
 
       <section className="order__section" aria-label="Added">
         <h2 className="order__heading">
-          Added <span className="order__count num">{result.added.length}</span>
+          Added <span className="order__count num">{added.length}</span>
         </h2>
         <ul className="order__list card">
-          {result.added.map((a) => (
-            <li key={a.lineId} className="order-row">
+          {added.map((a) => (
+            <li key={a.searchPhrase} className="order-row">
               <span className="order-row__tick" aria-hidden>
                 <Icon name="check" size={18} />
               </span>

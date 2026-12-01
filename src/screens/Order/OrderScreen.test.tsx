@@ -186,3 +186,48 @@ test("a Menu that can't be read keeps the Order held", async () => {
   expect(await screen.findByText(/Can't check your picked recipes/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Fill my Safeway cart/ })).toBeDisabled();
 });
+
+// One Fill List line can stand for several Box lines (one search): the OrderResult then has one entry per Box line,
+// and the screen shows it once and counts it once, like the job's "N of M added" (ticket #75).
+test("a Fill List line merged from two Box lines shows once in added and once in missed, and the count matches", async () => {
+  const errors = vi.spyOn(console, "error");
+  try {
+    const product = { name: "Yellow onions", size: "3 lb bag" };
+    const missed = (lineId: string, searchPhrase: string) => ({ lineId, searchPhrase, searchUrl: `https://www.instacart.com/store/s?k=${encodeURIComponent(searchPhrase)}` });
+    renderOrder((f) => {
+      const r = f.store.orders.get("2026-W49")!;
+      f.store.orders.set("2026-W49", {
+        ...r,
+        added: [
+          { lineId: "yellow onion|count", searchPhrase: "yellow onion", count: 2, product },
+          { lineId: "onion|count", searchPhrase: "yellow onion", count: 2, product },
+          { lineId: "jasmine rice|cup", searchPhrase: "jasmine rice", count: 1, product: null },
+          // A golden-week Fill List line: no Box line ids.
+          { lineId: "", searchPhrase: "chicken broth", count: 1, product: null },
+          { lineId: "", searchPhrase: "lemon", count: 1, product: null },
+        ],
+        notFound: [missed("fresh dill|tbsp", "fresh dill"), missed("dill|tbsp", "fresh dill"), missed("", "capers"), missed("", "sumac")],
+        alreadyInCart: [missed("soy sauce|tbsp", "soy sauce"), missed("soy sauce|tsp", "soy sauce")],
+      });
+    });
+
+    const added = within(await screen.findByRole("region", { name: "Added" }));
+    expect(added.getAllByText("Yellow onions")).toHaveLength(1);
+    expect(added.getAllByRole("listitem")).toHaveLength(4);
+    expect(added.getByRole("heading", { name: /Added/ })).toHaveTextContent("Added 4");
+    expect(screen.getByText(/added to your cart/)).toHaveTextContent("4 items added to your cart");
+
+    const notFound = within(screen.getByRole("region", { name: "Not found" }));
+    expect(notFound.getAllByText("fresh dill")).toHaveLength(1);
+    expect(notFound.getAllByRole("listitem")).toHaveLength(3);
+    expect(notFound.getByRole("heading", { name: /Not found/ })).toHaveTextContent("Not found 3");
+
+    const inCart = within(screen.getByRole("region", { name: "Already in your cart" }));
+    expect(inCart.getAllByText("soy sauce")).toHaveLength(1);
+    expect(inCart.getAllByRole("listitem")).toHaveLength(1);
+
+    expect(errors.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+  } finally {
+    errors.mockRestore();
+  }
+});
