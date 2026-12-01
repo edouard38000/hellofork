@@ -674,7 +674,7 @@ fn sorted(it: impl IntoIterator<Item = Allergen>) -> Vec<Allergen> {
 
 /// A name as normalised words: lowercase, accents folded ("crème" → "creme"), split on anything not a letter or
 /// digit, each word made singular ([`singular`]).
-fn words(s: &str) -> Vec<String> {
+pub fn words(s: &str) -> Vec<String> {
     s.to_lowercase()
         .chars()
         .map(fold)

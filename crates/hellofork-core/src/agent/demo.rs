@@ -66,7 +66,13 @@ pub fn card_draft(r: &RecipeDraft) -> RecipeCardDraft {
         title: r.title.clone(),
         subtitle: r.subtitle.clone(),
         total_minutes: r.total_minutes,
-        calories: card_calories(&r.nutrition).unwrap_or_default(),
+        // The calories the recipe page will show: HelloFork's own where its table knows the ingredients (#105).
+        calories: card_calories(&{
+            let mut d = r.clone();
+            crate::nutrition::derive(&mut d);
+            d.nutrition
+        })
+        .unwrap_or_default(),
         difficulty: r.difficulty,
         tags: r.tags.clone(),
         preferences: r.preferences.clone(),

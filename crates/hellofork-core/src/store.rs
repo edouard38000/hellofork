@@ -64,11 +64,13 @@ fn body<T: DeserializeOwned>(row: &SqliteRow) -> Result<T> {
     from_json(row.get::<&str, _>("body"))
 }
 
-/// A stored Recipe with its allergens decided now by [`crate::allergens::derive`] (ticket #93), so Recipes saved
-/// before that ticket, or before a table change, load with the core's list.
+/// A stored Recipe with its allergens decided now by [`crate::allergens::derive`] (ticket #93) and its nutrition
+/// worked out now by [`crate::nutrition::derive`] (ticket #105), so Recipes saved before those tickets, or before
+/// a table change, load with the core's answers.
 fn recipe_body(row: &SqliteRow) -> Result<Recipe> {
     let mut recipe: Recipe = body(row)?;
     crate::allergens::derive(&mut recipe.draft);
+    crate::nutrition::derive(&mut recipe.draft);
     Ok(recipe)
 }
 
@@ -358,6 +360,11 @@ impl Store {
     /// Saves a full Recipe (insert or replace). Every card with its id, in any week, becomes `ready` and takes
     /// the Recipe's calories (`recipes::card_calories`), so the card and the recipe page show one number.
     pub async fn save_recipe(&self, recipe: &Recipe) -> Result<()> {
+        // Every stored Recipe carries the core's nutrition (and the Agent's own figures beside it), whichever
+        // path wrote it, so its Menu card's calories below are HelloFork's where the table knows the ingredients.
+        let mut recipe = recipe.clone();
+        crate::nutrition::derive(&mut recipe.draft);
+        let recipe = &recipe;
         let mut tx = self.pool.begin().await.map_err(db)?;
         sqlx::query(
             "INSERT INTO recipes (id, created_at, body) VALUES (?, ?, ?)

@@ -61,6 +61,12 @@ enum Command {
     Phone,
     /// List every core API method (`*` marks the desktop-only ones).
     Methods,
+    /// Rebuild the bundled nutrition table from USDA FoodData Central's CSV downloads (unzipped SR Legacy and
+    /// Foundation Foods folders) and print it; see `crates/hellofork-core/data/USDA.md`.
+    UsdaTable {
+        sr_legacy: PathBuf,
+        foundation: PathBuf,
+    },
     /// Print the JSON Schema of an Agent output (RecipeDraft, MenuDraft), or `contract` for every type.
     Schema { name: String },
     /// Run a prompt on the person's Agent (claude, codex, gemini) through the Agent runner and print the answer.
@@ -185,6 +191,16 @@ async fn main() -> anyhow::Result<ExitCode> {
                     Ok(ExitCode::FAILURE)
                 }
             }
+        }
+        Command::UsdaTable {
+            sr_legacy,
+            foundation,
+        } => {
+            print!(
+                "{}",
+                hellofork_core::nutrition::build::build(&sr_legacy, &foundation)?
+            );
+            Ok(ExitCode::SUCCESS)
         }
         Command::Schema { name } => {
             let s = if name == "contract" {

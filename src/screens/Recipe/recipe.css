@@ -219,6 +219,16 @@
   text-align: right;
   font-weight: 600;
 }
+/* A figure that is the Agent's estimate, not HelloFork's USDA calculation (ticket #105). */
+.rx-nut-src {
+  display: block;
+  margin-top: 2px;
+  font: 600 var(--hf-text-small) / 1.2 var(--hf-font-body);
+  color: var(--hf-accent-text);
+}
+.rx-nut-note {
+  margin-top: 10px;
+}
 .rx-utensils {
   margin: 12px 0 0;
   padding-left: 20px;

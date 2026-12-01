@@ -61,7 +61,7 @@ test("a card click opens the quick view over the Menu, with the card in the URL"
   // Meta row: total, prep, calories (also in the nutrition table), difficulty.
   expect(await v.findByText("Total time")).toBeInTheDocument();
   expect(v.getByText("Prep time")).toBeInTheDocument();
-  expect(v.getAllByText("640 kcal")).toHaveLength(2);
+  expect(v.getAllByText("706 kcal")).toHaveLength(2);
   expect(v.getByText("Easy")).toBeInTheDocument();
   expect(v.getByText("Soy")).toBeInTheDocument();
   // Ingredients for the Plan's 2 people, Pantry items apart, with their "contains" marks.

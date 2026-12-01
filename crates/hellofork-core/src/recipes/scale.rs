@@ -47,6 +47,8 @@ pub fn scale_recipe(recipe: &Recipe, people: u8) -> ScaledRecipe {
     for step in &mut scaled.draft.steps {
         step.text = super::steps::scale_step_text(&step.text, factor);
     }
+    // Per serving from the amounts as shown for `people` (kitchen-rounded), not the base amounts.
+    crate::nutrition::derive_at(&mut scaled.draft, people);
     ScaledRecipe {
         recipe: scaled,
         people,

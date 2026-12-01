@@ -293,6 +293,13 @@ export interface Nutrition {
   sodiumMg: number;
 }
 
+/** Where one per-serving Nutrition figure comes from (ticket #105): HelloFork's own calculation from the
+ *  ingredients and the bundled USDA table, or the Agent's estimate (an ingredient the table doesn't know). */
+export type NutrientSource = "hellofork" | "agent";
+
+/** Nutrition's source, nutrient by nutrient. */
+export type NutritionSources = Record<keyof Nutrition, NutrientSource>;
+
 export interface Step {
   /** 1, 2, 3... */
   index: number;
@@ -360,6 +367,11 @@ export interface RecipeDraft {
 /** A full Recipe. */
 export interface Recipe extends RecipeDraft {
   id: RecipeId;
+  /** Which `nutrition` figures are HelloFork's and which the Agent's (ticket #105). The core always sends it;
+   *  optional here for Recipes built before. Never part of what the Agent returns. */
+  nutritionSources?: NutritionSources;
+  /** The Agent's own per-serving figures, kept by the core as the fallback. */
+  agentNutrition?: Nutrition | null;
   photo: Photo | null;
   origin: Origin;
   createdAt: Timestamp;

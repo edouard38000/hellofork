@@ -141,8 +141,11 @@ fn the_demo_set_is_original_two_serving_recipes_that_pass_the_recipe_checks() {
         .unwrap_or_else(|| panic!("{}: no card", r.title));
         let mut checked = r.clone();
         check_draft(&mut checked, &card, None).unwrap_or_else(|e| panic!("{}: {e}", r.title));
-        // check_draft derives allergens from the ingredient names (ticket #93): the set already holds them.
-        assert_eq!(&checked, r, "{}: the check changes nothing", r.title);
+        // check_draft derives allergens from the ingredient names (ticket #93): the set already holds them. It
+        // also works out the nutrition (ticket #105), the same computation as for an Agent's recipe.
+        let mut want = r.clone();
+        hellofork_core::nutrition::derive(&mut want);
+        assert_eq!(checked, want, "{}: the check changes nothing else", r.title);
         assert!(card.calories > 0, "{}", r.title);
         // Every allergen is carried by an ingredient that contains it.
         let carried: HashSet<Allergen> = r
@@ -356,7 +359,9 @@ async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
         .iter()
         .find(|r| r.title == card.title)
         .unwrap();
-    assert_eq!(&written.draft, source);
+    let mut source = source.clone();
+    hellofork_core::nutrition::derive(&mut source);
+    assert_eq!(written.draft, source);
     assert_eq!(
         written.origin,
         Origin::Agent {

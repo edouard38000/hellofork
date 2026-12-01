@@ -1,0 +1,211 @@
+fdc_id	dataset	description	energy_kcal	fat_g	saturated_fat_g	carbohydrate_g	sugar_g	dietary_fiber_g	protein_g	cholesterol_mg	sodium_mg	cup_g	tbsp_g	tsp_g	each_g	clove_g	can_g	each_portion
+167746	sr_legacy	Lemons, raw, without peel	29	0.3	0.039	9.32	2.5	2.8	1.1	0	2	212	13.25	4.417	58			fruit (2-1/8" dia)
+167747	sr_legacy	Lemon juice, raw	22	0.24	0.04	6.9	2.52	0.3	0.35	0	1	244	15.25	5.083				
+167902	sr_legacy	Pork, fresh, ground, raw	263	21.19	7.87	0	0	0	16.88	72	56							
+168155	sr_legacy	Limes, raw	30	0.2	0.022	10.54	1.69	2.8	0.7	0	2				67			fruit (2" dia)
+168156	sr_legacy	Lime juice, raw	25	0.07	0.008	8.42	1.69	0.4	0.42	0	2	242	15.125	5.042				
+168165	sr_legacy	Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)	299	0.25	0.094	79.32	65.18	4.5	3.3	0	26	165	10.312	3.438				
+168177	sr_legacy	Pears, asian, raw	42	0.23	0.012	10.65	7.05	3.6	0.5	0	0				122			fruit 2-1/4" high x 2-1/2" dia
+168203	sr_legacy	Apples, raw, granny smith, with skin (Includes foods for USDA's Food Distribution Program)	58	0.19		13.61	9.59	2.8	0.44	0	1	109	6.812	2.271	167			medium
+168249	sr_legacy	Pork, fresh, loin, tenderloin, separable lean only, raw	109	2.17	0.698	0	0	0	20.95	65	53							
+168263	sr_legacy	Pork, fresh, loin, center loin (chops), boneless, separable lean only, raw	123	3.09	0.801	0	0	0	23.75	56	87							
+168277	sr_legacy	Pork, cured, bacon, unprepared	393	37.13	12.615	0	0.35	0	13.66	66	751							
+168389	sr_legacy	Asparagus, raw	20	0.12	0.04	3.88	1.88	2.1	2.2	0	2	134	8.375	2.792				
+168400	sr_legacy	Corn, sweet, yellow, frozen, kernels on cob, unprepared	98	0.78	0.12	23.5	3.78	2.8	3.28	0	5	165	10.312	3.438				
+168409	sr_legacy	Cucumber, with peel, raw	15	0.11	0.037	3.63	1.67	0.5	0.65	0	2	104	6.5	2.167	301			cucumber (8-1/4")
+168410	sr_legacy	Edamame, frozen, unprepared	109	4.73		7.61	2.48	4.8	11.22	0	6	118	7.375	2.458				
+168421	sr_legacy	Kale, raw	35	1.49	0.178	4.42	0.99	4.1	2.92	0	53	21	1.312	0.438				
+168434	sr_legacy	Mushrooms, brown, italian, or crimini, raw	22	0.1	0.014	4.3	1.72	0.6	2.5	0	6	87	5.438	1.812				
+168462	sr_legacy	Spinach, raw	23	0.39	0.063	3.63	0.42	2.2	2.86	0	79	30	1.875	0.625				
+168482	sr_legacy	Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)	86	0.05	0.018	20.12	4.18	3	1.57	0	55	133	8.312	2.771	130			sweetpotato, 5" long
+168556	sr_legacy	Catsup	101	0.1	0.014	27.4	21.27	0.3	1.04	0	907	240	17	5.667				
+168558	sr_legacy	Pickles, cucumber, dill or kosher dill	12	0.3	0.079	2.41	1.07	1	0.5	0	809	143	8.938	2.979	35			spear, small
+168567	sr_legacy	Tomatoes, sun-dried	258	2.97	0.426	55.76	37.59	12.3	14.11	0	107	54	3.375	1.125				
+168573	sr_legacy	Lemon grass (citronella), raw	99	0.49	0.119	25.31			1.82	0	6	67	4.8	1.6				
+168576	sr_legacy	Peppers, jalapeno, raw	29	0.37	0.092	6.5	4.12	2.8	0.91	0	3	90	5.625	1.875	14			pepper
+168609	sr_legacy	Beef, flank, steak, separable lean only, trimmed to 0" fat, choice, raw	149	6.29	2.612	0	0	0	21.72	69	57							
+168833	sr_legacy	Sugars, brown	380	0	0	98.09	97.02	0	0.12	0	28	220	13.75	3				
+168874	sr_legacy	Quinoa, uncooked	368	6.07	0.706	64.16		7	14.12	0	5	170	10.625	3.542				
+168877	sr_legacy	Rice, white, long-grain, regular, raw, enriched	365	0.66	0.18	79.95	0.12	1.3	7.13	0	5	185	11.562	3.854				
+168894	sr_legacy	Wheat flour, white, all-purpose, enriched, bleached	364	0.98	0.155	76.31	0.27	2.7	10.33	0	2	125	7.812	2.604				
+168906	sr_legacy	Noodles, japanese, soba, dry	336	0.71	0.136	74.62			14.38	0	792							
+169094	sr_legacy	Olives, ripe, canned (small-extra large)	116	10.9	2.279	6.04	0	1.6	0.84	0	735	134.4	8.4	2.8				
+169097	sr_legacy	Oranges, raw, all commercial varieties	47	0.12	0.015	11.75	9.35	2.4	0.94	0	0	180	11.25	3.75	131			fruit (2-5/8" dia)
+169124	sr_legacy	Pineapple, raw, all varieties	50	0.12	0.009	13.12	9.85	1.4	0.54	0	1	165	10.312	3.438				
+169228	sr_legacy	Eggplant, raw	25	0.18	0.034	5.88	3.53	3	0.98	0	2	82	5.125	1.708	548			eggplant, unpeeled (approx 1-1/4 lb)
+169230	sr_legacy	Garlic, raw	149	0.5	0.089	33.06	1	2.1	6.36	0	17	136	8.5	2.8		3		
+169231	sr_legacy	Ginger root, raw	80	0.75	0.203	17.77	1.7	2	1.82	0	13	96	6	2				
+169242	sr_legacy	Mushrooms, shiitake, raw	34	0.49		6.79	2.38	2.5	2.24	0	9							
+169247	sr_legacy	Lettuce, cos or romaine, raw	17	0.3	0.039	3.29	1.19	2.1	1.23	0	8	47	2.938	0.979	626			head
+169248	sr_legacy	Lettuce, iceberg (includes crisphead types), raw	14	0.14	0.018	2.97	1.97	1.2	0.9	0	10	72	4.5	1.5				
+169251	sr_legacy	Mushrooms, white, raw	22	0.34	0.05	3.26	1.98	1	3.09	0	5	70	4.375	1.458	18			medium
+169255	sr_legacy	Mushrooms, portabella, raw	22	0.35	0.01	3.87	2.5	1.3	2.11	0	9	86	5.375	1.792				
+169291	sr_legacy	Squash, summer, zucchini, includes skin, raw	17	0.32	0.084	3.11	2.5	1	1.21	0	8	124	7.75	2.583	196			medium
+169295	sr_legacy	Squash, winter, butternut, raw	45	0.1	0.021	11.69	2.2	2	1	0	4	140	8.75	2.917				
+169383	sr_legacy	Peppers, sweet, yellow, raw	27	0.21	0.031	6.32		0.9	1	0	2				186			pepper, large (3-3/4" long, 3" dia)
+169387	sr_legacy	Arugula, raw	25	0.66	0.086	3.65	2.05	1.6	2.58	0	27	20	1.25	0.417				
+169640	sr_legacy	Honey	304	0	0	82.4	82.12	0.2	0.3	0	4	339	21	7				
+169655	sr_legacy	Sugars, granulated	387	0	0	99.98	99.8	0	0	0	1	200	12.5	4.2				
+169661	sr_legacy	Syrups, maple	260	0.06	0.007	67.04	60.46	0	0.04	0	12	315	20	6.667				
+169698	sr_legacy	Cornstarch	381	0.05	0.009	91.27	0	0.9	0.26	0	9	128	8	2.667				
+169699	sr_legacy	Couscous, dry	376	0.64	0.117	77.43		5	12.76	0	10	173	10.812	3.604				
+169703	sr_legacy	Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)	367	3.2	0.591	76.25	0.66	3.6	7.54	0	5	185	11.562	3.854				
+169731	sr_legacy	Noodles, egg, dry, enriched	384	4.44	1.18	71.27	1.88	3.3	14.16	84	21	38	2.375	0.792				
+169736	sr_legacy	Pasta, dry, enriched	371	1.51	0.277	74.67	2.67	3.2	13.04	0	6							
+169742	sr_legacy	Rice noodles, dry	364	0.56	0.153	80.18	0.12	1.6	5.95	0	182							
+169910	sr_legacy	Mangos, raw	60	0.38	0.092	14.98	13.66	1.6	0.82	0	1	165	10.312	3.438	336			fruit without refuse
+169928	sr_legacy	Peaches, yellow, raw	39	0.25	0.019	9.54	8.39	1.5	0.91	0	0	154	9.625	3.208	150			medium (2-2/3" dia)
+169961	sr_legacy	Beans, snap, green, raw	31	0.22	0.05	6.97	3.26	2.7	1.83	0	6	100	6.25	2.083				
+169975	sr_legacy	Cabbage, raw	25	0.1	0.034	5.8	3.2	2.5	1.28	0	18	89	5.562	1.854				
+169977	sr_legacy	Cabbage, red, raw	31	0.16	0.021	7.37	3.83	2.1	1.43	0	27	89	5.562	1.854				
+169986	sr_legacy	Cauliflower, raw	25	0.28	0.13	4.97	1.91	2	1.92	0	30	107	6.688	2.229	588			head medium (5-6" dia.)
+169988	sr_legacy	Celery, raw	14	0.17	0.042	2.97	1.34	1.6	0.69	0	80	101	7.5	2.5				
+169994	sr_legacy	Chives, raw	30	0.73	0.146	4.35	1.85	2.5	3.27	0	3	48	3	1				
+169997	sr_legacy	Coriander (cilantro) leaves, raw	23	0.52	0.014	3.67	0.87	2.8	2.13	0	46	16	1	0.333				
+169998	sr_legacy	Corn, sweet, yellow, raw	86	1.35	0.325	18.7	6.26	2	3.27	0	15	145	9.062	3.021				
+170000	sr_legacy	Onions, raw	40	0.1	0.042	9.34	4.24	1.7	1.1	0	4	160	10	3.333	110			medium (2-1/2" dia)
+170005	sr_legacy	Onions, spring or scallions (includes tops and bulb), raw	32	0.19	0.032	7.34	2.33	2.6	1.83	0	16	100	6	2	15			medium (4-1/8" long)
+170010	sr_legacy	Peas, edible-podded, raw	42	0.2	0.039	7.55	4	2.6	2.8	0	4	98	6.125	2.042				
+170016	sr_legacy	Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)	77	0.4	0.066	13.62	5	4.5	5.22	0	108	134	8.375	2.792				
+170027	sr_legacy	Potatoes, russet, flesh and skin, raw (Includes foods for USDA's Food Distribution Program)	79	0.08	0.026	18.07	0.62	1.3	2.14	0	5	150	9.375	3.125	213			potato medium (2-1/4" to 3-1/4" dia)
+170028	sr_legacy	Potatoes, white, flesh and skin, raw	69	0.1	0.026	15.71	1.15	2.4	1.68	0	16	150	9.375	3.125	213			medium (2+-1/4" to 3-1/4" dia.)
+170029	sr_legacy	Potatoes, red, flesh and skin, raw	70	0.14	0.035	15.9	1.29	1.7	1.89	0	18	150	9.375	3.125				
+170051	sr_legacy	Tomatoes, red, ripe, canned, packed in tomato juice	16	0.25	0.034	3.47	2.55	1.9	0.79	0	115	240	15	5	111		411	medium
+170054	sr_legacy	Tomato products, canned, sauce	24	0.3	0.041	5.31	3.56	1.5	1.2	0	474	245	15.312	5.104			227	
+170106	sr_legacy	Peppers, hot chili, red, raw	40	0.44	0.042	8.81	5.3	1.5	1.87	0	9	150	9.375	3.125	45			pepper
+170108	sr_legacy	Peppers, sweet, red, raw	26	0.3	0.059	6.03	4.2	2.1	0.99	0	4	149	9.3	3.1	119			medium (approx 2-3/4" long, 2-1/2 dia.)
+170150	sr_legacy	Seeds, sesame seeds, whole, dried	573	49.67	6.957	23.45	0.3	11.8	17.73	0	11	144	9	3				
+170162	sr_legacy	Nuts, cashew nuts, raw	553	43.85	7.783	30.19	5.91	3.3	18.22	0	12							
+170173	sr_legacy	Nuts, coconut milk, canned (liquid expressed from grated meat and water)	197	21.33	18.915	2.81			2.02	0	13	226	15	5			400	
+170187	sr_legacy	Nuts, walnuts, english	654	65.21	6.126	13.71	2.61	6.7	15.23	0	2	117	7.312	2.438				
+170189	sr_legacy	Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)	595	53.76	7.529	21.19	0.49	9.3	17	0	115	240	15	5				
+170284	sr_legacy	Barley, pearled, raw	352	1.16	0.244	77.72	0.8	15.6	9.91	0	9	200	12.5	4.167				
+170379	sr_legacy	Broccoli, raw	34	0.37	0.114	6.64	1.7	2.6	2.82	0	33	91	5.688	1.896				
+170383	sr_legacy	Brussels sprouts, raw	43	0.3	0.062	8.95	2.2	3.8	3.38	0	25	88	5.5	1.833				
+170390	sr_legacy	Cabbage, chinese (pak-choi), raw	13	0.2	0.027	2.18	1.18	1	1.5	0	65	70	4.375	1.458				
+170393	sr_legacy	Carrots, raw	41	0.24	0.032	9.58	4.74	2.8	0.93	0	69	128	8	2.667	61			medium
+170416	sr_legacy	Parsley, fresh	36	0.79	0.132	6.33	0.85	3.3	2.97	0	56	60	3.8	1.267				
+170427	sr_legacy	Peppers, sweet, green, raw	20	0.17	0.058	4.64	2.4	1.7	0.86	0	3	149	9.3	3.1	119			medium (approx 2-3/4" long, 2-1/2" dia)
+170457	sr_legacy	Tomatoes, red, ripe, raw, year round average	18	0.2	0.028	3.89	2.63	1.2	0.88	0	5	149	9.312	3.104	123			medium whole (2-3/5" dia)
+170459	sr_legacy	Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)	82	0.47	0.1	18.91	12.18	4.1	4.32	0	59	264	16	5.333			170	
+170499	sr_legacy	Shallots, raw	72	0.1	0.017	16.8	7.87	3.2	2.5	0	12	160	10	3.333				
+170501	sr_legacy	Tomatoes, crushed, canned	32	0.28	0.04	7.29	4.4	1.9	1.64	0	186	242	15.125	5.042			794	
+170556	sr_legacy	Seeds, pumpkin and squash seed kernels, dried	559	49.05	8.659	10.71	1.4	6	30.23	0	7	129	8.062	2.688				
+170567	sr_legacy	Nuts, almonds	579	49.93	3.802	21.55	4.35	12.5	21.15	0	1	143	8.938	2.979				
+170591	sr_legacy	Nuts, pine nuts, dried	673	68.37	4.899	13.08	3.59	3.7	13.69	0	2	135	8.438	2.812				
+170688	sr_legacy	Bulgur, dry	342	1.33	0.232	75.87	0.41	12.5	12.29	0	17	140	8.75	2.917				
+170844	sr_legacy	Cheese, monterey	373	30.28	19.066	0.68	0.5	0	24.48	89	600	132	8.25	2.75				
+170845	sr_legacy	Cheese, mozzarella, whole milk	299	22.14	13.9	2.4	0	0	22.17	79	486	112	7	2.333				
+170851	sr_legacy	Cheese, ricotta, whole milk	150	10.18	6.42	7.27	0.27	0	7.54	49	110	248	15.5	5.167				
+170859	sr_legacy	Cream, fluid, heavy whipping	340	36.08	23.032	2.84	2.92	0	2.84	113	27	120	15	5				
+170917	sr_legacy	Spices, bay leaf	313	8.36	2.28	74.97		26.3	7.61	0	23	28.8	1.8	0.6				
+170922	sr_legacy	Spices, coriander seed	298	17.77	0.99	54.99		41.9	12.37	0	35	80	5	1.8				
+170923	sr_legacy	Spices, cumin seed	375	22.27	1.535	44.24	2.25	10.5	17.81	0	168	96	6	2.1				
+170924	sr_legacy	Spices, curry powder	325	14.01	1.648	55.83	2.76	53.2	14.29	0	52	100.8	6.3	2				
+170926	sr_legacy	Spices, ginger, ground	335	4.24	2.599	71.62	3.39	14.1	8.98	0	27	83.2	5.2	1.8				
+170931	sr_legacy	Spices, pepper, black	251	3.26	1.392	63.95	0.64	25.3	10.39	0	20	110.4	6.9	2.3				
+170932	sr_legacy	Spices, pepper, red or cayenne	318	17.27	3.26	56.63	10.34	27.2	12.01	0	30	84.8	5.3	1.8				
+170935	sr_legacy	Spices, sage, ground	315	12.75	7.03	60.73	1.71	40.3	10.63	0	11	32	2	0.7				
+171009	sr_legacy	Salad dressing, mayonnaise, regular	680	74.85	11.703	0.57	0.57	0	0.96	42	635	220	13.8	4.6				
+171016	sr_legacy	Oil, sesame, salad or cooking	884	100	14.2	0	0	0	0	0	0	218	13.6	4.5				
+171052	sr_legacy	Chicken, broilers or fryers, meat only, raw	119	3.08	0.79	0	0	0	21.39	70	77							
+171077	sr_legacy	Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw	120	2.62	0.563	0	0	0	22.5	73	45							
+171116	sr_legacy	Chicken, ground, raw	143	8.1	2.301	0.04	0	0	17.44	86	60							
+171167	sr_legacy	Sauce, teriyaki, ready-to-serve	89	0.02	0	15.56	14.1	0.1	5.93	0	3833	288	18	6				
+171186	sr_legacy	Sauce, hot chile, sriracha	93	0.93		19.16	15.11	2.2	1.93		2124	312	19.5	6.5				
+171247	sr_legacy	Cheese, parmesan, grated	420	27.84	15.371	13.91	0.07	0	28.42	86	1804	100	5	1.667				
+171257	sr_legacy	Cream, sour, cultured	198	19.35	10.14	4.63	3.41	0	2.44	59	31	230	12	4				
+171265	sr_legacy	Milk, whole, 3.25% milkfat, with added vitamin D	61	3.25	1.865	4.8	5.05	0	3.15	10	43	244	15	5				
+171267	sr_legacy	Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D	50	1.98	1.257	4.8	5.06	0	3.3	8	47	244	15.25	5.083				
+171284	sr_legacy	Yogurt, plain, whole milk	61	3.25	2.096	4.66	4.66	0	3.47	13	46	245	15.312	5.104				
+171287	sr_legacy	Egg, whole, raw, fresh	143	9.51	3.126	0.72	0.37	0	12.56	372	142	243	15.188	5.062	50			large
+171304	sr_legacy	Yogurt, Greek, plain, whole milk	97	5	2.395	3.98	4	0	9	13	35							
+171319	sr_legacy	Spices, chili powder	282	14.28	2.462	49.7	7.19	34.8	13.46	0	2867	128	8	2.7				
+171320	sr_legacy	Spices, cinnamon, ground	247	1.24	0.345	80.59	2.17	53.1	3.99	0	10	124.8	7.8	2.6				
+171325	sr_legacy	Spices, garlic powder	331	0.73	0.249	72.73	2.43	9	16.55	0	60	155.2	9.7	3.1				
+171326	sr_legacy	Spices, nutmeg, ground	525	36.31	25.94	49.29	2.99	20.8	5.84	0	16	112	7	2.2				
+171327	sr_legacy	Spices, onion powder	341	1.04	0.219	79.12	6.63	15.2	10.41	0	73	110.4	6.9	2.4				
+171328	sr_legacy	Spices, oregano, dried	265	4.28	1.551	68.92	4.09	42.5	9	0	25	48	3	1				
+171329	sr_legacy	Spices, paprika	282	12.89	2.14	53.99	10.34	34.9	14.14	0	68	108.8	6.8	2.3				
+171410	sr_legacy	Oil, peanut, salad or cooking	884	100	16.9	0	0	0	0	0	0	216	13.5	4.5				
+171412	sr_legacy	Oil, coconut	892	99.06	82.475	0	0	0	0	0	0	218	13.6	4.5				
+171413	sr_legacy	Oil, olive, salad or cooking	884	100	13.808	0	0	0	0	0	2	216	13.5	4.5				
+171505	sr_legacy	Turkey, Ground, raw	148	7.66	2.024	0	0	0	19.66	69	58							
+171538	sr_legacy	Soup, beef broth or bouillon canned, ready-to-serve	7	0.22	0.11	0.04	0	0	1.14	0	372	240	15	5			411	
+171579	sr_legacy	Sauce, pesto, ready-to-serve, refrigerated	418	37.6	7.07	10.09	6.33	1.8	9.83		603	252	15.75	5.25				
+171583	sr_legacy	Soup, vegetable broth, ready to serve	5	0.07	0.028	0.93	0.55	0	0.24	0	296	221	13.812	4.604			411	
+171610	sr_legacy	Sauce, worcestershire	77	0	0	19.17	10.03	0	0	0	1300	275	17	5.667				
+171631	sr_legacy	Sausage, Italian, pork, mild, raw	290	24.26	8.615	2.97	1.19	0	13.9	69	563							
+171688	sr_legacy	Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)	52	0.17	0.028	13.81	10.39	2.4	0.26	0	1	125	7.812	2.604	182			medium (3" dia)
+171705	sr_legacy	Avocados, raw, all commercial varieties	160	14.66	2.126	8.53	0.66	6.7	2	0	7	150	9.375	3.125	201			avocado, ns as to florida or california
+171723	sr_legacy	Cranberries, dried, sweetened (Includes foods for USDA's Food Distribution Program)	308	1.09	0.088	82.8	72.56	5.3	0.17	0	5	160	10	3.333				
+171796	sr_legacy	Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)	215	15	5.715	0	0	0	18.59	68	66							
+171804	sr_legacy	Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, select, raw	127	3.54	1.307	0	0	0	22.27	59	56							
+171845	sr_legacy	Bread, naan, plain, commercially prepared, refrigerated	291	5.65	1.393	50.43	3.55	2.2	9.62		465				90			piece
+171955	sr_legacy	Fish, cod, Atlantic, raw	82	0.67	0.131	0	0	0	17.81	43	54							
+172231	sr_legacy	Spices, turmeric, ground	312	3.25	1.838	67.14	3.21	22.7	9.68	0	27	150.4	9.4	3				
+172232	sr_legacy	Basil, fresh	23	0.64	0.041	2.65	0.3	1.6	3.15	0	4	24	2.65	0.883				
+172233	sr_legacy	Dill weed, fresh	43	1.12	0.06	7.02		2.1	3.46	0	61	8.9	0.556	0.185				
+172234	sr_legacy	Mustard, prepared, yellow	60	3.34	0.214	5.83	0.92	4	3.74	0	1104	249	15.562	5				
+172237	sr_legacy	Vinegar, distilled	18	0	0	0.04	0.04	0	0	0	2	238	14.9	5				
+172238	sr_legacy	Capers, canned	23	0.86	0.233	4.89	0.41	3.2	2.36	0	2348	137.6	8.6	2.867				
+172240	sr_legacy	Vinegar, red wine	19	0	0	0.27	0	0	0.04	0	8	239	14.9	5				
+172241	sr_legacy	Vinegar, balsamic	88	0	0	17.03	14.95		0.49	0	23	255	16	5.3				
+172336	sr_legacy	Oil, canola	884	100	7.365	0	0	0	0	0	0	218	14	4.5				
+172370	sr_legacy	Oil, vegetable, soybean, refined	884	100	15.251	0	0	0	0	0	0	218	13.6	4.5				
+172390	sr_legacy	Chicken, broilers or fryers, wing, meat and skin, raw	191	12.85	3.535	0	0	0	17.52	111	84							
+172420	sr_legacy	Lentils, raw	352	1.06	0.154	63.35	2.03	10.7	24.63	0	6	192	12	4				
+172430	sr_legacy	Peanuts, all types, raw	567	49.24	6.279	16.13	4.72	8.5	25.8	0	18	146	9.125	3.042				
+172442	sr_legacy	Miso	198	6.01	1.025	25.37	6.2	5.4	12.79	0	3728	275	17	5.667				
+172473	sr_legacy	Soy sauce made from soy and wheat (shoyu), low sodium	57	0.3	0.035	5.59	0.5	0.7	9.05	0	3598	255	14.2	4.5				
+172475	sr_legacy	Tofu, raw, firm, prepared with calcium sulfate	144	8.72	1.261	2.78		2.3	17.27	0	14	252	15.75	5.25				
+172675	sr_legacy	Bread, french or vienna (includes sourdough)	272	2.42	0.529	51.88	4.62	2.2	10.75	0	602							
+172796	sr_legacy	Rolls, hamburger or hotdog, plain	279	3.91	0.842	50.12	7.28	1.8	9.77	0	494				44			roll 1 serving
+172886	sr_legacy	Sauce, hoisin, ready-to-serve	220	3.39	0.568	44.08	27.26	2.8	3.31	3	1615	256	16	5.333				
+173110	sr_legacy	Beef, ground, 93% lean meat / 7% fat, raw	152	7	2.878	0	0	0	20.85	63	66							
+173190	sr_legacy	Alcoholic beverage, wine, table, red	85	0	0	2.61	0.62	0	0.07	0	4	235.2	14.7	4.9				
+173410	sr_legacy	Butter, salted	717	81.11	51.368	0.06	0.06	0	0.85	215	643	227	14.2	4.733				
+173414	sr_legacy	Cheese, cheddar (Includes foods for USDA's Food Distribution Program)	403	33.31	18.867	3.37	0.48	0	22.87	99	653	132	8.25	2.75				
+173418	sr_legacy	Cheese, cream	350	34.44	20.213	5.52	3.76	0	6.15	101	314	232	14.5	4.833				
+173420	sr_legacy	Cheese, feta	265	21.49	13.3	3.88	0	0	14.21	89	1139	150	9.375	3.125				
+173430	sr_legacy	Butter, without salt	717	81.11	50.489	0.06	0.06	0	0.85	215	11	227	14.2	4.733				
+173435	sr_legacy	Cheese, goat, soft type	264	21.08	14.575	0	0	0	18.52	46	459							
+173468	sr_legacy	Salt, table	0	0	0	0	0	0	0	0	38758	292	18	6				
+173469	sr_legacy	Vinegar, cider	21	0	0	0.93	0.4	0	0	0	5	239	14.9	5				
+173470	sr_legacy	Thyme, fresh	101	1.68	0.467	24.45		14	5.56	0	9	38.4	2.4	0.8				
+173473	sr_legacy	Rosemary, fresh	131	5.86	2.838	20.7		14.1	3.31	0	26	27.2	1.7	0.7				
+173475	sr_legacy	Spearmint, fresh	44	0.73	0.191	8.41		6.8	3.29	0	30	91.2	5.7	1.9				
+173627	sr_legacy	Chicken, broilers or fryers, dark meat, thigh, meat only, raw	121	4.12	1.097	0	0	0	19.66	94	95							
+173800	sr_legacy	Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids	139	2.77	0.214	22.53	4.01	6.4	7.05	0	246						253	
+173859	sr_legacy	Sausage, pork, chorizo, link or ground, raw	296	25.1	8.595	3.78	0	0	13.63	63	788							
+173904	sr_legacy	Cereals, oats, regular and quick, not fortified, dry	379	6.52	1.11	67.7	0.99	10.1	13.15	0	6	81	5.062	1.688				
+174030	sr_legacy	Beef, ground, 90% lean meat / 10% fat, raw	176	10	3.927	0	0	0	20	65	66							
+174036	sr_legacy	Beef, ground, 80% lean meat / 20% fat, raw	254	20	7.581	0	0	0	17.17	71	66							
+174200	sr_legacy	Fish, halibut, Atlantic and Pacific, raw	91	1.33	0.292	0	0	0	18.56	49	68							
+174220	sr_legacy	Mollusks, scallop, mixed species, raw	69	0.49	0.128	3.18	0	0	12.06	24	392							
+174266	sr_legacy	Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)	598	51.36	10.325	22.31	10.49	5	22.21	0	426	258	16	5.333				
+174272	sr_legacy	Tempeh	192	10.8	2.539	7.64			20.29	0	9	166	10.375	3.458				
+174277	sr_legacy	Soy sauce made from soy and wheat (shoyu)	53	0.57	0.073	4.93	0.4	0.8	8.14	0	5493	255	16	5.3				
+174284	sr_legacy	Lentils, pink or red, raw	358	2.17	0.379	63.1		10.8	23.91	0	7	192	12	4				
+174285	sr_legacy	Beans, kidney, red, mature seeds, canned, drained solids	124	1.05	0.181	21.49	3.8	5.5	7.98	0	231						266	
+174286	sr_legacy	Beans, pinto, canned, drained solids	114	0.9	0.158	20.22	0.54	5.5	6.99	0	239						277	
+174290	sr_legacy	Tofu, extra firm, prepared with nigari	83	5.26	0.919	1.18	0.71	1	9.98	0	4							
+174370	sr_legacy	Lamb, ground, raw	282	23.41	10.19	0	0	0	16.56	73	59							
+174523	sr_legacy	Sauce, barbecue	172	0.63	0.045	40.77	33.24	0.9	0.82	0	1027	286	17	5.667				
+174524	sr_legacy	Sauce, salsa, ready-to-serve	29	0.17	0.021	6.64	4.01	1.9	1.52	0	711	260	18	6				
+174527	sr_legacy	Sauce, ready-to-serve, pepper or hot	11	0.37	0.052	1.75	1.26	0.3	0.51	0	2643	225.6	14.1	4.7				
+174531	sr_legacy	Sauce, fish, ready-to-serve	35	0.01	0.003	3.64	3.64	0	5.06	0	7851	288	18	6				
+174536	sr_legacy	Soup, chicken broth, ready-to-serve	6	0.21	0.013	0.44	0.43	0	0.64	2	371	249	15.562	5.188			411	
+174837	sr_legacy	Alcoholic beverage, wine, table, white	82	0	0	2.6	0.96	0	0.07	0	5	235.2	14.7	4.9				
+174915	sr_legacy	Bread, pita, white, enriched	275	1.2	0.166	55.7	1.3	2.2	9.1	0	536				60			pita, large (6-1/2" dia)
+174924	sr_legacy	Bread, white, commercially prepared (includes soft bread crumbs)	266	3.33	0.698	49.42	5.67	2.7	8.85	0	490	45	2.812	0.938	29			slice
+174928	sr_legacy	Bread, crumbs, dry, grated, plain	395	5.3	1.203	71.98	6.2	4.5	13.35	0	732	108	6.75	2.25				
+175036	sr_legacy	Tortillas, ready-to-bake or -fry, corn	218	2.85	0.453	44.64	0.88	6.3	5.7	0	45				24			tortilla
+175037	sr_legacy	Tortillas, ready-to-bake or -fry, flour, refrigerated	306	7.99	2.924	49.38	3.71	3.5	8.2	0	736				49			tortilla (approx 7-8" dia)
+175063	sr_legacy	English muffins, plain, enriched, without calcium propionate(includes sourdough)	235	1.8	0.259	46		2.7	7.7	0	464				57			muffin
+175159	sr_legacy	Fish, tuna, fresh, yellowfin, raw	109	0.49	0.172	0	0	0	24.4	39	45							
+175167	sr_legacy	Fish, salmon, Atlantic, farmed, raw	208	13.42	3.05	0	0	0	20.42	55	59							
+175176	sr_legacy	Fish, tilapia, raw	96	1.7	0.585	0	0	0	20.08	50	52							
+175179	sr_legacy	Crustaceans, shrimp, raw	85	0.51	0.101	0	0	0	20.1	161	119							
+175188	sr_legacy	Beans, black turtle, mature seeds, canned	91	0.29	0.075	16.55	0.23	6.9	6.03	0	384	240	15	5			425	
+175204	sr_legacy	Beans, white, mature seeds, canned	114	0.29	0.074	21.2	0.29	4.8	7.26	0	340	262	16.375	5.458			425	

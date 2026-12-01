@@ -3,7 +3,7 @@
 // "contains" mark, the meta row, the ingredient lists with the Pantry split, the nutrition table, the allergen
 // badges, the "being written" note with Write it now, and a few icons of their own.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import type { Ingredient, Nutrition, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
+import type { Ingredient, Nutrition, NutritionSources, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
 import { PEOPLE } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { highlight } from "../../lib/cook";
@@ -251,21 +251,38 @@ const NUTRITION: { key: keyof Nutrition; label: string; unit: string }[] = [
   { key: "sodiumMg", label: "Sodium", unit: "mg" },
 ];
 
-/** Nutrition per serving. */
-export function NutritionTable({ nutrition }: { nutrition: Nutrition }) {
+/** The words on a figure that is the Agent's, not HelloFork's (ticket #105). */
+export const AGENT_ESTIMATE = "Agent's estimate";
+
+/** Nutrition per serving. With `sources` (the Recipe page), each figure the Agent gave rather than HelloFork's
+ *  USDA calculation says "Agent's estimate", and a note under the table says where the figures come from. */
+export function NutritionTable({ nutrition, sources }: { nutrition: Nutrition; sources?: NutritionSources }) {
+  const agent = NUTRITION.filter((n) => sources?.[n.key] === "agent").length;
   return (
-    <table className="rx-nutrition">
-      <tbody>
-        {NUTRITION.map((n) => (
-          <tr key={n.key}>
-            <th scope="row">{n.label}</th>
-            <td className="num">
-              {num(Math.round(nutrition[n.key]))} {n.unit}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      <table className="rx-nutrition">
+        <tbody>
+          {NUTRITION.map((n) => (
+            <tr key={n.key} className={sources?.[n.key] === "agent" ? "rx-nut--agent" : undefined}>
+              <th scope="row">{n.label}</th>
+              <td className="num">
+                {num(Math.round(nutrition[n.key]))} {n.unit}
+                {sources?.[n.key] === "agent" ? <span className="rx-nut-src">{AGENT_ESTIMATE}</span> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {sources ? (
+        <p className="muted rx-small rx-nut-note">
+          {agent === 0
+            ? "Worked out by HelloFork from the ingredients, with USDA data."
+            : agent === NUTRITION.length
+              ? "Your Agent's estimate: HelloFork's USDA table doesn't know every ingredient in this recipe."
+              : "Worked out by HelloFork from the ingredients, with USDA data. Figures marked “Agent's estimate” are your Agent's: USDA's table can't give them for every ingredient."}
+        </p>
+      ) : null}
+    </>
   );
 }
 

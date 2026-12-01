@@ -67,6 +67,32 @@ pub struct Nutrition {
     pub sodium_mg: f64,
 }
 
+/// Where one per-serving nutrition figure comes from: HelloFork's own calculation from the ingredients and the
+/// bundled USDA table, or the Agent's estimate (an ingredient the table doesn't know, or no USDA value).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum NutrientSource {
+    #[serde(rename = "hellofork")]
+    HelloFork,
+    #[default]
+    #[serde(rename = "agent")]
+    Agent,
+}
+
+/// [`Nutrition`]'s source, nutrient by nutrient.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct NutritionSources {
+    pub energy_kcal: NutrientSource,
+    pub fat_g: NutrientSource,
+    pub saturated_fat_g: NutrientSource,
+    pub carbohydrate_g: NutrientSource,
+    pub sugar_g: NutrientSource,
+    pub dietary_fiber_g: NutrientSource,
+    pub protein_g: NutrientSource,
+    pub cholesterol_mg: NutrientSource,
+    pub sodium_mg: NutrientSource,
+}
+
 /// One numbered cooking step.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -126,7 +152,20 @@ pub struct RecipeDraft {
     /// The servings the ingredient amounts are for (usually 2).
     pub base_servings: u8,
     pub ingredients: Vec<Ingredient>,
+    /// Per serving. Worked out by the core from the ingredients (`crate::nutrition`), each figure falling back to
+    /// the Agent's own where the core's table can't give it ([`Self::nutrition_sources`] says which).
     pub nutrition: Nutrition,
+    /// Which `nutrition` figures are HelloFork's and which the Agent's. Set by the core; not part of what the
+    /// Agent returns: left out of every JSON Schema (the
+    /// Agent is shown and validated against), so `src/contract.ts` is where its shape is written down.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub nutrition_sources: NutritionSources,
+    /// The Agent's own per-serving figures, kept the first time the core sees the Recipe so every recompute falls
+    /// back to them. Set by the core; not part of what the Agent returns.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub agent_nutrition: Option<Nutrition>,
     pub steps: Vec<Step>,
     /// A stock-photo search phrase for the dish ("honey garlic chicken with broccoli").
     pub photo_query: String,

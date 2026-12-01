@@ -161,8 +161,9 @@ async fn a_full_recipe_is_written_validated_and_stored() {
     assert_eq!(recipe.draft.ingredients.len(), 12);
     assert_eq!(recipe.draft.steps[0].index, 1);
     // Once written, the card shows the Recipe's calories, so the Menu and the recipe page agree.
-    assert_eq!(card.calories, 635);
-    assert_eq!(recipe.draft.nutrition.energy_kcal, 635.4);
+    // Calories are HelloFork's own (ticket #105), worked out from the ingredients, not the Agent's.
+    assert_eq!(card.calories, 706);
+    assert_eq!(recipe.draft.nutrition.energy_kcal, 705.5);
 
     // The prompt carries the card, the Plan's avoid-lists and notes, and the JSON Schema.
     let prompt = fake.prompt(1);

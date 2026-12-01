@@ -141,15 +141,37 @@
       }
     ],
     "nutrition": {
-      "energyKcal": 640,
-      "fatG": 16,
-      "saturatedFatG": 3,
-      "carbohydrateG": 82,
-      "sugarG": 20,
-      "dietaryFiberG": 4,
-      "proteinG": 44,
-      "cholesterolMg": 125,
-      "sodiumMg": 1180
+      "carbohydrateG": 84.9,
+      "cholesterolMg": 124.2,
+      "dietaryFiberG": 4.5,
+      "energyKcal": 705.5,
+      "fatG": 19.0,
+      "proteinG": 48.3,
+      "saturatedFatG": 3.1,
+      "sodiumMg": 1000.9,
+      "sugarG": 19.7
+    },
+    "nutritionSources": {
+      "carbohydrateG": "hellofork",
+      "cholesterolMg": "hellofork",
+      "dietaryFiberG": "hellofork",
+      "energyKcal": "hellofork",
+      "fatG": "hellofork",
+      "proteinG": "hellofork",
+      "saturatedFatG": "hellofork",
+      "sodiumMg": "hellofork",
+      "sugarG": "hellofork"
+    },
+    "agentNutrition": {
+      "carbohydrateG": 82.0,
+      "cholesterolMg": 125.0,
+      "dietaryFiberG": 4.0,
+      "energyKcal": 640.0,
+      "fatG": 16.0,
+      "proteinG": 44.0,
+      "saturatedFatG": 3.0,
+      "sodiumMg": 1180.0,
+      "sugarG": 20.0
     },
     "steps": [
       {
@@ -390,15 +412,37 @@
       }
     ],
     "nutrition": {
-      "energyKcal": 720,
-      "fatG": 24,
-      "saturatedFatG": 9,
-      "carbohydrateG": 104,
-      "sugarG": 14,
-      "dietaryFiberG": 20,
-      "proteinG": 25,
-      "cholesterolMg": 40,
-      "sodiumMg": 1290
+      "carbohydrateG": 138.4,
+      "cholesterolMg": 39.4,
+      "dietaryFiberG": 25.7,
+      "energyKcal": 974.6,
+      "fatG": 33.2,
+      "proteinG": 35.1,
+      "saturatedFatG": 13.4,
+      "sodiumMg": 2195.7,
+      "sugarG": 15.4
+    },
+    "nutritionSources": {
+      "carbohydrateG": "hellofork",
+      "cholesterolMg": "hellofork",
+      "dietaryFiberG": "hellofork",
+      "energyKcal": "hellofork",
+      "fatG": "hellofork",
+      "proteinG": "hellofork",
+      "saturatedFatG": "hellofork",
+      "sodiumMg": "hellofork",
+      "sugarG": "hellofork"
+    },
+    "agentNutrition": {
+      "carbohydrateG": 104.0,
+      "cholesterolMg": 40.0,
+      "dietaryFiberG": 20.0,
+      "energyKcal": 720.0,
+      "fatG": 24.0,
+      "proteinG": 25.0,
+      "saturatedFatG": 9.0,
+      "sodiumMg": 1290.0,
+      "sugarG": 14.0
     },
     "steps": [
       {
@@ -629,15 +673,37 @@
       }
     ],
     "nutrition": {
-      "energyKcal": 690,
-      "fatG": 30,
-      "saturatedFatG": 11,
-      "carbohydrateG": 60,
-      "sugarG": 5,
-      "dietaryFiberG": 5,
-      "proteinG": 44,
-      "cholesterolMg": 120,
-      "sodiumMg": 820
+      "carbohydrateG": 60.0,
+      "cholesterolMg": 120.0,
+      "dietaryFiberG": 5.0,
+      "energyKcal": 690.0,
+      "fatG": 30.0,
+      "proteinG": 44.0,
+      "saturatedFatG": 11.0,
+      "sodiumMg": 820.0,
+      "sugarG": 5.0
+    },
+    "nutritionSources": {
+      "carbohydrateG": "agent",
+      "cholesterolMg": "agent",
+      "dietaryFiberG": "agent",
+      "energyKcal": "agent",
+      "fatG": "agent",
+      "proteinG": "agent",
+      "saturatedFatG": "agent",
+      "sodiumMg": "agent",
+      "sugarG": "agent"
+    },
+    "agentNutrition": {
+      "carbohydrateG": 60.0,
+      "cholesterolMg": 120.0,
+      "dietaryFiberG": 5.0,
+      "energyKcal": 690.0,
+      "fatG": 30.0,
+      "proteinG": 44.0,
+      "saturatedFatG": 11.0,
+      "sodiumMg": 820.0,
+      "sugarG": 5.0
     },
     "steps": [
       {

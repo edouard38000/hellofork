@@ -361,7 +361,8 @@ pub fn prompt_for(card: &RecipeCard, plan: Option<&Plan>) -> String {
 /// Checks what the schema can't and tidies what is safe to tidy. The card's fields win (the recipe page
 /// matches the Menu card); steps are renumbered 1, 2, 3; unknown ingredient refs and non-positive timers are
 /// dropped; `to_taste` loses its amount; step titles are trimmed (an empty one is dropped). The allergens are
-/// decided by [`crate::allergens::derive`], whatever the Agent listed. Missing amounts, duplicate ids, empty
+/// decided by [`crate::allergens::derive`], whatever the Agent listed, and the nutrition worked out by
+/// [`crate::nutrition::derive`] (the Agent's figures only where the core's table can't give one). Missing amounts, duplicate ids, empty
 /// lists and anything on the Plan's avoid-lists (an avoided allergen in the derived list included) are errors
 /// (worth a retry).
 pub fn check_draft(
@@ -416,6 +417,7 @@ pub fn check_draft(
         }
     }
     crate::allergens::derive(draft);
+    crate::nutrition::derive(draft);
     for (i, step) in draft.steps.iter_mut().enumerate() {
         step.index = i as u32 + 1;
         step.ingredient_ids.retain(|id| ids.contains(id));

@@ -74,6 +74,8 @@ fn recipe(id: &str, servings: u8, ingredients: Vec<Ingredient>) -> Recipe {
                 cholesterol_mg: 0.0,
                 sodium_mg: 0.0,
             },
+            nutrition_sources: Default::default(),
+            agent_nutrition: None,
             steps: vec![],
             photo_query: String::new(),
         },

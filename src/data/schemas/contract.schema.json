@@ -3231,7 +3231,8 @@
         "type": "string"
       },
       "nutrition": {
-        "$ref": "#/$defs/Nutrition"
+        "$ref": "#/$defs/Nutrition",
+        "description": "Per serving. Worked out by the core from the ingredients (`crate::nutrition`), each figure falling back to\nthe Agent's own where the core's table can't give it ([`Self::nutrition_sources`] says which)."
       },
       "origin": {
         "$ref": "#/$defs/Origin"
@@ -3885,7 +3886,8 @@
         "type": "string"
       },
       "nutrition": {
-        "$ref": "#/$defs/Nutrition"
+        "$ref": "#/$defs/Nutrition",
+        "description": "Per serving. Worked out by the core from the ingredients (`crate::nutrition`), each figure falling back to\nthe Agent's own where the core's table can't give it ([`Self::nutrition_sources`] says which)."
       },
       "photoQuery": {
         "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
@@ -4363,7 +4365,8 @@
         "type": "string"
       },
       "nutrition": {
-        "$ref": "#/$defs/Nutrition"
+        "$ref": "#/$defs/Nutrition",
+        "description": "Per serving. Worked out by the core from the ingredients (`crate::nutrition`), each figure falling back to\nthe Agent's own where the core's table can't give it ([`Self::nutrition_sources`] says which)."
       },
       "origin": {
         "$ref": "#/$defs/Origin"

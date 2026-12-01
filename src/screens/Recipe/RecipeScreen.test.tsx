@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
+import type { Recipe } from "../../contract";
 import { RecipeScreen } from "./RecipeScreen";
 
 const ID = "r_honey_garlic_chicken";
@@ -25,8 +26,8 @@ test("shows the recipe page: hero, meta, ingredients, nutrition, utensils, aller
   expect(await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" })).toBeInTheDocument();
   expect(screen.getByText("with Roasted Broccoli & Jasmine Rice")).toBeInTheDocument();
   expect(screen.getByText("35 min")).toBeInTheDocument();
-  // In the meta row and the nutrition table.
-  expect(screen.getAllByText("640 kcal")).toHaveLength(2);
+  // In the meta row and the nutrition table: HelloFork's own figure from the ingredients (ticket #105).
+  expect(screen.getAllByText("706 kcal")).toHaveLength(2);
   expect(screen.getByText("Easy")).toBeInTheDocument();
   expect(screen.getByText("Kid Friendly")).toBeInTheDocument();
 
@@ -120,4 +121,45 @@ test("mark as cooked is saved", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Mark as cooked/ }));
   await waitFor(() => expect(screen.getByRole("button", { name: /Cooked/ })).toHaveAttribute("aria-pressed", "true"));
   expect(fakes.store.menus.get("2026-W49")!.cards.find((c) => c.id === ID)!.cooked).toBe(true);
+});
+
+test("Nutrition Values say which figures are HelloFork's and which are the Agent's estimate (ticket #105)", async () => {
+  // Every ingredient known: no Agent's estimate, and the note says HelloFork worked them out.
+  renderRecipe();
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const table = screen.getByRole("table");
+  expect(within(table).queryByText("Agent's estimate")).not.toBeInTheDocument();
+  expect(screen.getByText(/Worked out by HelloFork from the ingredients, with USDA data\.$/)).toBeInTheDocument();
+});
+
+test("a figure the core couldn't work out is labelled as the Agent's estimate", async () => {
+  const fakes = createFakeAdapters();
+  // Sugar is the Agent's (an ingredient with no USDA sugar value); the rest HelloFork's.
+  const get = fakes.recipe.get;
+  const scale = fakes.recipe.scale;
+  const agentSugar = <T extends Recipe>(r: T): T => ({ ...r, nutritionSources: { ...r.nutritionSources!, sugarG: "agent" } });
+  fakes.recipe.get = async (id) => {
+    const r = await get(id);
+    return r && agentSugar(r);
+  };
+  fakes.recipe.scale = async (id, people) => agentSugar(await scale(id, people));
+  renderRecipe(undefined, fakes);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const sugar = screen.getByRole("row", { name: /Sugar/ });
+  expect(within(sugar).getByText("Agent's estimate")).toBeInTheDocument();
+  expect(within(screen.getByRole("row", { name: /Protein/ })).queryByText("Agent's estimate")).not.toBeInTheDocument();
+  expect(screen.getByText(/Figures marked “Agent's estimate” are your Agent's/)).toBeInTheDocument();
+});
+
+test("a recipe whose figures are all the Agent's says so", async () => {
+  // The salmon fixture has ingredients HelloFork's table doesn't know ("Skin-on salmon fillets").
+  const fakes = createFakeAdapters();
+  render(
+    <AdaptersProvider value={fakes}>
+      <RecipeScreen id="r_lemon_butter_salmon" />
+    </AdaptersProvider>,
+  );
+  await screen.findByRole("heading", { level: 1, name: "Lemon Butter Salmon" });
+  expect(within(screen.getByRole("table")).getAllByText("Agent's estimate")).toHaveLength(9);
+  expect(screen.getByText(/^Your Agent's estimate: HelloFork's USDA table doesn't know every ingredient/)).toBeInTheDocument();
 });

@@ -316,6 +316,9 @@ Project Link: [https://github.com/edouard38000/hellofork](https://github.com/edo
   screens started from its code
 * [Openverse](https://openverse.org/), openly licensed dish photos when you haven't added a Pexels key
 * [Pexels](https://www.pexels.com/), free dish photos with your own API key
+* [USDA FoodData Central](https://fdc.nal.usda.gov/) (U.S. Department of Agriculture, Agricultural Research
+  Service), SR Legacy and Foundation Foods, public domain (CC0): the nutrition table HelloFork works out each
+  recipe's Nutrition Values from (`crates/hellofork-core/data/USDA.md`)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the shape of this README
 * Dish photos in the screenshots, all [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), found on Openverse:
   [baked wings with a soy/honey glaze](https://www.flickr.com/photos/7927684@N03/10890372824) by jeffreyw,

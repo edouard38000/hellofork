@@ -8,6 +8,7 @@ pub mod companion;
 pub mod error;
 pub mod jobs;
 pub mod menu;
+pub mod nutrition;
 pub mod order;
 pub mod past_weeks;
 pub mod photos;
