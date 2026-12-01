@@ -113,7 +113,7 @@
     {
       "id": "rice vinegar|tbsp",
       "name": "Rice vinegar",
-      "icon": "sauce",
+      "icon": "vinegar",
       "amount": 1,
       "unit": "tbsp",
       "recipeIds": [
@@ -130,7 +130,7 @@
     {
       "id": "scallions|count",
       "name": "Scallions",
-      "icon": "onion",
+      "icon": "scallions",
       "amount": 2,
       "unit": "count",
       "recipeIds": [
@@ -147,7 +147,7 @@
     {
       "id": "cornstarch|tsp",
       "name": "Cornstarch",
-      "icon": "grain",
+      "icon": "flour",
       "amount": 1,
       "unit": "tsp",
       "recipeIds": [
@@ -249,7 +249,7 @@
     {
       "id": "sour cream|tbsp",
       "name": "Sour cream",
-      "icon": "milk",
+      "icon": "yogurt",
       "amount": 4,
       "unit": "tbsp",
       "recipeIds": [
@@ -368,7 +368,7 @@
     {
       "id": "green beans|oz",
       "name": "Green beans",
-      "icon": "peas",
+      "icon": "green_beans",
       "amount": 6,
       "unit": "oz",
       "recipeIds": [
@@ -470,7 +470,7 @@
     {
       "id": "olive oil|tbsp",
       "name": "Olive oil",
-      "icon": "sauce",
+      "icon": "oil",
       "amount": 4,
       "unit": "tbsp",
       "recipeIds": [

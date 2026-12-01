@@ -189,7 +189,7 @@
           "tool": "cutting_board",
           "mark": "knife",
           "ingredients": [
-            "onion",
+            "scallions",
             "garlic"
           ]
         }
@@ -208,8 +208,7 @@
           "tool": "pot",
           "mark": null,
           "ingredients": [
-            "rice",
-            "spice"
+            "rice"
           ]
         }
       },
@@ -229,9 +228,7 @@
           "tool": "oven",
           "mark": null,
           "ingredients": [
-            "broccoli",
-            "sauce",
-            "spice"
+            "broccoli"
           ]
         }
       },
@@ -253,7 +250,7 @@
           "ingredients": [
             "honey",
             "sauce",
-            "grain"
+            "vinegar"
           ]
         }
       },
@@ -273,9 +270,7 @@
           "tool": "frying_pan",
           "mark": "fire",
           "ingredients": [
-            "chicken",
-            "sauce",
-            "spice"
+            "chicken"
           ]
         }
       },
@@ -306,7 +301,7 @@
     },
     "ingredientIcons": {
       "i1": "chicken",
-      "i10": "sauce",
+      "i10": "oil",
       "i11": "spice",
       "i12": "spice",
       "i2": "rice",
@@ -314,9 +309,9 @@
       "i4": "garlic",
       "i5": "honey",
       "i6": "sauce",
-      "i7": "sauce",
-      "i8": "onion",
-      "i9": "grain"
+      "i7": "vinegar",
+      "i8": "scallions",
+      "i9": "flour"
     },
     "origin": {
       "kind": "agent",
@@ -529,8 +524,7 @@
           "mark": null,
           "ingredients": [
             "sweet_potato",
-            "spice",
-            "sauce"
+            "spice"
           ]
         }
       },
@@ -551,8 +545,7 @@
           "mark": "knife",
           "ingredients": [
             "onion",
-            "lime",
-            "spice"
+            "lime"
           ]
         }
       },
@@ -591,7 +584,7 @@
           "tool": "bowl",
           "mark": null,
           "ingredients": [
-            "milk",
+            "yogurt",
             "flatbread",
             "lime"
           ]
@@ -632,13 +625,13 @@
       "i1": "sweet_potato",
       "i10": "spice",
       "i11": "spice",
-      "i12": "sauce",
+      "i12": "oil",
       "i13": "spice",
       "i2": "beans",
       "i3": "flatbread",
       "i4": "onion",
       "i5": "lime",
-      "i6": "milk",
+      "i6": "yogurt",
       "i7": "cheese",
       "i8": "herbs",
       "i9": "spice"
@@ -842,8 +835,7 @@
           "tool": "pot",
           "mark": null,
           "ingredients": [
-            "pasta",
-            "spice"
+            "pasta"
           ]
         }
       },
@@ -862,7 +854,7 @@
           "tool": "cutting_board",
           "mark": "knife",
           "ingredients": [
-            "peas",
+            "green_beans",
             "garlic",
             "lemon"
           ]
@@ -883,9 +875,7 @@
           "tool": "frying_pan",
           "mark": null,
           "ingredients": [
-            "fish",
-            "sauce",
-            "spice"
+            "fish"
           ]
         }
       },
@@ -904,9 +894,8 @@
           "tool": "frying_pan",
           "mark": null,
           "ingredients": [
-            "peas",
-            "garlic",
-            "spice"
+            "green_beans",
+            "garlic"
           ]
         }
       },
@@ -947,11 +936,11 @@
       }
     ],
     "picture": {
-      "accent": "#72a53d",
+      "accent": "#669b35",
       "background": "#dbe9f6",
       "icons": [
         "fish",
-        "peas",
+        "green_beans",
         "cheese",
         "pasta"
       ],
@@ -960,10 +949,10 @@
     "ingredientIcons": {
       "i1": "fish",
       "i10": "spice",
-      "i11": "sauce",
+      "i11": "oil",
       "i12": "spice",
       "i2": "pasta",
-      "i3": "peas",
+      "i3": "green_beans",
       "i4": "lemon",
       "i5": "garlic",
       "i6": "butter",

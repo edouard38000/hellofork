@@ -18,8 +18,9 @@
 //!   same picture.
 //! - [`step_picture`] (ticket #148): a Step → its [`StepPicture`]: the tool or action the step names (read with
 //!   [`ACTIONS`]: the step title first, then its text, the first one found winning), drawn largest, with up to
-//!   [`MAX_STEP_INGREDIENTS`] of the step's own ingredients; the Recipe's Dish picture for a "Serve" step; the
-//!   ingredients alone when no tool is named; nothing when neither is.
+//!   [`MAX_STEP_INGREDIENTS`] of the step's own ingredients (Pantry items only when it has no other, ticket #154);
+//!   the Recipe's Dish picture for a "Serve" step; the ingredients alone when no tool is named; nothing when neither
+//!   is.
 
 use std::collections::BTreeMap;
 
@@ -54,8 +55,9 @@ pub enum Role {
 pub enum Source {
     /// A Noto Emoji file, `emoji_u<codepoint>.svg` (Apache-2.0).
     Noto(&'static str),
-    /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh), or a
-    /// cooking tool it has none for (ticket #148: oven, cutting board, whisk, grill).
+    /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh; ticket
+    /// #154: green beans, oil, vinegar, yogurt, flour, scallions), or a cooking tool it has none for (ticket #148:
+    /// oven, cutting board, whisk, grill).
     Drawn,
 }
 
@@ -132,18 +134,25 @@ pub const ICONS: &[Icon] = &[
     entry("sweet_potato", "1f360", "#c85e4a", Side),
     entry("carrot", "1f955", "#ef7d2f", Side),
     entry("broccoli", "1f966", "#4f9a3a", Side),
+    // ticket #154: Noto's broccoli recoloured cream, so a cauliflower is no longer green.
+    entry("cauliflower", "1f966", "#e8dcb8", Side),
     entry("tomato", "1f345", "#e2412f", Side),
     entry("cucumber", "1f952", "#6aa84f", Side),
     entry("bell_pepper", "1fad1", "#4caf50", Side),
     entry("leafy_greens", "1f96c", "#63a844", Side),
     entry("peas", "1fadb", "#7cb342", Side),
+    // ticket #154: green beans as themselves, not pea pods.
+    drawn("green_beans", "#6fa83a", Side),
     entry("corn", "1f33d", "#f2c230", Side),
     entry("mushroom", "1f344_200d_1f7eb", "#a47551", Side),
     entry("eggplant", "1f346", "#7b4f9d", Side),
     entry("avocado", "1f951", "#8bbf4b", Side),
     entry("olive", "1fad2", "#7c8c3a", Side),
     entry("onion", "1f9c5", "#c58ab0", Side),
+    // ticket #154: green onions as a green bunch, not a brown bulb.
+    drawn("scallions", "#66bb6a", Side),
     entry("apple", "1f34e", "#d9402f", Side),
+    entry("green_apple", "1f34f", "#87c244", Side),
     entry("pear", "1f350", "#b9c94a", Side),
     entry("orange", "1f34a", "#f39a2b", Side),
     entry("pineapple", "1f34d", "#f2c94c", Side),
@@ -156,6 +165,8 @@ pub const ICONS: &[Icon] = &[
     entry("coconut", "1f965", "#8d6748", Side),
     entry("cherries", "1f352", "#c62f3a", Side),
     entry("milk", "1f95b", "#e8eef2", Side),
+    // ticket #154: a pot of yogurt, not a glass of milk.
+    drawn("yogurt", "#64b5f6", Side),
     // ------------------------------------------------------------ Flavours
     entry("garlic", "1f9c4", "#e9e0cf", Flavour),
     entry("ginger", "1fada", "#d6a55c", Flavour),
@@ -167,8 +178,13 @@ pub const ICONS: &[Icon] = &[
     entry("honey", "1f36f", "#e8a83a", Flavour),
     entry("nuts", "1f95c", "#c99a5b", Flavour),
     entry("grain", "1f33e", "#d9b860", Flavour),
+    // ticket #154: a bag of flour, not a sheaf of wheat (cornstarch is no wheat).
+    drawn("flour", "#d9bc8f", Flavour),
     entry("spice", "1f9c2", "#c9c3bb", Flavour),
     entry("sauce", "1fad7", "#a9773f", Flavour),
+    // ticket #154: a bottle of oil and a cruet of vinegar, not a pouring sauce.
+    drawn("oil", "#e9b92c", Flavour),
+    drawn("vinegar", "#d9963f", Flavour),
     entry("water", "1f4a7", "#5ab0e6", Flavour),
     entry("jar", "1fad9", "#b8c6cc", Flavour),
     // ------------------------------------------------------------ Tools and actions (ticket #148: Step pictures)
@@ -301,14 +317,14 @@ pub const TABLE: &[(&str, &str)] = &[
     ("burrata", "cheese"),
     ("milk", "milk"),
     ("cream", "milk"),
-    ("sour cream", "milk"),
-    ("crema", "milk"),
-    ("yogurt", "milk"),
+    ("sour cream", "yogurt"),
+    ("crema", "yogurt"),
+    ("yogurt", "yogurt"),
     ("buttermilk", "milk"),
-    ("creme fraiche", "milk"),
+    ("creme fraiche", "yogurt"),
     ("half and half", "milk"),
-    ("tzatziki", "milk"),
-    ("raita", "milk"),
+    ("tzatziki", "yogurt"),
+    ("raita", "yogurt"),
     ("coconut milk", "milk"),
     ("butter", "butter"),
     ("ghee", "butter"),
@@ -361,9 +377,10 @@ pub const TABLE: &[(&str, &str)] = &[
     ("flatbread", "flatbread"),
     ("lavash", "flatbread"),
     ("tostada", "flatbread"),
-    ("flour", "grain"),
-    ("cornstarch", "grain"),
-    ("corn starch", "grain"),
+    ("flour", "flour"),
+    ("cornstarch", "flour"),
+    ("rice flour", "flour"),
+    ("corn starch", "flour"),
     ("oat", "grain"),
     ("cornmeal", "grain"),
     ("whole grain", "grain"),
@@ -375,7 +392,8 @@ pub const TABLE: &[(&str, &str)] = &[
     ("carrot", "carrot"),
     ("broccoli", "broccoli"),
     ("broccolini", "broccoli"),
-    ("cauliflower", "broccoli"),
+    ("cauliflower", "cauliflower"),
+    ("cauliflower rice", "cauliflower"),
     ("brussels sprout", "broccoli"),
     ("tomato", "tomato"),
     ("tomato paste", "tomato"),
@@ -405,7 +423,9 @@ pub const TABLE: &[(&str, &str)] = &[
     ("pea", "peas"),
     ("snap pea", "peas"),
     ("snow pea", "peas"),
-    ("green bean", "peas"),
+    ("green bean", "green_beans"),
+    ("string bean", "green_beans"),
+    ("haricot vert", "green_beans"),
     ("asparagus", "peas"),
     ("okra", "peas"),
     ("corn", "corn"),
@@ -421,10 +441,11 @@ pub const TABLE: &[(&str, &str)] = &[
     ("caper", "olive"),
     ("onion", "onion"),
     ("shallot", "onion"),
-    ("scallion", "onion"),
-    ("green onion", "onion"),
-    ("leek", "onion"),
-    ("chive", "onion"),
+    ("scallion", "scallions"),
+    ("green onion", "scallions"),
+    ("spring onion", "scallions"),
+    ("leek", "scallions"),
+    ("chive", "scallions"),
     ("celery", "cucumber"),
     ("radish", "jar"),
     ("beet", "jar"),
@@ -433,6 +454,9 @@ pub const TABLE: &[(&str, &str)] = &[
     ("pumpkin", "sweet_potato"),
     // ------------------------------------------------------------ Fruit
     ("apple", "apple"),
+    ("green apple", "green_apple"),
+    ("granny smith", "green_apple"),
+    ("granny smith apple", "green_apple"),
     ("pear", "pear"),
     ("orange", "orange"),
     ("clementine", "orange"),
@@ -527,8 +551,22 @@ pub const TABLE: &[(&str, &str)] = &[
     ("brown sugar", "spice"),
     ("baking soda", "spice"),
     ("baking powder", "spice"),
-    ("oil", "sauce"),
-    ("vinegar", "sauce"),
+    // ticket #154: an oil or a vinegar is its own bottle, whatever it's made from ("rice vinegar" is no rice,
+    // "olive oil" no olive).
+    ("oil", "oil"),
+    ("olive oil", "oil"),
+    ("coconut oil", "oil"),
+    ("avocado oil", "oil"),
+    ("peanut oil", "oil"),
+    ("sesame oil", "oil"),
+    ("vinegar", "vinegar"),
+    ("rice vinegar", "vinegar"),
+    ("rice wine vinegar", "vinegar"),
+    ("wine vinegar", "vinegar"),
+    ("cider vinegar", "vinegar"),
+    ("apple cider vinegar", "vinegar"),
+    ("balsamic", "vinegar"),
+    ("balsamic vinegar", "vinegar"),
     ("sauce", "sauce"),
     ("soy sauce", "sauce"),
     ("tamari", "sauce"),
@@ -562,8 +600,9 @@ pub const LOOKALIKE: &[&str] = &[
     "paella",
     "poke",
     "meatball",
-    "cauliflower",
     "brussels sprout",
+    "leek",
+    "chive",
     "zucchini",
     "courgette",
     "celery",
@@ -599,9 +638,11 @@ pub const LOOKALIKE: &[&str] = &[
 ];
 
 /// Icons that never go on a dish picture: they show no food a person would recognise there (a jar, a shaker, a
-/// pouring liquid, a sheaf, a glass of milk next to the plate, the plate itself).
+/// pouring liquid, a bottle of oil or vinegar, a sheaf, a bag of flour, a glass of milk or pot of yogurt next to the
+/// plate, the plate itself).
 const NOT_ON_A_DISH: &[&str] = &[
-    GENERIC, "water", "spice", "sauce", "grain", "milk", PLATE, "bowl",
+    GENERIC, "water", "spice", "sauce", "oil", "vinegar", "grain", "flour", "milk", "yogurt",
+    PLATE, "bowl",
 ];
 
 /// Icons that are only a container ("a bowl", "a plate", "a jar"): never the centre of a dish picture, since an
@@ -1185,8 +1226,9 @@ pub fn step_action(step: &Step) -> Option<Action> {
 }
 
 /// The icons of a step's own ingredients (its `ingredient_ids`) on its picture: proteins first, then sides, then
-/// flavours, each group non-Pantry first and in the step's order; never the generic jar; at most
-/// [`MAX_STEP_INGREDIENTS`].
+/// flavours, each group in the step's order; never the generic jar; at most [`MAX_STEP_INGREDIENTS`]. Pantry items
+/// (salt, pepper, oil) only when the step has no other ingredient with an icon (ticket #154): "Sear the chicken"
+/// shows the chicken, not chicken, oil and salt, while "Season with salt" still shows the salt.
 fn step_ingredients(step: &Step, ingredients: &[Ingredient]) -> Vec<String> {
     let mut found: Vec<(u8, bool, usize, &'static str)> = step
         .ingredient_ids
@@ -1203,7 +1245,10 @@ fn step_ingredients(step: &Step, ingredients: &[Ingredient]) -> Vec<String> {
             Some((rank, i.pantry, at, name))
         })
         .collect();
-    found.sort_by_key(|(rank, pantry, at, _)| (*rank, *pantry, *at));
+    if found.iter().any(|(_, pantry, _, _)| !pantry) {
+        found.retain(|(_, pantry, _, _)| !pantry);
+    }
+    found.sort_by_key(|(rank, _, at, _)| (*rank, *at));
     let mut out: Vec<String> = Vec::new();
     for (_, _, _, name) in found {
         if out.len() < MAX_STEP_INGREDIENTS && !out.iter().any(|n| n == name) {
@@ -1271,7 +1316,25 @@ mod tests {
             ("Black pepper", "spice"),
             ("Red pepper flakes", "spice"),
             ("Cherry tomatoes", "tomato"),
-            ("Green beans", "peas"),
+            ("Green beans", "green_beans"),
+            ("Snap peas", "peas"),
+            ("Olive oil", "oil"),
+            ("Toasted sesame oil", "oil"),
+            ("Rice vinegar", "vinegar"),
+            ("Apple cider vinegar", "vinegar"),
+            ("Green apple", "green_apple"),
+            ("Cauliflower", "cauliflower"),
+            ("Greek yogurt", "yogurt"),
+            ("Sour cream", "yogurt"),
+            ("Whole milk", "milk"),
+            ("Cornstarch", "flour"),
+            ("Scallions", "scallions"),
+            ("Green onions", "scallions"),
+            ("Red onion", "onion"),
+            ("Leeks", "scallions"),
+            ("Cauliflower rice", "cauliflower"),
+            ("Avocado oil", "oil"),
+            ("Rice flour", "flour"),
             ("Black beans", "beans"),
             ("Pita bread", "flatbread"),
             ("Jalapeño", "chili"),
@@ -1372,6 +1435,26 @@ mod tests {
         // A title naming only flavours still gets the mains, flavour last.
         let p = dish_with("Garlic Delight", "", "", &ingredients);
         assert_eq!(p.icons, ["meat", "broccoli", "rice", "garlic"]);
+    }
+
+    /// Ticket #154: an oil, a vinegar or a flour named after a food never puts that food on a dish, and the
+    /// lookalikes (a leek, chives drawn as scallions) stay off it too.
+    #[test]
+    fn bottles_and_lookalikes_stay_off_a_dish() {
+        for (text, want) in [
+            ("with Avocado Oil Drizzle", vec![]),
+            ("with Olive Oil & Rice Vinegar", vec![]),
+            ("with Apple Cider Vinegar Slaw", vec!["leafy_greens"]),
+            ("Leek Gratin", vec![]),
+            ("Sour Cream & Chive Potatoes", vec!["potato"]),
+            ("with Cauliflower Rice", vec!["cauliflower"]),
+            (
+                "with Green Beans & Scallions",
+                vec!["green_beans", "scallions"],
+            ),
+        ] {
+            assert_eq!(named_on_a_dish(text), want, "{text}");
+        }
     }
 
     #[test]

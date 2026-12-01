@@ -113,11 +113,11 @@
       "mainProtein": "salmon",
       "label": "from_video",
       "picture": {
-        "accent": "#72a53d",
+        "accent": "#669b35",
         "background": "#dbe9f6",
         "icons": [
           "fish",
-          "peas",
+          "green_beans",
           "cheese",
           "pasta"
         ],

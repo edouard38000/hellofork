@@ -171,7 +171,8 @@ async fn each_step_draws_its_tool_and_its_own_ingredients() {
     let want = vec![
         tool("frying_pan", Some("fire"), &["chicken"]),
         tool("pot", None, &["pasta"]),
-        tool("oven", None, &["carrot", "broccoli", "sauce"]),
+        // ticket #154: the olive oil and salt are Pantry items, so only the box vegetables show.
+        tool("oven", None, &["carrot", "broccoli"]),
         tool("cutting_board", Some("knife"), &["onion"]),
         tool("whisk", None, &["egg"]),
         Some(StepPicture::Dish),
@@ -210,6 +211,117 @@ async fn each_step_draws_its_tool_and_its_own_ingredients() {
         .await
         .unwrap();
     assert_eq!(scaled["steps"], v["steps"]);
+}
+
+/// Ticket #154: Pantry items (salt, pepper, oil) fill a Step picture only when the step has no other ingredient
+/// with an icon, and the foods that used to draw as something else draw as themselves.
+#[tokio::test]
+async fn pantry_items_show_only_when_nothing_else_does_and_each_food_draws_itself() {
+    let ingredients = vec![
+        line("chicken", "Boneless skinless chicken breasts", false),
+        line("oil", "Olive oil", true),
+        line("salt", "Salt", true),
+        line("pepper", "Black pepper", true),
+        line("beans", "Green beans", false),
+        line("vinegar", "Rice vinegar", false),
+        line("cider", "Apple cider vinegar", false),
+        line("sesame", "Toasted sesame oil", false),
+        line("veg_oil", "Vegetable oil", true),
+        line("apple", "Green apple", false),
+        line("cauli", "Cauliflower", false),
+        line("yogurt", "Greek yogurt", false),
+        line("starch", "Cornstarch", false),
+        line("scallion", "Scallions", false),
+        line("mystery", "Unobtainium", false),
+    ];
+    let steps = vec![
+        step(
+            1,
+            Some("Sear the chicken"),
+            "Season the chicken with salt, then sear it in the oil.",
+            &["chicken", "oil", "salt"],
+        ),
+        step(
+            2,
+            Some("Season"),
+            "Season with salt and pepper.",
+            &["salt", "pepper"],
+        ),
+        step(3, None, "Sprinkle with salt.", &["salt"]),
+        step(
+            4,
+            Some("Blanch the green beans"),
+            "Blanch the green beans, then toss with the oil.",
+            &["beans", "oil"],
+        ),
+        step(
+            5,
+            Some("Make the dressing"),
+            "Whisk the rice vinegar, cider vinegar and sesame oil.",
+            &["vinegar", "cider", "sesame"],
+        ),
+        step(
+            6,
+            Some("Chop the apple"),
+            "Chop the apple and the cauliflower.",
+            &["apple", "cauli", "veg_oil"],
+        ),
+        // A box ingredient the table doesn't know draws nothing, so the Pantry oil still shows.
+        step(
+            7,
+            Some("Heat the oil"),
+            "Heat the oil.",
+            &["mystery", "veg_oil"],
+        ),
+    ];
+    let r = recipe("r_pantry", draft(ingredients, steps));
+    let (_dir, core) = core_with(&[r]).await;
+    let read = get(&core, "r_pantry").await;
+    let got: Vec<Option<StepPicture>> =
+        read.draft.steps.iter().map(|s| s.picture.clone()).collect();
+    let only = |names: &[&str]| {
+        Some(StepPicture::Ingredients {
+            ingredients: names.iter().map(|s| s.to_string()).collect(),
+        })
+    };
+    let want = vec![
+        tool("frying_pan", Some("fire"), &["chicken"]),
+        only(&["spice"]),
+        only(&["spice"]),
+        tool("pot", None, &["green_beans"]),
+        tool("whisk", None, &["vinegar", "oil"]),
+        tool(
+            "cutting_board",
+            Some("knife"),
+            &["green_apple", "cauliflower"],
+        ),
+        only(&["oil"]),
+    ];
+    for (k, (g, w)) in got.iter().zip(&want).enumerate() {
+        assert_eq!(g, w, "step {}: {:?}", k + 1, read.draft.steps[k].title);
+    }
+    assert_eq!(got.len(), want.len());
+
+    // The ingredient rows the Recipe page shows carry the same icons.
+    let v = core
+        .call("recipe.get", json!({ "id": "r_pantry" }))
+        .await
+        .unwrap();
+    for (id, want) in [
+        ("oil", "oil"),
+        ("veg_oil", "oil"),
+        ("sesame", "oil"),
+        ("vinegar", "vinegar"),
+        ("cider", "vinegar"),
+        ("beans", "green_beans"),
+        ("apple", "green_apple"),
+        ("cauli", "cauliflower"),
+        ("yogurt", "yogurt"),
+        ("starch", "flour"),
+        ("scallion", "scallions"),
+    ] {
+        assert_eq!(v["ingredientIcons"][id], json!(want), "{id}");
+    }
 }
 
 #[tokio::test]

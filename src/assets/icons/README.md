@@ -12,8 +12,10 @@ emoji for.
   and cleaned for size: the XML declaration, DOCTYPE, comments and Adobe Illustrator metadata are removed,
   whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged, except
   two tools (ticket #148): `frying_pan.svg` is Noto's frying pan with its egg taken out, and `pot.svg` Noto's pot of
-  food with the food taken out and the broth coloured as water.
-- Total size: about 344 KB for 87 icons (ticket #148 added 12 tool icons, about 20 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+  food with the food taken out and the broth coloured as water. One food is changed too (ticket #154):
+  `cauliflower.svg` is Noto's broccoli with its florets recoloured cream and its stalk a paler green.
+- Total size: about 355 KB for 95 icons (ticket #148 added 12 tool icons, about 20 KB; ticket #154 added 8 food
+  icons, about 11 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
   checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
 
 Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
@@ -58,18 +60,22 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `sweet_potato.svg` | `emoji_u1f360.svg` | `#c85e4a` |
 | `carrot.svg` | `emoji_u1f955.svg` | `#ef7d2f` |
 | `broccoli.svg` | `emoji_u1f966.svg` | `#4f9a3a` |
+| `cauliflower.svg` | `emoji_u1f966.svg` (recoloured cream) | `#e8dcb8` |
 | `tomato.svg` | `emoji_u1f345.svg` | `#e2412f` |
 | `cucumber.svg` | `emoji_u1f952.svg` | `#6aa84f` |
 | `bell_pepper.svg` | `emoji_u1fad1.svg` | `#4caf50` |
 | `leafy_greens.svg` | `emoji_u1f96c.svg` | `#63a844` |
 | `peas.svg` | `emoji_u1fadb.svg` | `#7cb342` |
+| `green_beans.svg` | drawn for HelloFork | `#6fa83a` |
 | `corn.svg` | `emoji_u1f33d.svg` | `#f2c230` |
 | `mushroom.svg` | `emoji_u1f344_200d_1f7eb.svg` | `#a47551` |
 | `eggplant.svg` | `emoji_u1f346.svg` | `#7b4f9d` |
 | `avocado.svg` | `emoji_u1f951.svg` | `#8bbf4b` |
 | `olive.svg` | `emoji_u1fad2.svg` | `#7c8c3a` |
 | `onion.svg` | `emoji_u1f9c5.svg` | `#c58ab0` |
+| `scallions.svg` | drawn for HelloFork | `#66bb6a` |
 | `apple.svg` | `emoji_u1f34e.svg` | `#d9402f` |
+| `green_apple.svg` | `emoji_u1f34f.svg` | `#87c244` |
 | `pear.svg` | `emoji_u1f350.svg` | `#b9c94a` |
 | `orange.svg` | `emoji_u1f34a.svg` | `#f39a2b` |
 | `pineapple.svg` | `emoji_u1f34d.svg` | `#f2c94c` |
@@ -82,6 +88,7 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `coconut.svg` | `emoji_u1f965.svg` | `#8d6748` |
 | `cherries.svg` | `emoji_u1f352.svg` | `#c62f3a` |
 | `milk.svg` | `emoji_u1f95b.svg` | `#e8eef2` |
+| `yogurt.svg` | drawn for HelloFork | `#64b5f6` |
 | `garlic.svg` | `emoji_u1f9c4.svg` | `#e9e0cf` |
 | `ginger.svg` | `emoji_u1fada.svg` | `#d6a55c` |
 | `herbs.svg` | `emoji_u1f33f.svg` | `#5fa04e` |
@@ -92,8 +99,11 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `honey.svg` | `emoji_u1f36f.svg` | `#e8a83a` |
 | `nuts.svg` | `emoji_u1f95c.svg` | `#c99a5b` |
 | `grain.svg` | `emoji_u1f33e.svg` | `#d9b860` |
+| `flour.svg` | drawn for HelloFork | `#d9bc8f` |
 | `spice.svg` | `emoji_u1f9c2.svg` | `#c9c3bb` |
 | `sauce.svg` | `emoji_u1fad7.svg` | `#a9773f` |
+| `oil.svg` | drawn for HelloFork | `#e9b92c` |
+| `vinegar.svg` | drawn for HelloFork | `#d9963f` |
 | `water.svg` | `emoji_u1f4a7.svg` | `#5ab0e6` |
 | `jar.svg` | `emoji_u1fad9.svg` | `#b8c6cc` |
 | `frying_pan.svg` | `emoji_u1f373.svg` (egg taken out) | `#6c6d6f` |
@@ -118,6 +128,25 @@ the repository's root), not part of Noto Emoji.
 
 - `tofu.svg`: a white block of tofu with two cubes cut from it.
 - `tempeh.svg`: a tan cake of tempeh, whole soybeans pressed into its top and cut beans on its sides, with a slice in front.
+
+### Green beans, oil, vinegar, yogurt, flour and scallions (ticket #154)
+
+Noto Emoji has none of these six foods. It has a pea pod but no green bean. Its pouring liquid (`sauce.svg`) reads as
+neither oil nor vinegar, its glass of milk reads as milk rather than yogurt, its sheaf of wheat is wrong for cornstarch,
+and its onion is a brown bulb, not green onions. So these six were drawn for HelloFork in the same flat style, under
+the same MIT licence and with no meal-kit service content. Together they are about 5 KB.
+
+- `green_beans.svg`: three long, slender green beans side by side, a lighter top and darker underside, stem tips at
+  one end.
+- `oil.svg`: a glass bottle with a cork, golden oil inside and a cream label with an oil drop on it. Every oil uses it
+  (olive, vegetable, sesame).
+- `vinegar.svg`: a round glass cruet with a glass stopper, half full of amber vinegar. Every vinegar uses it (rice,
+  cider, wine, balsamic).
+- `yogurt.svg`: an open white pot with a blue band, a dollop of yogurt on top and a spoon in it. Yogurt, sour cream,
+  crema, crème fraîche, tzatziki and raita use it.
+- `flour.svg`: an open kraft-paper bag heaped with white powder, a plain label on its front. Flour and cornstarch use it.
+- `scallions.svg`: a bunch of green onions, long green tops fanning out of white bulbs tied with a band, roots below.
+  Scallions, green and spring onions and chives use it; a leek row does too, as a lookalike kept off Dish pictures.
 
 ### Cooking tools (ticket #148)
 
