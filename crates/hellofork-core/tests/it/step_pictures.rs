@@ -423,6 +423,84 @@ async fn zucchini_coloured_peppers_ground_meat_and_sugar_draw_as_themselves() {
     }
 }
 
+/// Ticket #164: yellow and summer squash draw as a squash, not a sweet potato, and so do butternut and pumpkin: on
+/// the ingredient rows, on Step pictures and on the Recipe's Dish picture when its title names them.
+#[tokio::test]
+async fn yellow_and_summer_squash_butternut_and_pumpkin_draw_as_themselves() {
+    let ingredients = vec![
+        line("yellow", "Yellow squash", false),
+        line("summer", "Summer squash", false),
+        line("both", "Yellow summer squash", false),
+        line("butternut", "Butternut squash", false),
+        line("pumpkin", "Pumpkin puree", false),
+        line("acorn", "Acorn squash", false),
+        line("zucchini", "Zucchini squash", false),
+        line("sweet", "Sweet potato", false),
+        line("oil", "Olive oil", true),
+    ];
+    let steps = vec![
+        step(
+            1,
+            Some("Chop the vegetables"),
+            "Chop the yellow squash, summer squash and sweet potato.",
+            &["yellow", "summer", "both", "sweet"],
+        ),
+        step(
+            2,
+            Some("Sear the squash"),
+            "Sear the butternut squash and the pumpkin puree in a drizzle of oil.",
+            &["butternut", "pumpkin", "oil"],
+        ),
+    ];
+    let mut d = draft(ingredients, steps);
+    d.title = "Yellow Squash & Butternut Gratin".into();
+    d.subtitle = "with Pumpkin Cream".into();
+    d.main_protein = "veggie".into();
+    let (_dir, core) = core_with(&[recipe("r_164", d)]).await;
+
+    let v = core
+        .call("recipe.get", json!({ "id": "r_164" }))
+        .await
+        .unwrap();
+    for (id, want) in [
+        ("yellow", "yellow_squash"),
+        ("summer", "yellow_squash"),
+        ("both", "yellow_squash"),
+        ("butternut", "butternut_squash"),
+        ("pumpkin", "pumpkin"),
+        ("acorn", "butternut_squash"),
+        ("zucchini", "zucchini"),
+        ("sweet", "sweet_potato"),
+    ] {
+        assert_eq!(v["ingredientIcons"][id], json!(want), "{id}");
+    }
+
+    let read: Recipe = serde_json::from_value(v).unwrap();
+    let got: Vec<Option<StepPicture>> =
+        read.draft.steps.iter().map(|s| s.picture.clone()).collect();
+    assert_eq!(
+        got,
+        vec![
+            tool(
+                "cutting_board",
+                Some("knife"),
+                &["yellow_squash", "sweet_potato"],
+            ),
+            tool("frying_pan", Some("fire"), &["butternut_squash", "pumpkin"]),
+        ]
+    );
+
+    // The Dish picture shows the yellow squash, the butternut and the pumpkin, never a sweet potato.
+    let icons = &read.picture.icons;
+    for want in ["yellow_squash", "butternut_squash", "pumpkin"] {
+        assert!(icons.iter().any(|i| i == want), "{want} in {icons:?}");
+    }
+    assert!(
+        !icons.iter().any(|i| i == "sweet_potato"),
+        "sweet_potato in {icons:?}"
+    );
+}
+
 #[tokio::test]
 async fn the_same_recipe_always_draws_the_same_step_pictures() {
     let r = the_ticket_recipe();

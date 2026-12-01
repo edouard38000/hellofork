@@ -16,8 +16,8 @@ emoji for.
   `cauliflower.svg` is Noto's broccoli with its florets recoloured cream and its stalk a paler green. Three more
   are recoloured in ticket #158: `red_bell_pepper.svg`, `yellow_bell_pepper.svg` and `orange_bell_pepper.svg` are
   Noto's green bell pepper with its body in that colour and its stem a green one.
-- Total size: about 366 KB for 101 icons (ticket #148 added 12 tool icons, about 20 KB; ticket #154 added 8 food
-  icons, about 11 KB; ticket #158 added 6 food icons, about 11.8 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+- Total size: about 370 KB for 104 icons (ticket #148 added 12 tool icons, about 20 KB; ticket #154 added 8 food
+  icons, about 11 KB; ticket #158 added 6 food icons, about 11.8 KB; ticket #164 added 3 food icons, about 3.3 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
   checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
 
 Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
@@ -67,6 +67,9 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `tomato.svg` | `emoji_u1f345.svg` | `#e2412f` |
 | `cucumber.svg` | `emoji_u1f952.svg` | `#6aa84f` |
 | `zucchini.svg` | drawn for HelloFork | `#2e6b2a` |
+| `yellow_squash.svg` | drawn for HelloFork | `#f2b90f` |
+| `butternut_squash.svg` | drawn for HelloFork | `#e9b464` |
+| `pumpkin.svg` | drawn for HelloFork | `#f48a1f` |
 | `bell_pepper.svg` | `emoji_u1fad1.svg` | `#4caf50` |
 | `red_bell_pepper.svg` | `emoji_u1fad1.svg` (recoloured red) | `#e53935` |
 | `yellow_bell_pepper.svg` | `emoji_u1fad1.svg` (recoloured yellow) | `#fdd835` |
@@ -169,6 +172,21 @@ style, under the same MIT licence and with no meal-kit service content. Together
   the Recipe uses that meat ground ("turkey" with "Ground turkey" in its ingredients).
 - `sugar.svg`: a pink bowl heaped with sparkling white sugar, two sugar cubes in front. White, brown, powdered and
   other sugars use it. Like the salt shaker, it never goes on a Dish picture.
+
+### Yellow squash, butternut squash and pumpkin (ticket #164)
+
+Noto Emoji has no squash. Its only pumpkin is a carved jack-o'-lantern, and its roasted sweet potato, which these
+foods drew as before, is not a squash. So these three were drawn for HelloFork in the same flat style, under the
+same MIT licence and with no meal-kit service content. Together they are about 3.3 KB.
+
+- `yellow_squash.svg`: a yellow crookneck squash, its bulb lying on its side and its neck curling up to a green
+  stem, a lighter top and a darker underside, with a round slice in front showing its pale flesh and seeds. Yellow,
+  summer and crookneck squash use it, and a store's "Squash, Yellow".
+- `butternut_squash.svg`: a whole tan butternut on a slant, and a half beside it showing its orange flesh and the
+  seeds in its bulb. Butternut uses it, and so does a bare "squash" (acorn, spaghetti, kabocha, delicata), as a lookalike kept
+  off Dish pictures.
+- `pumpkin.svg`: a round orange pumpkin, its ribs in lighter and darker orange, a green stem and a curled leaf.
+  Pumpkin and pumpkin purée use it; pumpkin seeds, pepitas and pumpkin spice stay the spice.
 
 ### Cooking tools (ticket #148)
 

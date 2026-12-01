@@ -56,8 +56,9 @@ pub enum Source {
     /// A Noto Emoji file, `emoji_u<codepoint>.svg` (Apache-2.0).
     Noto(&'static str),
     /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh; ticket
-    /// #154: green beans, oil, vinegar, yogurt, flour, scallions; ticket #158: zucchini, ground meat, sugar), or a
-    /// cooking tool it has none for (ticket #148: oven, cutting board, whisk, grill).
+    /// #154: green beans, oil, vinegar, yogurt, flour, scallions; ticket #158: zucchini, ground meat, sugar; ticket
+    /// #164: yellow squash, butternut, pumpkin), or a cooking tool it has none for (ticket #148: oven, cutting
+    /// board, whisk, grill).
     Drawn,
 }
 
@@ -142,6 +143,10 @@ pub const ICONS: &[Icon] = &[
     entry("cucumber", "1f952", "#6aa84f", Side),
     // ticket #158: a zucchini as itself, not a cucumber.
     drawn("zucchini", "#2e6b2a", Side),
+    // ticket #164: yellow squash, butternut and pumpkin as themselves, not a sweet potato.
+    drawn("yellow_squash", "#f2b90f", Side),
+    drawn("butternut_squash", "#e9b464", Side),
+    drawn("pumpkin", "#f48a1f", Side),
     entry("bell_pepper", "1fad1", "#4caf50", Side),
     // ticket #158: Noto's bell pepper recoloured, so a red, yellow or orange pepper is no longer green.
     entry("red_bell_pepper", "1fad1", "#e53935", Side),
@@ -500,9 +505,30 @@ pub const TABLE: &[(&str, &str)] = &[
     ("celery", "cucumber"),
     ("radish", "jar"),
     ("beet", "jar"),
-    ("squash", "sweet_potato"),
-    ("butternut", "sweet_potato"),
-    ("pumpkin", "sweet_potato"),
+    // ticket #164: each squash as itself. A bare "squash" (acorn, spaghetti, kabocha) draws as a butternut, a
+    // lookalike; "zucchini squash" stays the zucchini (above).
+    ("yellow squash", "yellow_squash"),
+    ("summer squash", "yellow_squash"),
+    ("yellow summer squash", "yellow_squash"),
+    ("crookneck", "yellow_squash"),
+    ("crookneck squash", "yellow_squash"),
+    ("squash", "butternut_squash"),
+    ("butternut", "butternut_squash"),
+    ("butternut squash", "butternut_squash"),
+    // Not the pasta.
+    ("spaghetti squash", "butternut_squash"),
+    // A store's "Squash, Yellow".
+    ("squash yellow", "yellow_squash"),
+    ("squash summer", "yellow_squash"),
+    ("squash butternut", "butternut_squash"),
+    ("kabocha", "butternut_squash"),
+    ("delicata", "butternut_squash"),
+    ("pumpkin", "pumpkin"),
+    // A garnish or a spice, not a pumpkin on the plate.
+    ("pumpkin seed", "spice"),
+    ("pumpkin spice", "spice"),
+    ("pumpkin pie spice", "spice"),
+    ("pepita", "spice"),
     // ------------------------------------------------------------ Fruit
     ("apple", "apple"),
     ("green apple", "green_apple"),
@@ -671,8 +697,9 @@ pub const LOOKALIKE: &[&str] = &[
     "chive",
     "celery",
     "squash",
-    "butternut",
-    "pumpkin",
+    "spaghetti squash",
+    "kabocha",
+    "delicata",
     "yam",
     "asparagus",
     "okra",
@@ -1424,6 +1451,21 @@ mod tests {
             ("Zucchini", "zucchini"),
             ("Courgettes", "zucchini"),
             ("Zucchini squash", "zucchini"),
+            ("Yellow squash", "yellow_squash"),
+            ("Summer squash", "yellow_squash"),
+            ("Yellow summer squash", "yellow_squash"),
+            ("Crookneck squash", "yellow_squash"),
+            ("Butternut squash", "butternut_squash"),
+            ("Butternut squash, cubed", "butternut_squash"),
+            ("Acorn squash", "butternut_squash"),
+            ("Spaghetti squash", "butternut_squash"),
+            ("Squash", "butternut_squash"),
+            ("Pumpkin puree", "pumpkin"),
+            ("Pumpkin seeds", "spice"),
+            ("Pepitas", "spice"),
+            ("Squash, Yellow", "yellow_squash"),
+            ("Squash, Summer", "yellow_squash"),
+            ("Kabocha squash", "butternut_squash"),
             ("Bell Peppers, Red", "red_bell_pepper"),
             ("Bell Pepper, Yellow", "yellow_bell_pepper"),
             ("Ground turkey", "ground_meat"),
@@ -1625,6 +1667,37 @@ mod tests {
         assert_eq!(
             dish("Ground Turkey Tacos", "with Seasoned Turkey", "turkey").icons,
             ["taco", "ground_meat"]
+        );
+    }
+
+    /// Ticket #164: yellow and summer squash, butternut and pumpkin draw as themselves on a dish; a bare squash
+    /// (acorn, spaghetti) is drawn as a butternut, so it stays off, and so does a sweet potato's lookalike yam.
+    #[test]
+    fn yellow_squash_butternut_and_pumpkin_go_on_a_dish() {
+        for (text, want) in [
+            ("Yellow Squash Gratin", vec!["yellow_squash"]),
+            ("with Roasted Summer Squash", vec!["yellow_squash"]),
+            (
+                "Zucchini & Yellow Summer Squash Saute",
+                vec!["zucchini", "yellow_squash"],
+            ),
+            ("Butternut Squash Risotto", vec!["butternut_squash", "rice"]),
+            ("Pumpkin Soup", vec!["pumpkin", "soup"]),
+            ("Stuffed Acorn Squash", vec![]),
+            ("Spaghetti Squash Boats", vec![]),
+            ("Candied Yams", vec![]),
+            (
+                "Kale Salad with Toasted Pumpkin Seeds",
+                vec!["leafy_greens", "salad"],
+            ),
+            ("Pumpkin Spice Pancakes", vec![]),
+            ("Roasted Kabocha", vec![]),
+        ] {
+            assert_eq!(named_on_a_dish(text), want, "{text}");
+        }
+        assert_eq!(
+            dish("Yellow Squash Gratin", "", "veggie").icons,
+            ["yellow_squash"]
         );
     }
 
