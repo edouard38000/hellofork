@@ -14,17 +14,48 @@ and message the orchestrator instead of editing it.
 | Spec | #1 |
 | CI | the home server runner `self-hosted` |
 
-## Where it stands (2026-12-01)
+## Where it stands (2026-12-01, after spec 2)
 
 - **Built.** The whole v1 flow is on `main`: onboarding (Agent, Instacart reach, Store), Plan picker, Menu with quick
   view, Recipe page and cook mode, Box, Order (cart fill or Store list), Past weeks, Video import, Phone companion and
   the release workflow. All 15 build tickets (#2–#16) and their follow-up fixes are merged.
 - **Parity run (2026-11-30 to 12-01).** The audit in the parity list (#64) found 18 partial and 8 missing rows and
-  bugs B1–B8. All of them are now closed except two partial rows: ingredient thumbnails and step photos, which no
-  licensed source gives. Totals went from matched 24, partial 18, missing 8 to matched 48, partial 2, missing 0
-  (out of scope 30, n/a 2 both times). The "Outside checks" section of the parity list has the aggregate results.
+  bugs B1–B8, all closed. Totals went from matched 24, partial 18, missing 8 to matched 48, partial 2, missing 0
+  (out of scope 30, n/a 2 both times).
+- **Spec 2 (#103, closed by #113).** Goals and nutrition goals with badges, computed nutrition from USDA data, Price
+  estimates, drawn pictures for ingredients and dishes, the Cookbook with ratings, Ordered weeks, Similar recipes,
+  share and print, and Add to my Box from Video import. the parity list now reads matched 60, partial 1, missing 0,
+  out of scope 17, n/a 4. a parity row stays partial: step photos of real cooking are out of scope and no step illustrations were added. The whole-flow tests
+  (`crates/hellofork-core/tests/whole_flow.rs`, `src/wholeFlow.test.tsx`) walk goals → badges → save to the
+  Cookbook → Cook → rate → Order → "Did you place this order?" Yes → Past weeks shows the week Ordered.
 - **Demo pass (#15):** the whole flow runs on the Mac up to the Order button. The live Instacart cart run waits for
   Edouard, on camera.
+
+### Merged after the parity run and in spec 2
+
+| PR | Issue | What it did |
+|---|---|---|
+| #95 | #93 | Allergens decided by the core from ingredients. |
+| #96 | #94 | Demo mode: try HelloFork without a signed-in Agent. |
+| #97, #98 | none | Demo swap never brings back a swapped-out recipe that week; the Demo menu+swap test uses its own week. |
+| #100 | #99 | The app restyled with Edouard's brand system. |
+| #102 | #101 | Plan picker fixes and the Order hand-off to Instacart. |
+| #115 | #111 | Video import: Add to my Box. |
+| #116 | #114 | Walkthrough polish: water, Cook timer, Demo Store and copy, Agent wording. |
+| #117 | #105 | Computed nutrition from bundled USDA FoodData Central data. |
+| #118 | #112 | Ordered weeks: "Did you place this order?". |
+| #119 | #104 | Drawn SVG pictures for ingredients and dishes (Noto Emoji icons). |
+| #120 | #108 | Cookbook and ratings. |
+| #121 | #106 | Goals and nutrition-goals Plan steps with badges on Menu cards. |
+| #123 | #122 | Saved cards stay in the Cookbook. |
+| #124 | #110 | Similar recipes on the Recipe page. |
+| #126 | #109 | Share and print the recipe card. |
+| #128 | #125 | Salt to taste counts in sodium. |
+| #129 | #127 | Demo Cookbook tests stable under load. |
+| #131 | #107 | Price estimates on cards, Box and Plan (BLS and USDA ERS prices). |
+| #132 | #130 | Tests wait on the Job's end in `demo.rs` and `menu.rs`. |
+| #134 | #133 | The RecipeShare print test made stable. |
+| this PR | #113 | Spec 2 closed: whole flow, the parity list recount, README, every screenshot regenerated. |
 
 ### Merged in the parity run
 
@@ -63,6 +94,13 @@ and message the orchestrator instead of editing it.
 - Demo mode (#94): "Try it without an Agent" on Choose your AI. The core's Demo Agent answers Menus, swaps and
   Recipes from `crates/hellofork-core/demo/recipes.json` (24 original 2-serving recipes) through the same checks as
   an Agent's answers; no Instacart (Store list only), no Video import; a Demo badge in the header.
+- Badges are computed on every card (`store.rs` `card_row`) and filtered to the Plan's nutrition goals only on
+  the Menu (`menu::annotate`). Past weeks, Cookbook and Similar cards carry every badge the Recipe meets; no screen
+  draws them outside the Menu yet.
+- Old `#/plan?step=N` links open a different step since the Plan picker went to 11 steps (#106); no mapping exists.
+- Photo plumbing left from #104: the companion's `/files/photos` route, `Transport.fileUrl` (no caller outside
+  tests), the CSP `img-src https: http:` in `src-tauri/tauri.conf.json`, `PEXELS_KEY` in `.env.example`.
+- Tofu and tempeh are drawn as beans (`pictures.rs`); a test pins it.
 
 ## Shared facts (latest wins)
 
@@ -98,3 +136,5 @@ and message the orchestrator instead of editing it.
 Follow-up fixes merged: #28, #29, #30, #35, #38, #41, #42, #47, #50.
 
 Parity run: audit #64, then the PRs listed under "Merged in the parity run" above.
+
+Spec 2: #103, then the PRs listed under "Merged in spec 2" above.

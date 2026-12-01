@@ -1,6 +1,9 @@
 //! The whole flow on a clean data folder (ticket #86, the parity run's "done when"): one test starts HelloFork on
 //! an empty data folder and walks onboarding → Plan → Menu → Recipe → Cook → Box → Order (Store-list mode) →
-//! Past weeks → Video import → Phone companion → restart, in that order, as a person would. Every step goes
+//! Past weeks → Video import → Phone companion → restart, in that order, as a person would. Spec 2 (ticket #113)
+//! threads its steps through the same walk: the Plan's goals and nutrition goals → the badges on the Menu's cards →
+//! save to the Cookbook → Cook → rate → Order → "Did you place this order?" Yes (`menu.markOrdered`) → Past weeks
+//! lists the week Ordered. Every step goes
 //! through `Core::call` with the method names of `api::METHOD_NAMES` and the JSON the screens send, and asserts
 //! what that screen would show, so a break anywhere in the chain fails one step named after its screen.
 //!
@@ -420,8 +423,9 @@ async fn the_whole_flow_on_a_clean_data_folder() {
             "likes": [{"kind": "cuisine", "option": "italian"}],
             "dislikes": [{"kind": "protein", "option": "pork"}]
         },
-        "goals": [],
-        "nutritionGoals": []
+        // Spec 2's goals step and nutrition-goals step (ticket #106).
+        "goals": ["eat_healthier"],
+        "nutritionGoals": ["high_protein"]
     });
     let saved = call(&core, "menu.savePlan", json!({ "plan": plan })).await;
     assert_eq!(saved, plan, "{step}: saved as sent");
@@ -461,7 +465,14 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         .iter()
         .find(|p| p.contains("recipe cards to choose from"))
         .expect("Menu: the Agent was asked for cards");
-    for words in ["peanuts", "cilantro", "italian", "pork"] {
+    for words in [
+        "peanuts",
+        "cilantro",
+        "italian",
+        "pork",
+        "eat healthier",
+        "their nutrition goals: high protein",
+    ] {
         assert!(
             menu_prompt.to_lowercase().contains(words),
             "{step}: {words} in the prompt"
@@ -507,6 +518,35 @@ async fn the_whole_flow_on_a_clean_data_folder() {
     })
     .await;
     assert_eq!(menu.picks.len(), 2, "{step}");
+    // Badges (ticket #106): worked out by the core from each written Recipe's nutrition, kept to the Plan's
+    // nutrition goals. The meatballs meet High protein; nothing wears a goal the Plan didn't pick.
+    let badges = |id: &RecipeId| -> Vec<String> {
+        menu.cards
+            .iter()
+            .find(|c| &c.id == id)
+            .unwrap()
+            .badges
+            .iter()
+            .map(|b| b.text.clone())
+            .collect()
+    };
+    let protein = badges(&meatballs);
+    assert_eq!(
+        protein.len(),
+        1,
+        "{step}: the meatballs' badges: {protein:?}"
+    );
+    assert!(
+        protein[0].starts_with("High protein · "),
+        "{step}: {protein:?}"
+    );
+    assert!(
+        menu.cards
+            .iter()
+            .flat_map(|c| &c.badges)
+            .all(|b| b.goal == NutritionGoal::HighProtein),
+        "{step}: only the Plan's nutrition goals"
+    );
     for (id, title, fixture_name) in [
         (&skillet, SKILLET, "recipe_skillet.json"),
         (&meatballs, MEATBALLS, "recipe_meatballs.json"),
@@ -558,6 +598,14 @@ async fn the_whole_flow_on_a_clean_data_folder() {
     );
     assert_eq!(amount("Salt"), (None, Unit::ToTaste), "{step}");
 
+    // ------------------------------------------------ Save to the Cookbook
+    let step = "Cookbook";
+    let saved: CookbookStatus =
+        call_as(&core, "cookbook.save", json!({ "recipeId": skillet })).await;
+    assert_eq!(saved.source, Some(CookbookSource::Saved), "{step}");
+    assert!(saved.saved_at.is_some(), "{step}");
+    assert_eq!(saved.rating, None, "{step}: not rated yet");
+
     // ------------------------------------------------ Cook
     let step = "Cook";
     let recipe: Recipe = call_as(&core, "recipe.get", json!({ "id": skillet })).await;
@@ -601,6 +649,24 @@ async fn the_whole_flow_on_a_clean_data_folder() {
     )
     .await;
     assert!(card.cooked, "{step}: marked as cooked");
+    // Cook mode's end screen: 5 stars.
+    let rated: CookbookStatus =
+        call_as(&core, "recipe.rate", json!({"id": skillet, "stars": 5})).await;
+    assert_eq!(rated.rating, Some(5), "{step}: rated");
+    let cookbook: Vec<CookbookEntry> = call_as(&core, "cookbook.list", Value::Null).await;
+    let entry = cookbook
+        .iter()
+        .find(|e| e.card.id == skillet)
+        .unwrap_or_else(|| panic!("{step}: {SKILLET} not in the Cookbook: {cookbook:?}"));
+    assert_eq!(
+        (entry.source, entry.rating),
+        (CookbookSource::Saved, Some(5)),
+        "{step}: the Cookbook shows it saved, with its stars"
+    );
+    assert!(
+        cookbook.iter().all(|e| e.card.id != meatballs),
+        "{step}: only what was saved"
+    );
 
     // ------------------------------------------------ Box
     let step = "Box";
@@ -729,12 +795,35 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         "{step}: no Order job"
     );
 
-    // ------------------------------------------------ Past weeks
-    let step = "Past weeks";
+    // ------------------------------------------------ Did you place this order? Yes
+    let step = "Ordered";
     let past: Vec<PastWeek> = call_as(&core, "menu.listPastWeeks", Value::Null).await;
     assert!(
         past.iter().all(|w| w.week.id != this_week),
-        "{step}: this week isn't past yet"
+        "{step}: this week isn't past before it's Ordered"
+    );
+    // The Order screen's "Did you place this order?" Yes (and "Mark as ordered") is `menu.markOrdered`.
+    let marked: WeekSummary = call_as(
+        &core,
+        "menu.markOrdered",
+        json!({"week": this_week, "ordered": true}),
+    )
+    .await;
+    assert!(marked.ordered, "{step}");
+    assert!(marked.ordered_at.is_some(), "{step}: when it was marked");
+
+    // ------------------------------------------------ Past weeks
+    let step = "Past weeks";
+    // Ordered moves this week to Past weeks now, not only once it's over.
+    let past: Vec<PastWeek> = call_as(&core, "menu.listPastWeeks", Value::Null).await;
+    let ordered_week = past
+        .iter()
+        .find(|w| w.week.id == this_week)
+        .unwrap_or_else(|| panic!("{step}: the Ordered week isn't listed: {past:?}"));
+    assert!(ordered_week.week.ordered, "{step}: shown Ordered");
+    assert_eq!(
+        ordered_week.order, None,
+        "{step}: Store list, no Order run behind the mark"
     );
     // A week later (the clock is the store's `today`): this week is listed with its picks and cooked mark.
     let next_monday = weeks::monday(&next_week).unwrap();
@@ -748,7 +837,7 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         (2, 1),
         "{step}"
     );
-    assert!(!cooked_week.week.ordered, "{step}: Store list, no Order");
+    assert!(cooked_week.week.ordered, "{step}: still Ordered");
     let cooked_card = cooked_week.picks.iter().find(|c| c.id == skillet).unwrap();
     assert!(cooked_card.cooked, "{step}");
     // "Cook it again": the Recipe goes onto next week's Menu without an Agent run.
@@ -815,6 +904,10 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         let imports: Vec<Job> = call_as(&core, "videoImport.list", Value::Null).await;
         assert_eq!(imports.len(), 1, "{step}");
         assert_eq!(imports[0].id, job.id, "{step}");
+        // Every import lands in the Cookbook (ticket #108).
+        let status: CookbookStatus =
+            call_as(&core, "cookbook.get", json!({ "recipeId": id })).await;
+        assert_eq!(status.source, Some(CookbookSource::Imported), "{step}");
     } else {
         eprintln!("{step}: skipped, ffmpeg isn't installed");
     }
@@ -892,6 +985,9 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         ("order.storeList", json!({ "week": this_week })),
         ("order.getResult", json!({ "week": this_week })),
         ("videoImport.list", Value::Null),
+        ("cookbook.list", Value::Null),
+        ("cookbook.get", json!({ "recipeId": skillet })),
+        ("menu.listPastWeeks", Value::Null),
         ("phone.status", Value::Null),
     ];
     let mut before = Vec::new();

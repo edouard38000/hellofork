@@ -72,21 +72,27 @@ without writing a shopping list. Most people who want that already pay for an AI
 click away on Instacart. HelloFork ties the two together, for free.
 
 - **Your Plan:** preferences (Meat & Veggies, Veggie, Quick & Easy...), people (2, 3, 4 or 6), recipes per week
-  (2–6) and anything to avoid.
+  (2–6), anything to avoid, and up to 3 goals and 3 nutrition goals (High protein, Calorie smart...). Menu cards
+  wear a badge when a recipe meets one of your nutrition goals.
 - **A weekly Menu** for this week and the next two, written by your own Agent to fit your Plan. Every dish gets a picture
   drawn from its own main ingredients, and every ingredient an icon, all bundled with the app: no photo search, no
   network call.
-- **Recipe pages and cook mode:** amounts for 2, 3, 4 or 6 people in US units, nutrition, allergens, utensils,
-  numbered steps, timers, and a screen that stays awake.
+- **Recipe pages and cook mode:** amounts for 2, 3, 4 or 6 people in US units, nutrition worked out from the
+  ingredients, allergens, utensils, numbered steps, timers, and a screen that stays awake. Copy a recipe, share it
+  through your computer's share sheet, or print it as a two-page recipe card.
 - **Your Box:** every ingredient for the week's picks, merged and scaled, with Pantry items (salt, oil...) shown but
   left out of the Order.
 - **Price estimates:** what a serving, the week's Box and a Plan's week probably cost, from public US average prices
   bundled with the app. Always labelled an estimate: Instacart shows the real total.
 - **Order:** your Agent fills your Instacart cart at your Store and hands back the checkout link. Agents that can't
-  reach Instacart get a Store list with one Instacart search link per item.
-- **Video import:** paste an Instagram Reel, TikTok or YouTube link and the recipe lands on your Menu.
+  reach Instacart get a Store list with one Instacart search link per item. Back from Instacart, HelloFork asks "Did
+  you place this order?"; Yes marks the week Ordered.
+- **Video import:** paste an Instagram Reel, TikTok or YouTube link and the recipe lands on your Menu; "Add to my
+  Box" picks it too.
+- **Cookbook and ratings:** keep the recipes you like (imports are kept by themselves), rate what you cooked with 1
+  to 5 stars, and find Similar recipes on each recipe page.
 - **Phone companion:** scan a QR code and cook from your phone over your home Wi-Fi.
-- **Past weeks:** what you picked and cooked, with "Cook again" for a favourite.
+- **Past weeks:** what you picked, cooked and ordered, with "Cook again" for a Recipe you liked.
 
 Everything stays on your computer, in a SQLite database in the app's data folder. HelloFork has no account, no
 server and no subscription.
@@ -213,7 +219,8 @@ signed in, and checks whether it can reach Instacart. No Agent yet? Pick "Try it
 
 ![Which AI do you use?](docs/screenshots/choose-agent.png)
 
-**2. Set your Plan.** Preferences, people, recipes per week and anything to avoid.
+**2. Set your Plan.** Preferences, people, recipes per week, your goals, anything to avoid and your nutrition goals.
+Every step after the size is optional.
 
 ![Your plan](docs/screenshots/plan.png)
 
@@ -230,13 +237,15 @@ big step at a time with that step's ingredients and timer, and keeps the screen 
 ![Cook mode](docs/screenshots/cook.png)
 
 **5. Check your Box and Order.** The Box merges every ingredient for the week. Press Order and your Agent fills your
-Instacart cart, asking first if the cart already has items. You get the checkout link and pay on Instacart.
+Instacart cart, asking first if the cart already has items. You get the checkout link and pay on Instacart. When you
+come back, HelloFork asks "Did you place this order?": Yes marks the week Ordered and moves it to Past weeks ("Mark as
+ordered" does the same from any Order).
 
 ![Your box](docs/screenshots/box.png)
 
 ![Checkout](docs/screenshots/order.png)
 
-**6. Come back to favourites.** Past weeks shows what you picked and cooked.
+**6. Come back to past weeks.** Past weeks shows what you picked, cooked and ordered.
 
 ![Past weeks](docs/screenshots/past-weeks.png)
 
@@ -262,6 +271,8 @@ icons (see [Acknowledgments](#acknowledgments)).
 
 - [x] Desktop app for macOS and Windows: onboarding, Plan, Menu, recipe page, cook mode, Box, Order, Past weeks,
   Video import, Phone companion
+- [x] Goals and nutrition goals, computed nutrition, Price estimates, Cookbook and ratings, share and print, Similar
+  recipes, drawn dish pictures, Ordered weeks
 - [ ] **The MCP App version:** HelloFork inside Claude chat, on every Claude plan and on phones, sharing the same core
 - [ ] First release, `v0.1.0`: signing secrets, a release dry run, a Mac app that opens without a Gatekeeper warning,
   and an updater that finds it
