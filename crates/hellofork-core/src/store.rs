@@ -282,11 +282,7 @@ impl Store {
 
     /// The saved Plan, or `None` before the Plan picker.
     pub async fn plan(&self) -> Result<Option<Plan>> {
-        let row = sqlx::query("SELECT body FROM plan WHERE id = 1")
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(db)?;
-        row.as_ref().map(body).transpose()
+        plan_in(&self.pool).await
     }
 
     /// The saved Plan's nutrition goals, in its order; none before the Plan picker (ticket #142: the badges a
@@ -312,10 +308,7 @@ impl Store {
 
     /// How many picks a week allows: the Plan's recipes per week (3 before a Plan is saved).
     pub async fn pick_limit(&self) -> Result<u8> {
-        Ok(self
-            .plan()
-            .await?
-            .map_or(DEFAULT_PICK_LIMIT, |p| p.recipes_per_week))
+        pick_limit_in(&self.pool).await
     }
 
     // ---------------------------------------------------------------- Settings
@@ -729,15 +722,19 @@ impl Store {
         if weeks::kind(&week, today)? == WeekKind::Past {
             return Err(invalid("a past week's picks can't change"));
         }
-        let limit = self.pick_limit().await?;
+        // The transaction holds the write lock from its start ([`Store::write_tx`]), so checking against the
+        // Plan (ticket #162) and the cards inside it means a Plan change, a Menu rewrite or a swap can't slip in
+        // between. Any error rolls it back.
+        let mut tx = self.write_tx().await?;
+        let limit = pick_limit_in(&mut *tx).await?;
         if picks.len() > limit as usize {
             return Err(invalid(format!(
                 "your Plan allows {limit} recipes per week"
             )));
         }
-        // The transaction holds the write lock from its start ([`Store::write_tx`]), so checking against the
-        // cards inside it means a Menu rewrite or swap can't slip in between. Any error rolls it back.
-        let mut tx = self.write_tx().await?;
+        // Test seam: must stay directly after the recipes-per-week check, inside the transaction.
+        #[cfg(test)]
+        picks_race_tests::between_recipes_per_week_check_and_write().await;
         sqlx::query("DELETE FROM picks WHERE week = ?")
             .bind(&week)
             .execute(&mut *tx)
@@ -1227,6 +1224,22 @@ fn card_body(card: &RecipeCard) -> RecipeCard {
     }
 }
 
+/// The saved Plan, read on `conn`: the pool, or a transaction that must see the Plan it writes under (ticket #162).
+async fn plan_in<'e>(conn: impl sqlx::SqliteExecutor<'e>) -> Result<Option<Plan>> {
+    let row = sqlx::query("SELECT body FROM plan WHERE id = 1")
+        .fetch_optional(conn)
+        .await
+        .map_err(db)?;
+    row.as_ref().map(body).transpose()
+}
+
+/// [`Store::pick_limit`], read on `conn` (see [`plan_in`]).
+async fn pick_limit_in<'e>(conn: impl sqlx::SqliteExecutor<'e>) -> Result<u8> {
+    Ok(plan_in(conn)
+        .await?
+        .map_or(DEFAULT_PICK_LIMIT, |p| p.recipes_per_week))
+}
+
 // -------------------------------------------------------------------- ticket #146
 
 #[cfg(test)]
@@ -1423,5 +1436,132 @@ mod swap_race_tests {
         );
         assert_eq!(count(third.id.clone()).await, 1);
         assert_eq!(count(second.id.clone()).await, 1);
+    }
+}
+
+// -------------------------------------------------------------------- ticket #162
+
+#[cfg(test)]
+mod picks_race_tests {
+    use std::future::Future;
+    use std::path::PathBuf;
+    use std::pin::Pin;
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use sqlx::sqlite::SqliteConnectOptions;
+    use sqlx::{Connection, SqliteConnection};
+
+    use super::*;
+
+    type Write = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+    tokio::task_local! {
+        /// What another writer does while saving the Box sits between its recipes-per-week check and its write.
+        /// Only the test below sets it, and only for its own task, so no other test's save runs it.
+        static BETWEEN: Mutex<Option<Write>>;
+    }
+
+    /// Called by [`Store::set_picks`] between its recipes-per-week check and its write (test builds only).
+    pub(super) async fn between_recipes_per_week_check_and_write() {
+        let write = BETWEEN
+            .try_with(|w| w.lock().unwrap().take())
+            .ok()
+            .flatten();
+        if let Some(write) = write {
+            write.await;
+        }
+    }
+
+    fn cards() -> Vec<RecipeCard> {
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/menu.json");
+        let menu: Menu = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        menu.cards
+            .into_iter()
+            .map(|c| RecipeCard { cooked: false, ..c })
+            .collect()
+    }
+
+    fn plan(recipes_per_week: u8) -> Plan {
+        Plan {
+            preferences: vec![Preference::MeatAndVeggies],
+            people: 2,
+            recipes_per_week,
+            avoid_allergens: vec![],
+            avoid_ingredients: vec![],
+            notes: String::new(),
+            diet: None,
+            tastes: Tastes::default(),
+            goals: vec![],
+            nutrition_goals: vec![],
+        }
+    }
+
+    /// Saves `plan` the way [`Store::save_plan`] does, from another connection (the phone's Plan page) that
+    /// tries the write lock once (busy timeout zero), so the outcome is deterministic.
+    async fn save_plan_from_another_connection(dir: PathBuf, plan: Plan) -> sqlx::Result<()> {
+        let options = SqliteConnectOptions::new()
+            .filename(dir.join(DB_FILE))
+            .busy_timeout(Duration::ZERO);
+        let mut other = SqliteConnection::connect_with(&options).await?;
+        sqlx::query("BEGIN IMMEDIATE").execute(&mut other).await?;
+        sqlx::query("INSERT OR REPLACE INTO plan (id, body) VALUES (1, ?)")
+            .bind(to_json(&plan).unwrap())
+            .execute(&mut other)
+            .await?;
+        sqlx::query("COMMIT").execute(&mut other).await?;
+        Ok(())
+    }
+
+    /// Saving the Box with 3 picks races a Plan change down to 2 recipes per week. The Plan change tries to land
+    /// between the save's recipes-per-week check and its write: the save holds the write lock across both, so the
+    /// Plan change can't, and the 3 picks land under the Plan they were checked against. Once the Plan allows 2,
+    /// the same save gets the person's error and changes nothing. No timers: the Plan change tries the lock
+    /// once, at a fixed point in the save.
+    #[tokio::test]
+    async fn a_box_save_never_uses_recipes_per_week_older_than_the_plan() {
+        const WEEK: &str = "2026-W50";
+        let today = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).await.unwrap();
+        store.save_plan(&plan(3)).await.unwrap();
+        let cards = cards();
+        for card in &cards[..3] {
+            store.add_card(WEEK, card).await.unwrap();
+        }
+        let picks: Vec<RecipeId> = cards[..3].iter().map(|c| c.id.clone()).collect();
+
+        // The Plan change tries to land inside the save of 3 picks.
+        let (change_tx, change_rx) = tokio::sync::oneshot::channel();
+        let path = dir.path().to_path_buf();
+        let change: Write = Box::pin(async move {
+            let _ = change_tx.send(save_plan_from_another_connection(path, plan(2)).await);
+        });
+        let menu = BETWEEN
+            .scope(
+                Mutex::new(Some(change)),
+                store.set_picks(WEEK, &picks, today),
+            )
+            .await
+            .unwrap_or_else(|e| {
+                panic!("the save holds the write lock, so it lands: {}", e.message)
+            });
+        let change = change_rx
+            .await
+            .expect("the Plan change should have run between the save's check and its write");
+        let busy = change.expect_err(
+            "the Plan change can't write while the save holds the write lock, \
+             or the save would apply the old limit",
+        );
+        assert!(busy.to_string().contains("(code: 5)"), "{busy}");
+        assert_eq!((menu.picks.len(), menu.pick_limit), (3, 3));
+
+        // The Plan now allows 2 (as when the Plan change lands first): the same save gets the person's error.
+        store.save_plan(&plan(2)).await.unwrap();
+        let err = store.set_picks(WEEK, &picks, today).await.unwrap_err();
+        assert_eq!(err.code, ErrorCode::Invalid);
+        assert_eq!(err.message, "your Plan allows 2 recipes per week");
+        assert_eq!(store.menu(WEEK).await.unwrap().picks.len(), 3);
     }
 }
