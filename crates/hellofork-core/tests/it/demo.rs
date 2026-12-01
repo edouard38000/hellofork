@@ -7,7 +7,6 @@
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::time::Duration;
 
 use hellofork_core::agent::{AgentRunner, Finder, demo};
 use hellofork_core::menu::{self, MenuWriter};
@@ -17,6 +16,7 @@ use hellofork_core::types::*;
 use hellofork_core::{Core, CoreConfig, ErrorCode, Store, weeks};
 use serde_json::{Value, json};
 
+use crate::common::jobs::{finish, finish_and_settle};
 use crate::fill_list_covers_the_box::assert_covers;
 
 /// No Agent CLI anywhere: the finder looks only in an empty folder.
@@ -78,20 +78,10 @@ async fn demo_writer(plan: &Plan) -> (tempfile::TempDir, MenuWriter) {
     (dir, w)
 }
 
-async fn finish(store: &Store, id: &str) -> Job {
-    for _ in 0..200 {
-        let job = store.job(id).await.unwrap().unwrap();
-        if matches!(job.status, JobStatus::Done | JobStatus::Failed) {
-            return job;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("job {id} never finished");
-}
-
 async fn write_menu(w: &MenuWriter, week: &str) -> Menu {
     let job = w.start_menu(week).await.unwrap();
-    let done = finish(&w.store, &job.id).await;
+    // Every caller writes again next (a Plan, a Menu, a swap): wait for the week's Recipes too.
+    let done = finish_and_settle(&w.store, &job.id).await;
     assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
     menu::annotate(&w.store, w.store.menu(week).await.unwrap())
         .await
@@ -335,7 +325,10 @@ async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
     assert!(ranked.len() > 19, "room for two swaps");
     let out = again.cards[3].clone();
     let job = w.start_swap(&week, &out.id).await.unwrap();
-    assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&w.store, &job.id).await.status,
+        JobStatus::Done
+    );
     let swapped = w.store.menu(&week).await.unwrap();
     assert_eq!(swapped.cards.len(), 18);
     assert_eq!(swapped.cards[3].title, ranked[18], "the next unused recipe");
@@ -344,7 +337,10 @@ async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
         .start_swap(&week, &swapped.cards[3].id.clone())
         .await
         .unwrap();
-    assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&w.store, &job.id).await.status,
+        JobStatus::Done
+    );
     let swapped = w.store.menu(&week).await.unwrap();
     assert_eq!(swapped.cards[3].title, ranked[19], "and then the next");
 
@@ -454,7 +450,10 @@ async fn a_recipe_swapped_out_doesnt_come_back_that_week() {
         let out = w.store.menu(&week).await.unwrap().cards[at].clone();
         gone.push(out.title.clone());
         let job = w.start_swap(&week, &out.id).await.unwrap();
-        assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+        assert_eq!(
+            finish_and_settle(&w.store, &job.id).await.status,
+            JobStatus::Done
+        );
     }
     let now = titles(&w.store.menu(&week).await.unwrap());
     assert_eq!(now.len(), menu.cards.len());
@@ -468,7 +467,10 @@ async fn a_recipe_swapped_out_doesnt_come_back_that_week() {
     for _ in 0..fitting {
         let out = w.store.menu(&week).await.unwrap().cards[0].clone();
         let job = w.start_swap(&week, &out.id).await.unwrap();
-        assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+        assert_eq!(
+            finish_and_settle(&w.store, &job.id).await.status,
+            JobStatus::Done
+        );
         let now = titles(&w.store.menu(&week).await.unwrap());
         let unique: HashSet<&String> = now.iter().collect();
         assert_eq!(unique.len(), now.len(), "no dish twice on the Menu");

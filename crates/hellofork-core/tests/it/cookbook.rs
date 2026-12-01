@@ -5,7 +5,6 @@
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use hellofork_core::agent::{AgentRunner, Finder};
 use hellofork_core::menu::MenuWriter;
@@ -14,6 +13,7 @@ use hellofork_core::{Core, CoreConfig, ErrorCode, Store};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use crate::common::jobs::{finish, finish_and_settle};
 use crate::common::link_agent;
 
 fn fixture<T: DeserializeOwned>(name: &str) -> T {
@@ -256,48 +256,6 @@ fn card(title: &str, protein: &str) -> Value {
         "preferences": ["meat_and_veggies"],
         "mainProtein": protein,
     })
-}
-
-/// A Job that never ends, not a slow one.
-const HANG: Duration = Duration::from_secs(300);
-
-/// Waits for the Job's end, however long a loaded runner takes (ticket #127: a 10 s budget ran out on CI). The
-/// limit only catches a Job that never ends, so a hang fails here instead of at the suite's own timeout.
-async fn finish(store: &Store, id: &str) -> Job {
-    let start = Instant::now();
-    loop {
-        let job = store.job(id).await.unwrap().unwrap();
-        if matches!(job.status, JobStatus::Done | JobStatus::Failed) {
-            return job;
-        }
-        assert!(start.elapsed() < HANG, "job {id} never finished: {job:?}");
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-}
-
-/// [`finish`], then waits for the full Recipes the Job set writing in the background (`MenuWriter::write_recipes`)
-/// to be written, so the test's next write doesn't race them (ticket #127: "database is locked" on a loaded runner).
-async fn finish_and_settle(store: &Store, id: &str) -> Job {
-    let job = finish(store, id).await;
-    let week = job.week.clone().unwrap();
-    let start = Instant::now();
-    loop {
-        let menu = store.menu(&week).await.unwrap();
-        let busy: Vec<&str> = menu
-            .cards
-            .iter()
-            .filter(|c| matches!(c.recipe_status, RecipeStatus::Card | RecipeStatus::Writing))
-            .map(|c| c.id.as_str())
-            .collect();
-        if busy.is_empty() {
-            return job;
-        }
-        assert!(
-            start.elapsed() < HANG,
-            "{week}'s Recipes never settled: {busy:?}"
-        );
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
 }
 
 fn titles(menu: &Menu) -> Vec<String> {

@@ -4,7 +4,6 @@
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use hellofork_core::agent::{AgentRunner, Finder};
 use hellofork_core::menu::{self, MenuWriter};
@@ -12,6 +11,7 @@ use hellofork_core::types::*;
 use hellofork_core::{ErrorCode, Store, weeks};
 use serde_json::json;
 
+use crate::common::jobs::finish;
 use crate::common::link_agent;
 
 struct Fake {
@@ -111,6 +111,8 @@ fn six_cards() -> String {
     .to_string()
 }
 
+/// No Agent in Settings: the Recipe writing a Job starts in the background (`recipes::write_week`) stops before
+/// writing anything, so [`finish`] alone leaves no write behind (no `finish_and_settle` here: the cards stay cards).
 async fn writer(fake: &Fake) -> MenuWriter {
     let store = Store::in_memory().await.unwrap();
     store.save_plan(&plan()).await.unwrap();
@@ -119,18 +121,6 @@ async fn writer(fake: &Fake) -> MenuWriter {
         runner: fake.runner(),
         agent: AgentKind::Claude,
     }
-}
-
-/// Polls the job until it is final, as the screens do.
-async fn finish(store: &Store, id: &str) -> Job {
-    for _ in 0..200 {
-        let job = store.job(id).await.unwrap().unwrap();
-        if matches!(job.status, JobStatus::Done | JobStatus::Failed) {
-            return job;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("job {id} never finished");
 }
 
 fn this_week() -> String {

@@ -20,6 +20,8 @@
 // Each test binary uses only some of these.
 #![allow(dead_code)]
 
+pub mod jobs;
+
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
