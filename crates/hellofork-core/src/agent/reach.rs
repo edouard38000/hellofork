@@ -364,9 +364,8 @@ impl AgentRunner {
             stores.push(Store {
                 id,
                 name,
-                logo_url: s
-                    .logo_url
-                    .filter(|u| u.starts_with("https://") || u.starts_with("http://")),
+                // HTTPS only: the window's CSP (`img-src` in tauri.conf.json) loads no plain-HTTP image (ticket #140).
+                logo_url: s.logo_url.filter(|u| u.starts_with("https://")),
                 source: StoreSource::Instacart,
             });
         }

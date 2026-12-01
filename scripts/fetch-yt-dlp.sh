@@ -10,7 +10,19 @@ VERSION="2026.11.23"
 BASE="https://github.com/yt-dlp/yt-dlp/releases/download/$VERSION"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TRIPLE="${1:-$(rustc -vV | sed -n 's/^host: //p')}"
+if [ -n "${1:-}" ]; then
+  TRIPLE="$1"
+elif command -v rustc >/dev/null 2>&1; then
+  TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
+else
+  echo "fetch-yt-dlp: rustc is not on PATH, so this machine's target triple is unknown." >&2
+  echo "Install Rust (https://rustup.rs) or pass the triple, e.g. scripts/fetch-yt-dlp.sh aarch64-apple-darwin" >&2
+  exit 1
+fi
+if [ -z "$TRIPLE" ]; then
+  echo "fetch-yt-dlp: rustc -vV printed no host triple; pass one, e.g. scripts/fetch-yt-dlp.sh aarch64-apple-darwin" >&2
+  exit 1
+fi
 
 case "$TRIPLE" in
   *-apple-darwin)

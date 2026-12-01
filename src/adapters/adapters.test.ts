@@ -31,7 +31,6 @@ import { invoke } from "@tauri-apps/api/core";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
-  convertFileSrc: (p: string) => `asset://localhost/${p}`,
 }));
 
 describe("fixtures match the Rust JSON Schema", () => {
@@ -141,7 +140,6 @@ function recorder() {
       calls.push({ method, args });
       return null as never;
     },
-    fileUrl: (p) => p,
   };
   return { t, calls };
 }
@@ -188,7 +186,6 @@ describe("transports", () => {
       headers: { "Content-Type": "application/json", Authorization: "Bearer tok" },
       body: JSON.stringify({ week: "2026-W49" }),
     });
-    expect(t.fileUrl("photos/r 1.jpg")).toBe("http://192.168.1.20:47321/files/photos/r%201.jpg?token=tok");
   });
 
   it("HTTP: the core's error comes back as a CoreError", async () => {
@@ -210,12 +207,11 @@ describe("transports", () => {
   it("Tauri: invoke core_call { method, args }, errors mapped", async () => {
     const mocked = vi.mocked(invoke);
     mocked.mockResolvedValueOnce(planJson);
-    const t = createTauriTransport({ dataDir: "/data/" });
+    const t = createTauriTransport();
     await expect(createMenuAdapter(t).getPlan()).resolves.toEqual(planJson);
     expect(mocked).toHaveBeenLastCalledWith("core_call", { method: "menu.getPlan", args: null });
     mocked.mockRejectedValueOnce({ code: "agent_not_installed", message: "Install Claude Code first." });
     await expect(createAgentAdapter(t).checkInstacart("claude")).rejects.toMatchObject({ code: "agent_not_installed" });
-    expect(t.fileUrl("photos/a.jpg")).toBe("asset://localhost//data/photos/a.jpg");
   });
 
   it("maps anything thrown to a CoreError", () => {

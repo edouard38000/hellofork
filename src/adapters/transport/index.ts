@@ -47,7 +47,6 @@ function pick(): Transport {
 /** The transport the real adapters use, chosen on first call (never at import, so tests and builds need nothing). */
 export const transport: Transport = {
   call: <T>(method: CoreMethod, args?: Record<string, unknown>) => pick().call<T>(method, args),
-  fileUrl: (path: string) => pick().fileUrl(path),
 };
 
 /** Tests only: force a transport, or reset to auto with null. */

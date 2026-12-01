@@ -1112,6 +1112,4 @@ export type CoreMethod = (typeof CORE_METHODS)[number];
 /** How a real adapter reaches the Rust core. Arguments are always one object of named parameters. */
 export interface Transport {
   call<T>(method: CoreMethod, args?: Record<string, unknown>): Promise<T>;
-  /** A loadable URL for a file in the app's data folder (`photos/`: video frames saved before ticket #104). */
-  fileUrl(path: string): string;
 }

@@ -322,8 +322,8 @@ async fn claude_lists_stores_with_read_only_instacart_tools() {
     // What the claude.ai Instacart retailers tool gives today: names only, so most slugs are derived.
     let answer = json!({"addressPostalCode": "94110", "stores": [
         {"name": "Safeway", "slug": "safeway", "logoUrl": "https://example.com/safeway.png", "kind": "grocery"},
-        {"name": "Sprouts Farmers Market", "slug": null, "logoUrl": null, "kind": "grocery"},
-        {"name": "Smart & Final", "slug": "Smart & Final", "logoUrl": null, "kind": "grocery"},
+        {"name": "Sprouts Farmers Market", "slug": null, "logoUrl": "http://example.com/sprouts.png", "kind": "grocery"},
+        {"name": "Smart & Final", "slug": "Smart & Final", "logoUrl": "data:image/png;base64,AAAA", "kind": "grocery"},
         {"name": "Costco", "slug": null, "logoUrl": null, "kind": "wholesale_club"},
         {"name": "Safeway", "slug": null, "logoUrl": null, "kind": "grocery"}
     ]});
@@ -340,6 +340,13 @@ async fn claude_lists_stores_with_read_only_instacart_tools() {
     assert_eq!(stores[0].name, "Safeway");
     assert_eq!(stores[2].name, "Smart & Final");
     assert_eq!(stores[1].source, StoreSource::Instacart);
+    // Ticket #140: only an HTTPS logo is kept, the one kind the window's CSP `img-src` loads from outside.
+    assert_eq!(
+        stores[0].logo_url.as_deref(),
+        Some("https://example.com/safeway.png")
+    );
+    assert_eq!(stores[1].logo_url, None);
+    assert_eq!(stores[2].logo_url, None);
     // Every id makes a Store search link on Instacart, not the all-Instacart fallback.
     for s in &stores {
         assert_eq!(

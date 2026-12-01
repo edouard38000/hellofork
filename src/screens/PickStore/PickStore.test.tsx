@@ -282,3 +282,27 @@ test("the Store survives switching to Demo and back (#114)", async () => {
   await waitFor(() => expect(location.hash).toBe("#/settings"));
   expect(fakes.store.settings.store).toEqual(safeway);
 });
+
+test("a Store logo that doesn't load shows the Store's first letter (ticket #140)", async () => {
+  const fakes = createFakeAdapters();
+  const logo = "http://example.com/safeway.png";
+  fakes.store.settings = {
+    ...fakes.store.settings,
+    onboarded: false,
+    store: { id: "safeway", name: "Safeway", logoUrl: logo, source: "instacart" },
+  };
+  const { container } = render(
+    <AdaptersProvider value={fakes}>
+      <PickStore />
+    </AdaptersProvider>,
+  );
+  await waitFor(() => expect(screen.getByRole("button", { name: /Find stores/ })).toBeInTheDocument());
+  fireEvent.click(screen.getByRole("button", { name: /Find stores/ }));
+  const safeway = await screen.findByRole("radio", { name: /Safeway/ });
+  const img = container.querySelector(`img[src="${logo}"]`);
+  expect(img).not.toBeNull();
+  fireEvent.error(img!);
+  await waitFor(() => expect(container.querySelector(`img[src="${logo}"]`)).toBeNull());
+  expect([...container.querySelectorAll("span[aria-hidden]")].some((e) => e.textContent === "S")).toBe(true);
+  expect(safeway).toBeInTheDocument();
+});

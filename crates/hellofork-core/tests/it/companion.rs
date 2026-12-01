@@ -1,6 +1,6 @@
 //! Phone companion (ticket #13): the router refuses every request without the pairing token; with it, its routes
 //! are the ones `src/adapters/transport/http.ts` calls (`POST /api/<method>` with a Bearer token and JSON
-//! arguments, `/files/<path>?token=`); desktop-only methods answer 403; the screens come with an SPA fallback;
+//! arguments); desktop-only methods answer 403; the screens come with an SPA fallback;
 //! the QR code decodes back to the local URL with the token; `phone.start` / `phone.stop` run a real server.
 //! Ticket #54: the address comes from the private LAN interfaces before a VPN's (the interface list is injected),
 //! the person can pick another, and a companion on at close comes back at the next start with the same token.
@@ -31,7 +31,7 @@ async fn setup() -> Setup {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
     let dist = dir.path().join("dist");
-    std::fs::create_dir_all(data.join("photos")).unwrap();
+    std::fs::create_dir_all(&data).unwrap();
     std::fs::create_dir_all(dist.join("assets")).unwrap();
     std::fs::write(
         dist.join("index.html"),
@@ -41,7 +41,6 @@ async fn setup() -> Setup {
     std::fs::write(dist.join("assets/app.js"), "console.log('hi')").unwrap();
     std::fs::create_dir_all(dist.join("icons")).unwrap();
     std::fs::write(dist.join("icons/icon-192.png"), b"png").unwrap();
-    std::fs::write(data.join("photos/r_1.jpg"), b"jpeg bytes").unwrap();
     let core = Arc::new(Core::new(CoreConfig::new(&data)));
     core.store().await.unwrap();
     let app = companion::router(core.clone(), TOKEN.into(), Web::Dir(dist));
@@ -105,7 +104,6 @@ async fn every_request_without_the_token_is_refused() {
         get("/"),
         get(&format!("/?token={wrong}")),
         get("/assets/app.js"),
-        get("/files/photos/r_1.jpg"),
         get("/manifest.webmanifest"),
         Request::builder()
             .uri("/assets/app.js")
@@ -250,23 +248,27 @@ async fn the_qr_url_opens_the_screens_and_sets_the_cookie() {
 }
 
 #[tokio::test]
-async fn data_folder_photos_are_served_and_nothing_else() {
+async fn no_data_folder_file_is_served() {
     let s = setup().await;
-    // What `fileUrl("photos/r_1.jpg")` gives.
-    let a = send(&s.app, get(&format!("/files/photos/r_1.jpg?token={TOKEN}"))).await;
-    assert_eq!(a.status, StatusCode::OK);
-    assert_eq!(a.body, b"jpeg bytes");
+    // Ticket #140: the `/files/photos` route is gone; a data-folder path is just the screens' SPA fallback.
     for path in [
+        "/files/photos/r_1.jpg",
         "/files/hellofork.db",
         "/files/photos/../hellofork.db",
         "/files/secrets/phone-token",
+        "/hellofork.db",
     ] {
         let a = send(&s.app, get(&format!("{path}?token={TOKEN}"))).await;
         assert!(
             !String::from_utf8_lossy(&a.body).contains("SQLite"),
             "{path} leaked the database"
         );
-        assert_ne!(a.body, b"jpeg bytes");
+        if a.status == StatusCode::OK {
+            assert_eq!(
+                a.body, b"<!doctype html><title>HelloFork</title>",
+                "{path} answers only the screens' index.html"
+            );
+        }
     }
     assert!(s.dir.path().join("data/hellofork.db").exists());
 }

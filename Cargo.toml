@@ -25,7 +25,7 @@ clap = { version = "4.5.60", features = ["derive"] }
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 tempfile = "3.27.0"
-# HTTP for the outside services (Pexels, Openverse). Default TLS (rustls + the OS trust store).
+# HTTP and URLs: Video import's linked recipe pages, Instacart search links. Default TLS (rustls + the OS trust store).
 reqwest = { version = "0.13.5", features = ["json", "query"] }
 # Box (ticket #7): the earlier shopping tool regexes use lookarounds; NFC/NFKD for accent folding.
 fancy-regex = "0.14"

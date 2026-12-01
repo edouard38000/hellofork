@@ -67,6 +67,9 @@ non-Pantry ingredients); lookalike icons (zucchini drawn as a cucumber) never go
 the same table, or a generic jar. The icons are 73 Noto Emoji SVGs (Apache-2.0), bundled in `src/assets/icons/`
 with their licence, plus tofu and tempeh, which no licence-compatible emoji set draws, drawn for HelloFork in Noto's style (ticket #141; they
 had shown as beans). The Pexels and Openverse photo search, the Pexels key and the "Dish photos" setting are gone.
+Ticket #140 removed what was left: the Phone companion's `/files/photos` route, `Transport.fileUrl`, Tauri's asset
+protocol, and the window CSP's `img-src` is now `'self' data: https:` (bundled icons, Vite's inlined small assets,
+and HTTPS Store logos from Instacart, the one remote image the app shows); `media-src` is `'self'`.
 Why: ticket #104 (spec #103): stock photos often showed another dish (HK-14), needed the network, and a busy photo
 made the quick view's title hard to read. Noto Emoji has the widest food set under a licence that allows bundling;
 OpenMoji (CC BY-SA, share-alike), Twemoji (CC BY, mixed licences on its forks) and Fluent Emoji (MIT, larger files)

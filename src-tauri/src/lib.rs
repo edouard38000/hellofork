@@ -21,9 +21,6 @@ use tauri::{AppHandle, Manager, RunEvent, State};
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-/// The core's data folder, as the front end needs it to load data-folder files (`Transport.fileUrl`).
-struct DataDir(PathBuf);
-
 /// A downloaded update waiting for HelloFork to quit (Windows, where installing closes the app).
 #[derive(Default)]
 struct PendingUpdate(Mutex<Option<(Update, Vec<u8>)>>);
@@ -38,12 +35,6 @@ async fn core_call(core: State<'_, Core>, method: String, args: Value) -> Result
         Err(e) => log::info!("core_call {method}: {:?} {}", e.code, e.message),
     }
     result
-}
-
-/// The core's data folder (the OS app-data folder), for the front end's tauri transport.
-#[tauri::command]
-fn data_dir(dir: State<'_, DataDir>) -> String {
-    dir.0.to_string_lossy().into_owned()
 }
 
 /// The yt-dlp sidecar next to the app's executable, as `tauri-plugin-shell` resolves it; `None` (yt-dlp on PATH)
@@ -152,9 +143,6 @@ pub fn run() {
             {
                 Some(dir) => {
                     std::fs::create_dir_all(&dir)?;
-                    // The asset scope in tauri.conf.json covers `$APPDATA/photos`; open the same folder here.
-                    app.asset_protocol_scope()
-                        .allow_directory(dir.join("photos"), true)?;
                     dir
                 }
                 None => app.path().app_data_dir()?,
@@ -166,14 +154,13 @@ pub fn run() {
                 yt_dlp,
                 ..CoreConfig::new(data_dir.clone())
             }));
-            let ffmpeg_dir = data_dir.clone();
+            let ffmpeg_dir = data_dir;
             tauri::async_runtime::spawn(async move {
                 match hellofork_core::video::tools::ensure_ffmpeg(&ffmpeg_dir).await {
                     Ok(p) => log::info!("ffmpeg: {}", p.display()),
                     Err(e) => log::info!("ffmpeg not ready yet: {}", e.message),
                 }
             });
-            app.manage(DataDir(data_dir));
             app.manage(PendingUpdate::default());
             if updater_configured(app) {
                 tauri::async_runtime::spawn(update(app.handle().clone()));
@@ -182,7 +169,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![core_call, data_dir])
+        .invoke_handler(tauri::generate_handler![core_call])
         .build(tauri::generate_context!())
         .expect("HelloFork failed to start")
         .run(|app, event| {

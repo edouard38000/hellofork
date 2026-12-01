@@ -94,8 +94,6 @@ and message the orchestrator instead of editing it.
 - Demo mode (#94): "Try it without an Agent" on Choose your AI. The core's Demo Agent answers Menus, swaps and
   Recipes from `crates/hellofork-core/demo/recipes.json` (24 original 2-serving recipes) through the same checks as
   an Agent's answers; no Instacart (Store list only), no Video import; a Demo badge in the header.
-- Photo plumbing left from #104: the companion's `/files/photos` route, `Transport.fileUrl` (no caller outside
-  tests), the CSP `img-src https: http:` in `src-tauri/tauri.conf.json`, `PEXELS_KEY` in `.env.example`.
 - Tofu and tempeh are drawn as beans (`pictures.rs`); a test pins it.
 
 ## Shared facts (latest wins)

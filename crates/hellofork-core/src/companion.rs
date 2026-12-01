@@ -13,7 +13,7 @@
 //! with the same token and, when it is still there, the same address.
 //!
 //! Every request carries the pairing token: `Authorization: Bearer <token>` (the transport's calls, the only way
-//! into `/api`), `?token=<token>` (the QR code's URL, data-folder files) or the `hellofork_token` cookie the
+//! into `/api`), `?token=<token>` (the QR code's URL) or the `hellofork_token` cookie the
 //! server sets once the token arrived in the URL (the page's scripts, styles and manifest). Anything else answers
 //! 401, except the app icons under `/icons/` (no data; home screens fetch them without the cookie).
 
@@ -411,19 +411,16 @@ struct AppState {
     token: Arc<str>,
 }
 
-/// The companion's HTTP app: `POST /api/<method>`, `/files/photos/*` (video frames saved before ticket #104), the web manifest and the screens, all
-/// behind the pairing token.
+/// The companion's HTTP app: `POST /api/<method>`, the web manifest and the screens, all behind the pairing token.
+/// No data-folder file is served (ticket #140: every picture is a bundled SVG since #104).
 pub fn router(core: Arc<Core>, token: String, web: Web) -> Router {
-    // Data-folder files, photos only (never the database or secrets): `Transport.fileUrl`.
-    let photos = ServeDir::new(core.config().data_dir.join("photos"));
     let state = AppState {
         core,
         token: token.into(),
     };
     let router = Router::new()
         .route("/api/{method}", post(call))
-        .route("/manifest.webmanifest", get(manifest))
-        .nest_service("/files/photos", photos);
+        .route("/manifest.webmanifest", get(manifest));
     let router = match web {
         Web::Dir(dist) => router.fallback_service(
             ServeDir::new(&dist).fallback(ServeFile::new(dist.join("index.html"))),

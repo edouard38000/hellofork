@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: Tauri's core defaults, plus Share and print (ticket #109): writing text to the clipboard (Copy recipe), the share sheet for text (Share…) and the webview's print dialog (window.print, which Tauri routes through webview|print on macOS). The shell's own commands (core_call, data_dir) need no permission.",
+  "description": "The main window: Tauri's core defaults, plus Share and print (ticket #109): writing text to the clipboard (Copy recipe), the share sheet for text (Share…) and the webview's print dialog (window.print, which Tauri routes through webview|print on macOS). The shell's own command (core_call) needs no permission.",
   "windows": ["main"],
   "permissions": [
     "core:default",

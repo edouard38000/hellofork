@@ -50,8 +50,15 @@ export function matchStore(name: string, stores: Store[]): Store | null {
   );
 }
 
+/** The Store's logo, or its first letter when there is none or it doesn't load (ticket #140: the window's CSP loads
+ * HTTPS logos only, and a Store saved before then may carry a plain-HTTP one). */
 function StoreTile({ store }: { store: Store }) {
-  return store.logoUrl ? <img src={store.logoUrl} alt="" /> : <span aria-hidden>{store.name.slice(0, 1).toUpperCase()}</span>;
+  const [failed, setFailed] = useState(false);
+  return store.logoUrl && !failed ? (
+    <img src={store.logoUrl} alt="" onError={() => setFailed(true)} />
+  ) : (
+    <span aria-hidden>{store.name.slice(0, 1).toUpperCase()}</span>
+  );
 }
 
 export function PickStore() {

@@ -5,8 +5,7 @@ import { toCoreError } from "./errors";
 /**
  * The phone: the Phone companion (ticket #13) serves the app and answers `POST /api/<method>` with the JSON
  * arguments as the body, the pairing token as `Authorization: Bearer <token>`. Errors come back as
- * `{ code, message }` with a 4xx/5xx status. Data-folder files are served at `/files/<path>?token=<token>`
- * (an <img> can't send headers).
+ * `{ code, message }` with a 4xx/5xx status.
  */
 export function createHttpTransport({ baseUrl = "", token }: { baseUrl?: string; token: string | null }): Transport {
   const base = baseUrl.replace(/\/$/, "");
@@ -31,10 +30,6 @@ export function createHttpTransport({ baseUrl = "", token }: { baseUrl?: string;
       }
       if (!res.ok) throw toCoreError(body, res.status);
       return body as T;
-    },
-    fileUrl(path: string): string {
-      const q = token ? `?token=${encodeURIComponent(token)}` : "";
-      return `${base}/files/${path.split("/").map(encodeURIComponent).join("/")}${q}`;
     },
   };
 }
