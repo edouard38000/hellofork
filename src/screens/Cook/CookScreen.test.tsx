@@ -217,3 +217,47 @@ test("the \"Enjoy your…\" screen asks for a Rating and saves it (#108)", async
   await waitFor(() => expect(fakes.store.ratings.get(ID)).toBe(5));
   expect(stars.getByRole("radio", { name: "5 stars" })).toHaveAttribute("aria-checked", "true");
 });
+
+// ticket #150: Step pictures in cook mode.
+test("draws the current step's Step picture big beside its number; a step without one shows just the number (#150)", async () => {
+  const fakes = createFakeAdapters();
+  const r = fakes.store.recipes.get(ID)!;
+  // Step 2 has no picture here (a step the core found no tool or ingredient for).
+  fakes.store.recipes.set(ID, { ...r, steps: r.steps.map((s, i) => (i === 1 ? { ...s, picture: null } : s)) });
+  renderCook(fakes);
+  await screen.findByText("Step 1 of 6");
+  const head = () => document.querySelector(".cook-step__head") as HTMLElement;
+
+  // Step 1: the core's tool picture, decorative since the text says the same.
+  const first = r.steps[0].picture;
+  if (first?.kind !== "tool") throw new Error("step 1 should draw a tool");
+  const pic = head().querySelector(".cook-step__picture");
+  expect(pic).toHaveClass("step-picture--tool");
+  expect(pic).toHaveAttribute("aria-hidden", "true");
+  expect(pic!.querySelectorAll("image")).toHaveLength(1 + (first.mark ? 1 : 0) + first.ingredients.length);
+  expect(head().querySelector(".cook-step__num")).toHaveTextContent("1");
+
+  // Step 2: just the number.
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+  expect(head().querySelector(".cook-step__picture")).toBeNull();
+  expect(head().querySelector(".cook-step__num")).toHaveTextContent("2");
+
+  // The serving step: the dish's own picture.
+  for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.getByText("Step 6 of 6")).toBeInTheDocument();
+  expect(head().querySelector(".cook-step__picture")).toHaveClass("step-picture--dish");
+  expect(head().querySelector(".cook-step__picture svg.dish-picture")).not.toBeNull();
+
+  // Big: at least three times the Recipe page's small tile on the desktop, twice it at phone width. jsdom has no layout,
+  // so this reads the stylesheets; the regenerated screenshots show the real size.
+  const { default: cook } = await import("./cook.css?raw");
+  const { default: rx } = await import("../Recipe/recipe.css?raw");
+  const widths = (css: string, cls: string) =>
+    [...css.matchAll(new RegExp(`\\.${cls} \\{([^}]*)\\}`, "g"))].map((m) => Number(m[1].match(/width:\s*(\d+)px/)?.[1]));
+  const small = Math.max(...widths(rx, "rx-step__picture"));
+  const [desk, phone] = widths(cook, "cook-step__picture");
+  expect(desk).toBeGreaterThanOrEqual(3 * small);
+  expect(phone).toBeGreaterThanOrEqual(2 * small);
+});
+// end ticket #150

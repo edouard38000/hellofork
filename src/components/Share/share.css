@@ -177,6 +177,33 @@
 .pc-step p {
   margin: 0;
 }
+/* ticket #150: the step's picture at the right of the step, in its own colours like the dish picture. */
+.pc-step:has(.pc-step__picture) {
+  grid-template-columns: 22pt 1fr 54pt;
+}
+.pc-step__picture {
+  display: block;
+  width: 54pt;
+  height: 54pt;
+  border: 0.75pt solid #ccc;
+  border-radius: 6pt;
+  overflow: hidden;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.pc-step__picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The dish's 16:10 card fills the square tile, its sides cropped. */
+.pc-step__picture .dish-picture {
+  width: auto;
+  aspect-ratio: 320 / 200;
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+/* end ticket #150 */
 
 /* ---------------------------------------------------------------- Print */
 

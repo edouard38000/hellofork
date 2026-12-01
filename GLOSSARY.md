@@ -70,7 +70,7 @@ The drawn card that stands for a dish wherever the reference site shows a photo:
 _Avoid_: photo, image, thumbnail
 
 **Step picture**:
-The small drawing beside a cooking step: the tool the step uses (pan, pot, oven, cutting board, bowl, whisk, grill) with a mark for what it does (fire, steam, a timer, a knife, a spoon) and up to three of the step's ingredients; the Dish picture for the step that serves the dish; the step's ingredients alone when it names no tool. The core decides it from the step's first cooking verb, title first, with no Agent call, so the same step always gets the same picture.
+The drawing beside a cooking step (small on the Recipe page and the printable recipe card, big in cook mode): the tool the step uses (pan, pot, oven, cutting board, bowl, whisk, grill) with a mark for what it does (fire, steam, a timer, a knife, a spoon) and up to three of the step's ingredients; the Dish picture for the step that serves the dish; the step's ingredients alone when it names no tool. The core decides it from the step's first cooking verb, title first, with no Agent call, so the same step always gets the same picture.
 _Avoid_: step image, step photo, step icon
 
 **Ingredient icon**:

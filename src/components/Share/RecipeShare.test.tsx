@@ -141,3 +141,31 @@ test("Cookbook: a written Recipe's card can be copied, shared and printed", asyn
   window.dispatchEvent(new Event("afterprint"));
   await waitFor(() => expect(document.querySelector(".print-root")).toBeNull());
 });
+
+// ticket #150: Step pictures on the printable card's steps page.
+test("Print recipe card: the steps page shows each step's Step picture, and none for a step without one (#150)", async () => {
+  const fakes = createFakeAdapters();
+  const r = fakes.store.recipes.get(ID)!;
+  fakes.store.recipes.set(ID, { ...r, steps: r.steps.map((s, i) => (i === 2 ? { ...s, picture: null } : s)) });
+  renderWith(<RecipeScreen id={ID} week="2026-W49" />, fakes);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  fireEvent.click(screen.getByRole("button", { name: /Print recipe card/ }));
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+
+  const steps = document.querySelector(".print-root .pc-page--steps") as HTMLElement;
+  const items = within(steps).getAllByRole("listitem");
+  expect(items).toHaveLength(6);
+  items.forEach((li, i) => {
+    const pic = li.querySelector(".pc-step__picture");
+    if (i === 2) return expect(pic).toBeNull();
+    expect(pic).not.toBeNull();
+    expect(pic).toHaveAttribute("aria-hidden", "true");
+  });
+  expect(items[0].querySelector(".pc-step__picture")).toHaveClass("step-picture--tool");
+  expect(items[5].querySelector(".pc-step__picture svg.dish-picture")).not.toBeNull();
+  // Drawn from the bundled SVG icons, never a photo.
+  expect(steps.querySelector("img[src*='.jpg'], img[src*='.png'], image[href*='.jpg'], image[href*='.png']")).toBeNull();
+  window.dispatchEvent(new Event("afterprint"));
+  await waitFor(() => expect(document.querySelector(".print-root")).toBeNull());
+});
+// end ticket #150

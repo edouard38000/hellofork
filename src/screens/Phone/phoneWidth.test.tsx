@@ -106,3 +106,18 @@ test("Order, the Plan picker, onboarding and the QR screen send the phone back t
     unmount();
   }
 });
+
+// ticket #150: the Phone companion draws the same Step pictures (same screens as the computer).
+test("recipe page and cook mode show the Step pictures on the phone too (#150)", async () => {
+  renderPhone(`#/recipe/${ID}?week=2026-W49`);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const steps = screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"));
+  expect(steps).toHaveLength(6);
+  for (const li of steps) expect(li.querySelector(".rx-step__picture")).not.toBeNull();
+
+  location.hash = `#/cook/${ID}?week=2026-W49`;
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+  expect(await screen.findByText("Step 1 of 6")).toBeInTheDocument();
+  expect(document.querySelector(".cook-step__head .cook-step__picture")).toHaveClass("step-picture--tool");
+});
+// end ticket #150

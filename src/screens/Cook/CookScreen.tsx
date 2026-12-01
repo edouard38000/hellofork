@@ -30,7 +30,7 @@ import { holdScreenAwake } from "../../lib/wakeLock";
 import { goBack, href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
-import { FoodIcon } from "../../ui/pictures";
+import { FoodIcon, StepPicture } from "../../ui/pictures";
 import { StarRating } from "../../components/Cookbook/StarRating";
 import { ContainsMark, Glyph, StepText, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "./cook.css";
@@ -306,9 +306,13 @@ export function CookScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
       ) : (
         <div className="cook-step" key={step.index}>
           <div className="cook-step__main">
-            <span className="cook-step__num" aria-hidden>
-              {step.index}
-            </span>
+            {/* ticket #150: the step's picture, drawn big beside its number; a step without one shows just the number. */}
+            <div className="cook-step__head">
+              <span className="cook-step__num" aria-hidden>
+                {step.index}
+              </span>
+              <StepPicture picture={step.picture} dish={recipe.picture} className="cook-step__picture" />
+            </div>
             {step.title ? <h2 className="cook-step__title">{step.title}</h2> : null}
             <p className="cook-step__text">
               <StepText text={step.text} ingredients={uses} />

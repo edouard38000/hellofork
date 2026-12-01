@@ -263,3 +263,14 @@ test("Save in the quick view puts the Recipe in the Cookbook, and pressing it ag
   await waitFor(() => expect(within(dialog()).getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false"));
   expect(fakes.store.cookbook.has(ID)).toBe(false);
 });
+
+// ticket #150: the Menu quick view keeps its steps plain: no Step pictures there.
+test("the quick view's steps show no Step pictures (#150)", async () => {
+  renderMenu();
+  const view = await openCard("Honey Garlic Chicken");
+  fireEvent.click(within(view).getByRole("button", { name: "See the steps" }));
+  const steps = within(view).getByRole("list", { name: "Steps" });
+  expect(within(steps).getAllByRole("listitem")).toHaveLength(6);
+  expect(steps.querySelector(".step-picture")).toBeNull();
+});
+// end ticket #150

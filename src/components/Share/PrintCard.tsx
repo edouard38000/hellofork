@@ -1,10 +1,10 @@
 // The printable recipe card (ticket #109, parity a parity row): a two-page card for `window.print()`. Page 1: the dish
 // picture (the core's SVG drawing, never a photo), the title, ingredients at the chosen servings with their icons,
-// allergens and nutrition per serving. Page 2: the numbered steps with their titles. `share.css` hides the app and
-// shows only this card when it prints, in black on white.
+// allergens and nutrition per serving. Page 2: the numbered steps with their titles and Step pictures (ticket #150).
+// `share.css` hides the app and shows only this card when it prints, in black on white.
 import type { Ingredient, ScaledRecipe } from "../../contract";
 import { formatAmount, minutesLabel } from "../../lib/format";
-import { DishPicture, iconUrl, GENERIC_ICON } from "../../ui/pictures";
+import { DishPicture, StepPicture, iconUrl, GENERIC_ICON } from "../../ui/pictures";
 import { DIFFICULTY_LABEL, NutritionTable, allergenLabel } from "../../screens/Recipe/recipeShared";
 
 function Row({ ing, icon }: { ing: Ingredient; icon: string | undefined }) {
@@ -78,6 +78,8 @@ export function PrintCard({ recipe }: { recipe: ScaledRecipe }) {
                 {s.title ? <h3 className="pc-step__title">{s.title}</h3> : null}
                 <p>{s.text.replaceAll("**", "")}</p>
               </div>
+              {/* ticket #150: the step's picture at the right, as on the Recipe page; nothing for a step without one. */}
+              <StepPicture picture={s.picture} dish={recipe.picture} className="pc-step__picture" />
             </li>
           ))}
         </ol>

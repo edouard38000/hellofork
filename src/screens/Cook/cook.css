@@ -97,6 +97,45 @@
   color: var(--hf-ink);
   font: 800 var(--hf-text-display) / 1 var(--hf-font-display);
 }
+/* ticket #150: the step's picture, drawn big beside its number so it reads from across the kitchen. */
+.cook-step__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.cook-step__num {
+  flex: none;
+}
+.cook-step__picture {
+  display: block;
+  width: 240px;
+  height: 240px;
+  border-radius: var(--hf-radius-md);
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+  overflow: hidden;
+}
+.cook-step__picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The serving step shows the whole dish card, 16:10. */
+.cook-step__picture.step-picture--dish {
+  width: 384px;
+}
+@media (max-width: 600px) {
+  .cook-step__picture {
+    width: 168px;
+    height: 168px;
+  }
+  .cook-step__picture.step-picture--dish {
+    width: min(269px, calc(100vw - 32px - 64px - 24px));
+    height: auto;
+    aspect-ratio: 320 / 200;
+  }
+}
+/* end ticket #150 */
 .cook-step__title {
   font: 800 var(--hf-text-display) / 1.2 var(--hf-font-display);
   margin: 20px 0 0;

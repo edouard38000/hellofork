@@ -14,7 +14,7 @@ and message the orchestrator instead of editing it.
 | Spec | #1 |
 | CI | the home server runner `self-hosted` |
 
-## Where it stands (2026-12-01, after spec 2)
+## Where it stands (2026-12-01, after spec 3)
 
 - **Built.** The whole v1 flow is on `main`: onboarding (Agent, Instacart reach, Store), Plan picker, Menu with quick
   view, Recipe page and cook mode, Box, Order (cart fill or Store list), Past weeks, Video import, Phone companion and
@@ -25,9 +25,13 @@ and message the orchestrator instead of editing it.
 - **Spec 2 (#103, closed by #113).** Goals and nutrition goals with badges, computed nutrition from USDA data, Price
   estimates, drawn pictures for ingredients and dishes, the Cookbook with ratings, Ordered weeks, Similar recipes,
   share and print, and Add to my Box from Video import. the parity list now reads matched 60, partial 1, missing 0,
-  out of scope 17, n/a 4. a parity row stays partial: step photos of real cooking are out of scope and no step illustrations were added. The whole-flow tests
+  out of scope 17, n/a 4 (a parity row partial until spec 3). The whole-flow tests
   (`crates/hellofork-core/tests/whole_flow.rs`, `src/wholeFlow.test.tsx`) walk goals → badges → save to the
   Cookbook → Cook → rate → Order → "Did you place this order?" Yes → Past weeks shows the week Ordered.
+- **Spec 3 (#147): Step pictures and cleanup.** Every step gets a Step picture drawn by the core (#148, PR #153),
+  shown small on the Recipe page, big in cook mode, on the printable card's steps page and on the Phone companion
+  (#150); not in the Menu quick view. Cleanup in #149 (PR #151). the parity list now reads matched 61, partial 0,
+  missing 0, out of scope 17, n/a 4: a parity row is matched, "drawn, not photographed".
 - **Demo pass (#15):** the whole flow runs on the Mac up to the Order button. The live Instacart cart run waits for
   Edouard, on camera.
 
@@ -131,3 +135,6 @@ Follow-up fixes merged: #28, #29, #30, #35, #38, #41, #42, #47, #50.
 Parity run: audit #64, then the PRs listed under "Merged in the parity run" above.
 
 Spec 2: #103, then the PRs listed under "Merged in spec 2" above.
+
+Spec 3: #147. Step pictures in the core and on the Recipe page #148 → #153; cleanup #149 → #151; Step pictures in
+cook mode, print card and phone #150 → this PR.
