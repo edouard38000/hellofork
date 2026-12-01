@@ -660,10 +660,25 @@ impl Store {
     /// The new card's id must not already be on that week's Menu. The new card is the Agent's
     /// ([`CardSource::Agent`]), whoever put the old one there.
     pub async fn replace_card(&self, week: &str, old_id: &str, card: &RecipeCard) -> Result<()> {
-        if card.id != old_id && self.card(week, &card.id).await?.is_some() {
-            return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
-        }
+        // Ticket #159: the duplicate check runs inside the transaction, which holds the write lock from its
+        // start ([`Store::write_tx`]), so no other write (a background Recipe, the phone) can add the same card
+        // between the check and the swap. Any error rolls it back.
         let mut tx = self.write_tx().await?;
+        if card.id != old_id {
+            let taken: Option<i64> =
+                sqlx::query_scalar("SELECT 1 FROM menu_cards WHERE week = ? AND recipe_id = ?")
+                    .bind(week)
+                    .bind(&card.id)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db)?;
+            if taken.is_some() {
+                return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
+            }
+        }
+        // Test seam: must stay directly after the duplicate check, inside the transaction.
+        #[cfg(test)]
+        swap_race_tests::between_check_and_write().await;
         let done = sqlx::query(
             "UPDATE menu_cards SET recipe_id = ?, cooked = 0, body = ?, source = 'agent'
              WHERE week = ? AND recipe_id = ?",
@@ -1269,5 +1284,144 @@ mod write_tx_tests {
             .await
             .unwrap();
         sqlx::query("COMMIT").execute(&mut other).await.unwrap();
+    }
+}
+
+// -------------------------------------------------------------------- ticket #159
+
+#[cfg(test)]
+mod swap_race_tests {
+    use std::future::Future;
+    use std::path::PathBuf;
+    use std::pin::Pin;
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use sqlx::sqlite::SqliteConnectOptions;
+    use sqlx::{Connection, SqliteConnection};
+
+    use super::*;
+
+    type Write = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+    tokio::task_local! {
+        /// What another writer does while a swap sits between its duplicate check and its write. Only the test
+        /// below sets it, and only for its own task, so no other test's swap runs it.
+        static BETWEEN: Mutex<Option<Write>>;
+    }
+
+    /// Called by [`Store::replace_card`] between its duplicate check and its write (test builds only).
+    pub(super) async fn between_check_and_write() {
+        let write = BETWEEN
+            .try_with(|w| w.lock().unwrap().take())
+            .ok()
+            .flatten();
+        if let Some(write) = write {
+            write.await;
+        }
+    }
+
+    fn cards() -> Vec<RecipeCard> {
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/data/fixtures/menu.json");
+        let menu: Menu = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        menu.cards
+            .into_iter()
+            .map(|c| RecipeCard { cooked: false, ..c })
+            .collect()
+    }
+
+    /// Adds `card` to `week`'s Menu the way [`Store::add_card`] does, from another connection (a background
+    /// Recipe, the phone) that tries the write lock once (busy timeout zero), so the outcome is deterministic.
+    async fn add_from_another_connection(
+        dir: PathBuf,
+        week: &'static str,
+        card: RecipeCard,
+    ) -> sqlx::Result<()> {
+        let options = SqliteConnectOptions::new()
+            .filename(dir.join(DB_FILE))
+            .busy_timeout(Duration::ZERO);
+        let mut other = SqliteConnection::connect_with(&options).await?;
+        sqlx::query("BEGIN IMMEDIATE").execute(&mut other).await?;
+        sqlx::query(
+            "INSERT INTO menu_cards (week, recipe_id, position, cooked, body, source)
+             VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM menu_cards WHERE week = ?), 0, ?, 'person')",
+        )
+        .bind(week)
+        .bind(&card.id)
+        .bind(week)
+        .bind(to_json(&card_body(&card)).unwrap())
+        .execute(&mut other)
+        .await?;
+        sqlx::query("COMMIT").execute(&mut other).await?;
+        Ok(())
+    }
+
+    /// A swap and an add race to put the same Recipe on a week's Menu. The add tries to land between the swap's
+    /// duplicate check and its write: the swap holds the write lock across both, so the add can't, the swap
+    /// lands, and the add then finds the card there. The other way round (the add first), the swap is the one
+    /// that finds the card there and gets "already on the Menu". Either way the Menu has exactly one such card.
+    /// No timers: the add tries the lock once, at a fixed point in the swap.
+    #[tokio::test]
+    async fn a_swap_and_an_add_racing_for_one_recipe_leave_one_card() {
+        const WEEK: &str = "2026-W50";
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).await.unwrap();
+        let cards = cards();
+        let (first, second, third) = (&cards[0], &cards[1], &cards[2]);
+        for card in [first, second] {
+            store.add_card(WEEK, card).await.unwrap();
+        }
+        let count = |id: String| {
+            let store = &store;
+            async move {
+                store
+                    .cards(WEEK)
+                    .await
+                    .unwrap()
+                    .iter()
+                    .filter(|c| c.id == id)
+                    .count()
+            }
+        };
+
+        // The add tries to land inside the swap of `first` for `third`.
+        let (add_tx, add_rx) = tokio::sync::oneshot::channel();
+        let (path, card) = (dir.path().to_path_buf(), third.clone());
+        let add: Write = Box::pin(async move {
+            let _ = add_tx.send(add_from_another_connection(path, WEEK, card).await);
+        });
+        let swap = BETWEEN
+            .scope(
+                Mutex::new(Some(add)),
+                store.replace_card(WEEK, &first.id, third),
+            )
+            .await;
+        swap.unwrap_or_else(|e| {
+            panic!("the swap holds the write lock, so it lands: {}", e.message)
+        });
+        let add = add_rx
+            .await
+            .expect("the add should have run between the swap's check and its write");
+        let busy = add.expect_err("the add can't write while the swap holds the write lock");
+        assert!(busy.to_string().contains("(code: 5)"), "{busy}");
+        assert_eq!(count(third.id.clone()).await, 1);
+        // Once the swap is done, the add finds the card there and keeps it in place.
+        store.add_card(WEEK, third).await.unwrap();
+        assert_eq!(count(third.id.clone()).await, 1);
+
+        // The card already there (as when the add lands first): the swap of `second` for `third` loses, with
+        // the person's error, and changes nothing.
+        let err = store
+            .replace_card(WEEK, &second.id, third)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::Invalid);
+        assert_eq!(
+            err.message,
+            format!("{} is already on {WEEK}'s Menu", third.id)
+        );
+        assert_eq!(count(third.id.clone()).await, 1);
+        assert_eq!(count(second.id.clone()).await, 1);
     }
 }
