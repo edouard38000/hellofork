@@ -95,10 +95,13 @@ test("Recipe page: Print recipe card draws the two-page card and calls window.pr
   expect(within(steps as HTMLElement).getByRole("heading", { level: 3, name: "Cook the rice" })).toBeInTheDocument();
   expect(card.querySelector("img[src*='.jpg'], img[src*='.png']")).toBeNull();
 
-  // The dialog closing takes the card away.
+  // The dialog closing takes the card away. The portal leaves at commit, but the class goes in the print effect's
+  // cleanup, which React may run a task later (passive effects): wait for both, not one then the other (#133).
   window.dispatchEvent(new Event("afterprint"));
-  await waitFor(() => expect(document.querySelector(".print-root")).toBeNull());
-  expect(document.body).not.toHaveClass("printing-card");
+  await waitFor(() => {
+    expect(document.querySelector(".print-root")).toBeNull();
+    expect(document.body).not.toHaveClass("printing-card");
+  });
 });
 
 test("Box: each recipe can be copied, shared and printed at the Box's servings", async () => {
@@ -120,6 +123,7 @@ test("Box: each recipe can be copied, shared and printed at the Box's servings",
   expect(document.querySelectorAll(".print-root")).toHaveLength(1);
   expect(within(document.querySelector(".print-root") as HTMLElement).getByRole("heading", { level: 1, name: "Lemon Butter Salmon" })).toBeInTheDocument();
   window.dispatchEvent(new Event("afterprint"));
+  await waitFor(() => expect(document.querySelector(".print-root")).toBeNull());
 });
 
 test("Cookbook: a written Recipe's card can be copied, shared and printed", async () => {
@@ -135,4 +139,5 @@ test("Cookbook: a written Recipe's card can be copied, shared and printed", asyn
   fireEvent.click(card.getByRole("button", { name: "Print recipe card: Honey Garlic Chicken" }));
   await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
   window.dispatchEvent(new Event("afterprint"));
+  await waitFor(() => expect(document.querySelector(".print-root")).toBeNull());
 });
