@@ -29,6 +29,8 @@ pub struct Settings {
     pub cookie_browser: Option<CookieBrowser>,
     /// Pantry items: ingredient names left out of the Order by default (editable).
     pub staples: Vec<String>,
+    /// The Pantry staples Settings start with, from the core (read only; "Reset to defaults" saves them).
+    pub default_staples: Vec<String>,
     /// Onboarding finished.
     pub onboarded: bool,
 }

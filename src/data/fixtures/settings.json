@@ -25,5 +25,13 @@
     "all-purpose flour",
     "red pepper flakes"
   ],
+  "defaultStaples": [
+    "salt",
+    "black pepper",
+    "olive oil",
+    "vegetable oil",
+    "sugar",
+    "all-purpose flour"
+  ],
   "onboarded": true
 }

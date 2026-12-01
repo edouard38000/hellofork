@@ -29,7 +29,8 @@ pub const DB_FILE: &str = "hellofork.db";
 /// Recipes per week before a Plan is saved.
 pub const DEFAULT_PICK_LIMIT: u8 = 3;
 
-/// The Pantry staples Settings start with (ingredient names left out of the Order by default).
+/// The Pantry staples Settings start with (ingredient names left out of the Order by default). The one list:
+/// Settings carry it as `defaultStaples`, which the Settings screen's "Reset to defaults" saves.
 pub const DEFAULT_STAPLES: &[&str] = &[
     "salt",
     "black pepper",
@@ -63,6 +64,30 @@ fn body<T: DeserializeOwned>(row: &SqliteRow) -> Result<T> {
     from_json(row.get::<&str, _>("body"))
 }
 
+/// [`DEFAULT_STAPLES`] as Settings carry them.
+fn default_staples() -> Vec<String> {
+    DEFAULT_STAPLES.iter().map(|s| s.to_string()).collect()
+}
+
+/// The Settings a row stores, with `defaultStaples` from [`DEFAULT_STAPLES`] (never stored, so it can't go stale).
+fn settings_body(row: &SqliteRow) -> Result<Settings> {
+    let mut stored: serde_json::Value = body(row)?;
+    if let Some(fields) = stored.as_object_mut() {
+        fields.insert("defaultStaples".into(), serde_json::json!(DEFAULT_STAPLES));
+    }
+    Ok(serde_json::from_value(stored)?)
+}
+
+/// Settings as stored: without `defaultStaples` (the core's list) and with `pexelsKeySet` off (it follows the key).
+fn settings_json(settings: &Settings) -> Result<String> {
+    let mut stored = serde_json::to_value(settings)?;
+    if let Some(fields) = stored.as_object_mut() {
+        fields.remove("defaultStaples");
+        fields.insert("pexelsKeySet".into(), serde_json::Value::Bool(false));
+    }
+    to_json(&stored)
+}
+
 /// A snake_case enum's JSON string ("writing").
 fn enum_str<T: Serialize>(value: &T) -> Result<String> {
     match serde_json::to_value(value)? {
@@ -91,7 +116,8 @@ pub fn default_settings() -> Settings {
         postal_code: None,
         pexels_key_set: false,
         cookie_browser: None,
-        staples: DEFAULT_STAPLES.iter().map(|s| s.to_string()).collect(),
+        staples: default_staples(),
+        default_staples: default_staples(),
         onboarded: false,
     }
 }
@@ -208,7 +234,8 @@ impl Store {
 
     // ---------------------------------------------------------------- Settings
 
-    /// The saved Settings ([`default_settings`] before onboarding). `pexelsKeySet` reflects the stored key.
+    /// The saved Settings ([`default_settings`] before onboarding). `pexelsKeySet` reflects the stored key;
+    /// `defaultStaples` is [`DEFAULT_STAPLES`].
     pub async fn settings(&self) -> Result<Settings> {
         let row = sqlx::query("SELECT body, pexels_key FROM settings WHERE id = 1")
             .fetch_optional(&self.pool)
@@ -217,22 +244,21 @@ impl Store {
         let Some(row) = row else {
             return Ok(default_settings());
         };
-        let mut settings: Settings = body(&row)?;
+        let mut settings = settings_body(&row)?;
         settings.pexels_key_set = row
             .get::<Option<String>, _>("pexels_key")
             .is_some_and(|k| !k.is_empty());
         Ok(settings)
     }
 
-    /// Saves Settings as given (except `pexelsKeySet`, which always follows the stored key).
+    /// Saves Settings as given (except `pexelsKeySet`, which always follows the stored key, and `defaultStaples`,
+    /// which always follows [`DEFAULT_STAPLES`]).
     pub async fn save_settings(&self, settings: &Settings) -> Result<Settings> {
-        let mut stored = settings.clone();
-        stored.pexels_key_set = false;
         sqlx::query(
             "INSERT INTO settings (id, body) VALUES (1, ?)
              ON CONFLICT(id) DO UPDATE SET body = excluded.body",
         )
-        .bind(to_json(&stored)?)
+        .bind(settings_json(settings)?)
         .execute(&self.pool)
         .await
         .map_err(db)?;
@@ -245,7 +271,7 @@ impl Store {
     pub async fn update_settings(&self, patch: SettingsPatch) -> Result<Settings> {
         let mut tx = self.pool.begin().await.map_err(db)?;
         sqlx::query("INSERT INTO settings (id, body) VALUES (1, ?) ON CONFLICT(id) DO NOTHING")
-            .bind(to_json(&default_settings())?)
+            .bind(settings_json(&default_settings())?)
             .execute(&mut *tx)
             .await
             .map_err(db)?;
@@ -253,7 +279,7 @@ impl Store {
             .fetch_one(&mut *tx)
             .await
             .map_err(db)?;
-        let mut s: Settings = body(&row)?;
+        let mut s = settings_body(&row)?;
         let SettingsPatch {
             agent,
             reach,
@@ -284,9 +310,8 @@ impl Store {
         if let Some(v) = onboarded {
             s.onboarded = v;
         }
-        s.pexels_key_set = false;
         sqlx::query("UPDATE settings SET body = ? WHERE id = 1")
-            .bind(to_json(&s)?)
+            .bind(settings_json(&s)?)
             .execute(&mut *tx)
             .await
             .map_err(db)?;
@@ -312,7 +337,7 @@ impl Store {
             "INSERT INTO settings (id, body, pexels_key) VALUES (1, ?, ?)
              ON CONFLICT(id) DO UPDATE SET pexels_key = excluded.pexels_key",
         )
-        .bind(to_json(&default_settings())?)
+        .bind(settings_json(&default_settings())?)
         .bind(key)
         .execute(&self.pool)
         .await

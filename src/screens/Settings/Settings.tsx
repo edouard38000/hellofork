@@ -75,7 +75,7 @@ const SECTIONS: ((s: SettingsData, reload: () => void) => ReactNode)[] = [
   (s) => <StoreSection key="store" s={s} />,
   (s, reload) => <PexelsKey key="pexels" keySet={s.pexelsKeySet} onSaved={reload} />,
   (s, reload) => <BrowserCookies key="cookies" value={s.cookieBrowser} onSaved={reload} />,
-  (s, reload) => <PantryStaples key="staples" staples={s.staples} onSaved={reload} />,
+  (s, reload) => <PantryStaples key="staples" staples={s.staples} defaults={s.defaultStaples} onSaved={reload} />,
 ];
 
 export function Settings() {

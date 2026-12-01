@@ -52,7 +52,7 @@ pub struct Job {
     pub id: String,
     pub kind: JobKind,
     pub status: JobStatus,
-    /// Plain words for the progress UI ("Reading the caption", "Adding 9 of 14 items").
+    /// Plain words for the progress UI ("Picking the key frames", "Adding 9 of 14 items").
     pub step_label: String,
     pub progress: Option<Progress>,
     pub week: Option<WeekId>,

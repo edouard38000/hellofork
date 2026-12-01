@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { Settings } from "./Settings";
-import { DEFAULT_PANTRY_STAPLES } from "./PantryStaples";
 
 test("shows the Agent, its Instacart reach and the Store, with links to change them", async () => {
   const fakes = createFakeAdapters();
@@ -24,6 +23,9 @@ test("shows the Agent, its Instacart reach and the Store, with links to change t
 
 test("edits the Pantry staples: add, remove and reset to defaults, saved through settings.update", async () => {
   const fakes = createFakeAdapters();
+  // The defaults come from the core (Settings.defaultStaples), not from the screen.
+  const defaults = ["salt", "cumin"];
+  fakes.store.settings = { ...fakes.store.settings, defaultStaples: defaults };
   render(
     <AdaptersProvider value={fakes}>
       <Settings />
@@ -50,9 +52,9 @@ test("edits the Pantry staples: add, remove and reset to defaults, saved through
   await waitFor(() => expect(chips()).not.toContain("red pepper flakes"));
 
   fireEvent.click(section.getByRole("button", { name: "Reset to defaults" }));
-  await waitFor(() => expect(fakes.store.settings.staples).toEqual(DEFAULT_PANTRY_STAPLES));
-  await waitFor(() => expect(chips()).toEqual(DEFAULT_PANTRY_STAPLES));
+  await waitFor(() => expect(fakes.store.settings.staples).toEqual(defaults));
+  await waitFor(() => expect(chips()).toEqual(defaults));
   expect(section.getByRole("button", { name: "Reset to defaults" })).toBeDisabled();
   // The Box is built by the core from the saved list; the next settings.get (the Box opening) sees it.
-  expect((await fakes.settings.get()).staples).toEqual(DEFAULT_PANTRY_STAPLES);
+  expect((await fakes.settings.get()).staples).toEqual(defaults);
 });

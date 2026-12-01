@@ -644,6 +644,8 @@ export interface Settings {
   cookieBrowser: CookieBrowser | null;
   /** Pantry staples: left out of the Order by default. */
   staples: string[];
+  /** The Pantry staples Settings start with, from the core (read only; "Reset to defaults" saves them as `staples`). */
+  defaultStaples: string[];
   onboarded: boolean;
 }
 
@@ -691,7 +693,7 @@ export interface Job {
   id: string;
   kind: JobKind;
   status: JobStatus;
-  /** Plain words for the progress UI. */
+  /** Plain words for the progress UI ("Picking the key frames", "Adding 9 of 14 items"). */
   stepLabel: string;
   progress: { done: number; total: number } | null;
   week: WeekId | null;

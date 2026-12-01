@@ -535,6 +535,61 @@ async fn settings_defaults_patch_and_pexels_key() {
 }
 
 #[tokio::test]
+async fn settings_carry_the_core_default_staples() {
+    use hellofork_core::store::DEFAULT_STAPLES;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("hellofork.db");
+    let store = Store::open_file(&path).await.unwrap();
+    let s = store.settings().await.unwrap();
+    assert_eq!(s.default_staples, DEFAULT_STAPLES);
+    assert_eq!(
+        s.staples, DEFAULT_STAPLES,
+        "Settings start with the defaults"
+    );
+
+    // A saved list of the person's own keeps the defaults beside it, and the defaults are never stored.
+    let patch: SettingsPatch = serde_json::from_value(json!({ "staples": ["cumin"] })).unwrap();
+    let s = store.update_settings(patch).await.unwrap();
+    assert_eq!(s.staples, ["cumin"]);
+    assert_eq!(s.default_staples, DEFAULT_STAPLES);
+    let raw = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .unwrap();
+    let stored: String = sqlx::query_scalar("SELECT body FROM settings WHERE id = 1")
+        .fetch_one(&raw)
+        .await
+        .unwrap();
+    assert!(!stored.contains("defaultStaples"), "{stored}");
+
+    // A row saved with an older list (or before the field existed) reads the core's list.
+    let mut old: Value = serde_json::from_str(&stored).unwrap();
+    old["defaultStaples"] = json!(["lard"]);
+    sqlx::query("UPDATE settings SET body = ? WHERE id = 1")
+        .bind(old.to_string())
+        .execute(&raw)
+        .await
+        .unwrap();
+    raw.close().await;
+    let s = store.settings().await.unwrap();
+    assert_eq!(s.default_staples, DEFAULT_STAPLES);
+    assert_eq!(s.staples, ["cumin"]);
+
+    // Reset to defaults saves the list Settings carry.
+    let patch = SettingsPatch {
+        staples: Some(s.default_staples.clone()),
+        ..Default::default()
+    };
+    assert_eq!(
+        store.update_settings(patch).await.unwrap().staples,
+        DEFAULT_STAPLES
+    );
+
+    // The shared fixture (the TS fakes' Settings) carries the same list.
+    let fixture: Settings = fixture("settings.json");
+    assert_eq!(fixture.default_staples, DEFAULT_STAPLES);
+}
+
+#[tokio::test]
 async fn jobs_boxes_and_orders() {
     let store = Store::in_memory().await.unwrap();
     let jobs: Vec<Job> = fixture("jobs.json");

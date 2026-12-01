@@ -566,7 +566,7 @@
         "$ref": "#/$defs/JobStatus"
       },
       "stepLabel": {
-        "description": "Plain words for the progress UI (\"Reading the caption\", \"Adding 9 of 14 items\").",
+        "description": "Plain words for the progress UI (\"Picking the key frames\", \"Adding 9 of 14 items\").",
         "type": "string"
       },
       "updatedAt": {
@@ -4125,6 +4125,13 @@
         ],
         "description": "Opt-in: let yt-dlp read this browser's cookies (Instagram)."
       },
+      "defaultStaples": {
+        "description": "The Pantry staples Settings start with, from the core (read only; \"Reset to defaults\" saves them).",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "onboarded": {
         "description": "Onboarding finished.",
         "type": "boolean"
@@ -4171,6 +4178,7 @@
     "required": [
       "pexelsKeySet",
       "staples",
+      "defaultStaples",
       "onboarded"
     ],
     "title": "Settings",

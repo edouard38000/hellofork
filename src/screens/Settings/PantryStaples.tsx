@@ -1,18 +1,25 @@
 // Settings section for the person's Pantry staples (ticket #56, PARITY HK-42): the ingredient names left out of the
 // Order by default. Add, remove and reset go through settings.update({ staples }); the core builds the Box from the
-// saved list, so the Box shows the change the next time it opens.
+// saved list, so the Box shows the change the next time it opens. The defaults come from the core
+// (`Settings.defaultStaples`, ticket #67), so "Reset to defaults" can't drift from the list Settings start with.
 import { useEffect, useState, type FormEvent } from "react";
 import type { Settings } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { Icon } from "../../ui/Icon";
 import "./settings.css";
 
-/** The list Settings start with: the same as `DEFAULT_STAPLES` in crates/hellofork-core/src/store.rs. */
-export const DEFAULT_PANTRY_STAPLES = ["salt", "black pepper", "olive oil", "vegetable oil", "sugar", "all-purpose flour"];
-
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-export function PantryStaples({ staples, onSaved }: { staples: string[]; onSaved: (s: Settings) => void }) {
+export function PantryStaples({
+  staples,
+  defaults,
+  onSaved,
+}: {
+  staples: string[];
+  /** The core's default list (`Settings.defaultStaples`). */
+  defaults: string[];
+  onSaved: (s: Settings) => void;
+}) {
   const { settings } = useAdapters();
   const [list, setList] = useState(staples);
   useEffect(() => setList(staples), [staples]);
@@ -47,7 +54,7 @@ export function PantryStaples({ staples, onSaved }: { staples: string[]; onSaved
     if (await save([...list, name])) setDraft("");
   }
 
-  const isDefault = list.length === DEFAULT_PANTRY_STAPLES.length && list.every((s, i) => s === DEFAULT_PANTRY_STAPLES[i]);
+  const isDefault = list.length === defaults.length && list.every((s, i) => s === defaults[i]);
 
   return (
     <section className="settings-section" aria-labelledby="settings-staples">
@@ -75,7 +82,7 @@ export function PantryStaples({ staples, onSaved }: { staples: string[]; onSaved
         <button type="submit" className="btn btn--secondary" disabled={busy || !draft.trim()}>
           <Icon name="plus" size={18} /> Add
         </button>
-        <button type="button" className="btn btn--ghost" onClick={() => void save(DEFAULT_PANTRY_STAPLES)} disabled={busy || isDefault}>
+        <button type="button" className="btn btn--ghost" onClick={() => void save(defaults)} disabled={busy || isDefault}>
           Reset to defaults
         </button>
       </form>
