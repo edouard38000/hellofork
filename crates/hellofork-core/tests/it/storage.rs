@@ -837,3 +837,54 @@ async fn a_saved_order_without_a_checkout_link_reads_back_with_the_store_page() 
         .unwrap();
     assert_eq!(read.checkout_url, kept.checkout_url);
 }
+
+/// Ticket #149: the `photos/` folder left from before #140 goes at start, and nothing else in the data folder does.
+#[tokio::test]
+async fn the_unused_photos_folder_goes_at_start_and_nothing_else() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("photos/sub")).unwrap();
+    std::fs::write(dir.path().join("photos/r_1.jpg"), "jpeg").unwrap();
+    std::fs::write(dir.path().join("photos/sub/r_2.jpg"), "jpeg").unwrap();
+    std::fs::create_dir_all(dir.path().join("keep")).unwrap();
+    std::fs::write(dir.path().join("keep/photos.jpg"), "kept").unwrap();
+    std::fs::write(dir.path().join("photos.txt"), "kept").unwrap();
+
+    core(dir.path()).store().await.unwrap();
+
+    assert!(!dir.path().join("photos").exists());
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("keep/photos.jpg")).unwrap(),
+        "kept"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("photos.txt")).unwrap(),
+        "kept"
+    );
+    assert!(dir.path().join("hellofork.db").exists());
+}
+
+#[tokio::test]
+async fn start_without_a_photos_folder_still_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    core(dir.path()).store().await.unwrap();
+    assert!(!dir.path().join("photos").exists());
+    assert!(dir.path().join("hellofork.db").exists());
+}
+
+/// A `photos` link out of the data folder: only the link goes, never what it points at.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_photos_link_goes_but_not_its_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("mine.jpg"), "kept").unwrap();
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("photos")).unwrap();
+
+    core(dir.path()).store().await.unwrap();
+
+    assert!(std::fs::symlink_metadata(dir.path().join("photos")).is_err());
+    assert_eq!(
+        std::fs::read_to_string(outside.path().join("mine.jpg")).unwrap(),
+        "kept"
+    );
+}

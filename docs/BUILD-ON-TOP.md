@@ -44,8 +44,8 @@ pnpm tauri dev                  # the desktop app, with hot reload for the scree
 
 The app keeps everything in its data folder: `~/Library/Application Support/com.hellofork.desktop/` on a Mac,
 `%APPDATA%\com.hellofork.desktop\` on Windows. Inside are the SQLite database (`hellofork.db`), ffmpeg
-(`bin/`) and the private files (`secrets/`: the Phone companion's pairing token). A `photos/` folder may be left from
-before ticket #104; nothing writes to it any more.
+(`bin/`) and the private files (`secrets/`: the Phone companion's pairing token). A `photos/` folder left from
+before ticket #104 is deleted at start (#149).
 
 To try a change without touching your real data, start the app on another folder (an absolute path; empty, unset or
 relative means the usual folder):

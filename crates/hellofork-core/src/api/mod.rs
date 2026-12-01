@@ -104,6 +104,8 @@ impl Core {
                 // Ticket #104: the Pexels key a person once saved has no use any more.
                 let _ =
                     tokio::fs::remove_file(self.config.data_dir.join("secrets/pexels-key")).await;
+                // Ticket #149: no frame is saved as a photo any more (#140); only that folder goes.
+                let _ = tokio::fs::remove_dir_all(self.config.data_dir.join("photos")).await;
                 // A Video import a restart cut off left its download behind; no import runs yet.
                 let _ =
                     tokio::fs::remove_dir_all(self.config.data_dir.join(crate::video::WORK_DIR))

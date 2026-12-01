@@ -39,6 +39,7 @@ export function setPhone(on: boolean | null) {
 
 let current: Transport | null = null;
 
+// The desktop app talks to the core through the shell's `core_call` command (src-tauri); the phone over HTTP.
 function pick(): Transport {
   current ??= isTauri() ? createTauriTransport() : createHttpTransport({ token: pairingToken() });
   return current;
