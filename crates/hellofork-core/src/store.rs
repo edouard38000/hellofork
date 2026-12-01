@@ -13,10 +13,10 @@ use std::time::Duration;
 use chrono::{NaiveDate, SecondsFormat, Utc};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use sqlx::Row;
 use sqlx::sqlite::{
     SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions, SqliteRow,
 };
+use sqlx::{Row, Sqlite, Transaction};
 
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::types::*;
@@ -262,6 +262,19 @@ impl Store {
         self.pool.close().await;
     }
 
+    // ---------------------------------------------------------------- ticket #146
+
+    /// Opens a write transaction with `BEGIN IMMEDIATE`. Every Store transaction that writes starts here.
+    /// It takes the write lock at its start, waiting up to [`BUSY_TIMEOUT`] for another writer. sqlx's plain
+    /// `begin()` is `BEGIN DEFERRED`: a transaction that read before it wrote would have to upgrade its lock
+    /// later, and SQLite fails that upgrade at once with "database is locked" when another connection holds
+    /// the write lock, without waiting (waiting can't help: once the other commits, its read is stale).
+    async fn write_tx(&self) -> Result<Transaction<'static, Sqlite>> {
+        self.pool.begin_with("BEGIN IMMEDIATE").await.map_err(db)
+    }
+
+    // ---------------------------------------------------------------- end ticket #146
+
     // ---------------------------------------------------------------- Plan
 
     /// The saved Plan, or `None` before the Plan picker.
@@ -333,7 +346,7 @@ impl Store {
     /// The read and the write share one transaction that takes the write lock first, so two patches sent
     /// together (desktop and phone, or onboarding's quick steps) can't undo each other.
     pub async fn update_settings(&self, patch: SettingsPatch) -> Result<Settings> {
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        let mut tx = self.write_tx().await?;
         sqlx::query("INSERT INTO settings (id, body) VALUES (1, ?) ON CONFLICT(id) DO NOTHING")
             .bind(settings_json(&default_settings())?)
             .execute(&mut *tx)
@@ -393,7 +406,7 @@ impl Store {
         let mut recipe = recipe.clone();
         crate::nutrition::derive(&mut recipe.draft);
         let recipe = &recipe;
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        let mut tx = self.write_tx().await?;
         sqlx::query(
             "INSERT INTO recipes (id, created_at, body) VALUES (?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET body = excluded.body",
@@ -551,7 +564,7 @@ impl Store {
     /// picks. Cards the person brought there ([`CardSource::Person`]) stay, in their places, with their picks.
     pub async fn start_menu(&self, week: &str, job_id: Option<&str>) -> Result<()> {
         let week = weeks::parse(week)?;
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        let mut tx = self.write_tx().await?;
         for sql in [
             "DELETE FROM menu_cards WHERE week = ?1 AND source = 'agent'",
             "DELETE FROM picks WHERE week = ?1
@@ -596,7 +609,7 @@ impl Store {
         source: CardSource,
     ) -> Result<()> {
         let week = weeks::parse(week)?;
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        let mut tx = self.write_tx().await?;
         sqlx::query(
             "INSERT OR IGNORE INTO menus (week, status, job_id, updated_at)
              VALUES (?, 'writing', NULL, ?)",
@@ -647,7 +660,7 @@ impl Store {
         if card.id != old_id && self.card(week, &card.id).await?.is_some() {
             return Err(invalid(format!("{} is already on {week}'s Menu", card.id)));
         }
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        let mut tx = self.write_tx().await?;
         let done = sqlx::query(
             "UPDATE menu_cards SET recipe_id = ?, cooked = 0, body = ?, source = 'agent'
              WHERE week = ? AND recipe_id = ?",
@@ -704,9 +717,9 @@ impl Store {
                 "your Plan allows {limit} recipes per week"
             )));
         }
-        // Write first (takes the write lock), then check against the cards inside the same transaction, so
-        // a Menu rewrite or swap can't slip in between. Any error rolls the transaction back.
-        let mut tx = self.pool.begin().await.map_err(db)?;
+        // The transaction holds the write lock from its start ([`Store::write_tx`]), so checking against the
+        // cards inside it means a Menu rewrite or swap can't slip in between. Any error rolls it back.
+        let mut tx = self.write_tx().await?;
         sqlx::query("DELETE FROM picks WHERE week = ?")
             .bind(&week)
             .execute(&mut *tx)
@@ -1193,5 +1206,65 @@ fn card_body(card: &RecipeCard) -> RecipeCard {
     RecipeCard {
         cooked: false,
         ..card.clone()
+    }
+}
+
+// -------------------------------------------------------------------- ticket #146
+
+#[cfg(test)]
+mod write_tx_tests {
+    use std::time::Duration;
+
+    use sqlx::sqlite::SqliteConnectOptions;
+    use sqlx::{Connection, SqliteConnection};
+
+    use super::*;
+
+    /// A write transaction that reads before it writes, while another connection wants to write. Opened
+    /// `DEFERRED` (sqlx's `begin()`), it holds only a read, so the other connection takes the write lock, and the
+    /// transaction's own write then fails at once with "database is locked" (code 5), whatever the busy timeout.
+    /// Opened `IMMEDIATE`, it holds the write lock from its start: the other writer is the one that waits.
+    /// No timers: the other connection tries once (busy timeout zero), so both outcomes are deterministic.
+    #[tokio::test]
+    async fn a_write_transaction_that_reads_first_keeps_the_write_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).await.unwrap();
+        store.save_settings(&default_settings()).await.unwrap();
+
+        let mut tx = store.write_tx().await.unwrap();
+        let read: String = sqlx::query_scalar("SELECT body FROM settings WHERE id = 1")
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+
+        // Another connection (a background Recipe, the phone's request) tries to write meanwhile.
+        let options = SqliteConnectOptions::new()
+            .filename(dir.path().join(DB_FILE))
+            .busy_timeout(Duration::ZERO);
+        let mut other = SqliteConnection::connect_with(&options).await.unwrap();
+        let other_begin = sqlx::query("BEGIN IMMEDIATE").execute(&mut other).await;
+
+        let own_write = sqlx::query("UPDATE settings SET body = ? WHERE id = 1")
+            .bind(&read)
+            .execute(&mut *tx)
+            .await;
+        if other_begin.is_ok() {
+            sqlx::query("ROLLBACK").execute(&mut other).await.unwrap();
+        }
+        own_write.unwrap_or_else(|e| panic!("the write after the read: {e}"));
+        tx.commit().await.unwrap();
+        let busy = other_begin.expect_err("the other writer can't take the write lock meanwhile");
+        assert!(busy.to_string().contains("(code: 5)"), "{busy}");
+
+        // Once the transaction ends, the other connection writes.
+        sqlx::query("BEGIN IMMEDIATE")
+            .execute(&mut other)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO ordered_weeks (week, marked_at) VALUES ('2031-W01', 'x')")
+            .execute(&mut other)
+            .await
+            .unwrap();
+        sqlx::query("COMMIT").execute(&mut other).await.unwrap();
     }
 }
