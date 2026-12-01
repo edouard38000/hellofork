@@ -6,13 +6,16 @@
 // Ticket #55: a failed Menu shows the core's reason (Menu.error); a coming week with fewer cards than picks offers
 // to write the rest; cards carry HelloFork's labels with an explanation; the first card is featured on wide
 // screens; "Pick for me" fills the remaining picks in the core's suggested order (Menu.suggestedPicks).
+// Ticket #61: a click on a card's body opens its quick view over the Menu (QuickView.tsx); the card's link still
+// points at the full Recipe page for a new tab.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CARD_LABELS, PREFERENCES, type CardLabel, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
-import { href } from "../../lib/router";
+import { href, navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Photo, Spinner, useAsync } from "../../ui/components";
+import { QuickView, useView, viewHref } from "./QuickView";
 import "./menu.css";
 
 /** How often the screen polls a Menu being written or a swap job (ms). */
@@ -96,6 +99,7 @@ function Card({
   busy,
   onPick,
   onSwap,
+  onOpen,
 }: {
   card: RecipeCard;
   week: WeekId;
@@ -106,13 +110,26 @@ function Card({
   busy: boolean;
   onPick: () => void;
   onSwap: () => void;
+  onOpen: () => void;
 }) {
   const { photos } = useAdapters();
   const meta = [minutesLabel(card.totalMinutes), card.tags.slice(0, 2).join(" • ")].filter(Boolean).join(" | ");
   return (
     <article className={`mcard${featured ? " mcard--featured" : ""}${picked ? " mcard--picked" : ""}${swapping ? " mcard--swapping" : ""}`} aria-label={card.title}>
       {/* The headline is clamped to two lines on screen; the link's name keeps all of it. */}
-      <a className="mcard__link" href={href({ screen: "recipe", id: card.id, week })} aria-label={card.subtitle ? `${card.title}, ${card.subtitle}` : card.title}>
+      {/* A plain click (or Enter) opens the quick view; a modified click still opens the full page in a new tab. */}
+      <a
+        className="mcard__link"
+        href={href({ screen: "recipe", id: card.id, week })}
+        aria-label={card.subtitle ? `${card.title}, ${card.subtitle}` : card.title}
+        aria-haspopup="dialog"
+        data-quick-view={card.id}
+        onClick={(e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          onOpen();
+        }}
+      >
         <div className="mcard__media">
           <Photo photo={card.photo} src={card.photo ? photos.src(card.photo) : null} alt={card.title} className="mcard__photo" />
           {swapping ? (
@@ -176,6 +193,13 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
   const pickSeq = useRef(0);
+  const view = useView();
+  // Set when this screen opened the quick view, so closing goes Back instead of adding a history entry.
+  const pushed = useRef(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const lastView = useRef<string | null>(null);
+  // The open card's place in the grid, for when it is gone by the time the quick view closes (swapped, filtered).
+  const lastIndex = useRef(0);
   const loading = useRef(false);
 
   const load = useCallback(async () => {
@@ -244,6 +268,34 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swapIds, jobs, load]);
 
+  // When the quick view closes (×, backdrop, Escape or Back), focus goes back to its card, or to the card now in its
+  // place when it was swapped or filtered away.
+  useEffect(() => {
+    const was = lastView.current;
+    lastView.current = view;
+    const links = [...(grid.current?.querySelectorAll<HTMLElement>("[data-quick-view]") ?? [])];
+    if (view) {
+      const i = links.findIndex((a) => a.dataset.quickView === view);
+      if (i >= 0) lastIndex.current = i;
+      return;
+    }
+    if (!was) return;
+    const link = links.find((a) => a.dataset.quickView === was) ?? links[Math.min(lastIndex.current, links.length - 1)];
+    link?.focus();
+  }, [view]);
+
+  function openView(card: RecipeCard) {
+    pushed.current = true;
+    location.hash = viewHref(week.id, card.id);
+  }
+
+  function closeView() {
+    if (pushed.current) {
+      pushed.current = false;
+      history.back();
+    } else navigate({ screen: "menu", week: week.id }, { replace: true });
+  }
+
   async function write() {
     setBusy(true);
     setError(null);
@@ -301,6 +353,7 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
   const expected = job?.progress?.total ?? menu.pickLimit * 3;
   const ghosts = writing ? Math.max(0, expected - cards.length) : 0;
   const toggle = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+  const open = view ? (cards.find((c) => c.id === view) ?? null) : null;
 
   return (
     <>
@@ -389,7 +442,7 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
             ) : null}
           </div>
 
-          <div className="menu-grid">
+          <div className="menu-grid" ref={grid}>
             {shown.map((c, i) => (
               <Card
                 key={c.id}
@@ -402,6 +455,7 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
                 busy={writing || past}
                 onPick={() => void pick(c)}
                 onSwap={() => void swap(c)}
+                onOpen={() => openView(c)}
               />
             ))}
             {Array.from({ length: ghosts }, (_, i) => (
@@ -409,6 +463,22 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
             ))}
           </div>
           {shown.length === 0 && cards.length > 0 ? <p className="muted menu-none">No recipes match these filters.</p> : null}
+          {open ? (
+            <QuickView
+              key={open.id}
+              card={open}
+              week={week.id}
+              picked={menu.picks.includes(open.id)}
+              canPick={!full && !past}
+              busy={writing || past || open.id in swaps}
+              onPick={() => void pick(open)}
+              onSwap={() => {
+                closeView();
+                void swap(open);
+              }}
+              onClose={closeView}
+            />
+          ) : null}
         </>
       )}
 

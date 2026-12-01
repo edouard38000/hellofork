@@ -1,0 +1,85 @@
+/* The modal (src/ui/Modal.tsx): a centred panel over a dimmed screen; a full-screen sheet at phone width. The
+   <dialog> itself fills the viewport and is the backdrop, so a click on it (outside the panel) closes. */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 32px var(--hf-gutter);
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(35 35 35 / 0.55);
+  color: var(--hf-dark);
+  animation: modal-fade 200ms var(--hf-ease-out);
+}
+.modal::backdrop {
+  background: transparent;
+}
+.modal__panel {
+  position: relative;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  border-radius: 12px;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-lift);
+  overflow: hidden;
+  animation: modal-up 280ms var(--hf-ease-out);
+}
+.modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+}
+.modal__close:hover,
+.modal__close:active {
+  background: var(--hf-sunk);
+}
+
+/* Full-screen sheet (`sheet`): the owner sets it at phone width and in the Phone companion. */
+.modal--sheet {
+  padding: 0;
+  background: var(--hf-surface);
+}
+.modal--sheet .modal__panel {
+  width: 100%;
+  min-height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  padding-bottom: var(--hf-safe-bottom);
+  animation-name: modal-sheet-up;
+}
+.modal--sheet .modal__close {
+  position: fixed;
+  top: calc(12px + var(--hf-safe-top));
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0.6;
+  }
+}
+@keyframes modal-sheet-up {
+  from {
+    transform: translateY(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal__panel {
+    animation: none;
+  }
+}

@@ -1,0 +1,129 @@
+/* The Menu's quick view (QuickView.tsx), inside the modal panel (src/ui/modal.css). The meta row, ingredient
+   lists, nutrition table and allergen badges keep the Recipe page's styles (recipe.css). */
+
+.qv__hero {
+  position: relative;
+}
+.qv__photo {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+.qv__titles {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 48px 24px 18px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0));
+  color: #fff;
+}
+.qv__title {
+  margin: 0;
+  font-family: var(--hf-font-display);
+  font-size: var(--hf-text-32);
+  line-height: 1.1;
+}
+.qv__subtitle {
+  margin: 6px 0 0;
+  font-size: var(--hf-text-16);
+}
+
+.qv__body {
+  display: grid;
+  gap: 20px;
+  padding: 20px 24px 28px;
+}
+.qv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.qv__full {
+  margin-left: auto;
+}
+.qv__desc {
+  margin: 0;
+  font-size: var(--hf-text-16);
+  line-height: 1.55;
+}
+.qv__section h3 {
+  margin: 0 0 6px;
+  font-family: var(--hf-font-display);
+  font-size: var(--hf-text-20);
+}
+.qv__small {
+  margin: 0 0 8px;
+  font-size: var(--hf-text-14);
+}
+.qv__cols {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 768px) {
+  .qv__cols {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.qv__step-list {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.qv__step {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+}
+.qv__step-num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-green);
+  color: #fff;
+  font-weight: 700;
+}
+.qv__step-title {
+  margin: 4px 0 4px;
+  font-size: var(--hf-text-16);
+}
+.qv__step p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.qv__card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: var(--hf-muted);
+}
+.qv__writing-note {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: var(--hf-radius-button);
+  background: var(--hf-sunk);
+}
+.qv__writing-note p {
+  margin: 0 0 12px;
+}
+
+/* Full-screen sheet: the photo is shorter so the actions show without scrolling. */
+.modal--sheet .qv__photo {
+  aspect-ratio: 4 / 3;
+}
+.modal--sheet .qv__title {
+  font-size: var(--hf-text-24);
+}
+.modal--sheet .qv__body {
+  padding: 16px var(--hf-gutter) 28px;
+}
+.modal--sheet .qv__full {
+  margin-left: 0;
+}

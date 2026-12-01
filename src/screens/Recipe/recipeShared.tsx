@@ -1,11 +1,14 @@
-// Shared by the Recipe page and cook mode (ticket #9): loading a Recipe (polling while the Agent writes it),
-// the people count the cook chose, step text with bold ingredient names, an ingredient's "contains" mark, and a
-// few icons of their own.
+// Shared by the Recipe page, cook mode (ticket #9) and the Menu's quick view (ticket #61): loading a Recipe (polling
+// while the Agent writes it), the people count the cook chose, step text with bold ingredient names, an ingredient's
+// "contains" mark, the meta row, the ingredient lists with the Pantry split, the nutrition table, the allergen
+// badges, the "being written" note with Write it now, and a few icons of their own.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import type { Ingredient, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
+import type { Ingredient, Nutrition, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
 import { PEOPLE } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { highlight } from "../../lib/cook";
+import { formatAmount, minutesLabel, num } from "../../lib/format";
+import { Icon } from "../../ui/Icon";
 
 const PEOPLE_KEY = (id: RecipeId) => `hellofork.people.${id}`;
 
@@ -164,6 +167,154 @@ export const allergenLabel = (a: string) => ALLERGEN_LABEL[a] ?? a;
 export function ContainsMark({ allergens }: { allergens?: readonly string[] }) {
   if (!allergens?.length) return null;
   return <span className="contains-mark">Contains {allergens.map((a) => allergenLabel(a).toLowerCase()).join(", ")}</span>;
+}
+
+/** Total time, prep time, calories and difficulty, with their icons. */
+export function RecipeMeta({ recipe }: { recipe: Pick<Recipe, "totalMinutes" | "prepMinutes" | "nutrition" | "difficulty"> }) {
+  return (
+    <dl className="rx-meta">
+      <div>
+        <dt>
+          <Icon name="clock" size={22} /> Total time
+        </dt>
+        <dd>{minutesLabel(recipe.totalMinutes)}</dd>
+      </div>
+      <div>
+        <dt>
+          <Glyph name="knife" /> Prep time
+        </dt>
+        <dd>{minutesLabel(recipe.prepMinutes)}</dd>
+      </div>
+      <div>
+        <dt>
+          <Glyph name="flame" /> Calories
+        </dt>
+        <dd>{Math.round(recipe.nutrition.energyKcal)} kcal</dd>
+      </div>
+      <div>
+        <dt>
+          <Glyph name="gauge" /> Difficulty
+        </dt>
+        <dd>{DIFFICULTY_LABEL[recipe.difficulty]}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function IngredientRow({ ing }: { ing: Ingredient }) {
+  return (
+    <li className="rx-ing">
+      <span className="rx-ing__amount num">{formatAmount(ing.amount, ing.unit)}</span>
+      <span className="rx-ing__name">
+        {ing.name}
+        {ing.note ? <span className="rx-ing__note"> · {ing.note}</span> : null}
+        <ContainsMark allergens={ing.contains} />
+      </span>
+    </li>
+  );
+}
+
+/** The ingredients in the box, then the Pantry items under "Not included in your delivery" (an `h3`, or `Sub`). */
+export function IngredientLists({ ingredients, Sub = "h3" }: { ingredients: Ingredient[]; Sub?: "h3" | "h4" }) {
+  const inBox = ingredients.filter((i) => !i.pantry);
+  const pantry = ingredients.filter((i) => i.pantry);
+  return (
+    <>
+      <ul className="rx-ing-list" aria-label="In your box">
+        {inBox.map((i) => (
+          <IngredientRow key={i.id} ing={i} />
+        ))}
+      </ul>
+      {pantry.length ? (
+        <>
+          <Sub className="rx-sub">Not included in your delivery</Sub>
+          <ul className="rx-ing-list rx-ing-list--pantry" aria-label="Not included in your delivery">
+            {pantry.map((i) => (
+              <IngredientRow key={i.id} ing={i} />
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+const NUTRITION: { key: keyof Nutrition; label: string; unit: string }[] = [
+  { key: "energyKcal", label: "Calories", unit: "kcal" },
+  { key: "fatG", label: "Fat", unit: "g" },
+  { key: "saturatedFatG", label: "Saturated Fat", unit: "g" },
+  { key: "carbohydrateG", label: "Carbohydrate", unit: "g" },
+  { key: "sugarG", label: "Sugar", unit: "g" },
+  { key: "dietaryFiberG", label: "Dietary Fiber", unit: "g" },
+  { key: "proteinG", label: "Protein", unit: "g" },
+  { key: "cholesterolMg", label: "Cholesterol", unit: "mg" },
+  { key: "sodiumMg", label: "Sodium", unit: "mg" },
+];
+
+/** Nutrition per serving. */
+export function NutritionTable({ nutrition }: { nutrition: Nutrition }) {
+  return (
+    <table className="rx-nutrition">
+      <tbody>
+        {NUTRITION.map((n) => (
+          <tr key={n.key}>
+            <th scope="row">{n.label}</th>
+            <td className="num">
+              {num(Math.round(nutrition[n.key]))} {n.unit}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The Recipe's allergens as badges, or a line saying it has none of the 9 major ones. */
+export function AllergenBadges({ allergens }: { allergens: readonly string[] }) {
+  return allergens.length ? (
+    <ul className="rx-allergens">
+      {allergens.map((a) => (
+        <li key={a} className="badge">
+          {allergenLabel(a)}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className="muted">None of the 9 major allergens.</p>
+  );
+}
+
+/** The Recipe isn't saved yet: being written, waiting in the queue, or failed. "Write it now" starts it
+ *  (`recipe.write`) unless the Agent is already on it. */
+export function WritingNote({ id, card }: { id: RecipeId; card: RecipeCard | null }) {
+  const { recipe } = useAdapters();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const status = card?.recipeStatus ?? null;
+  const writing = status === "writing" || busy;
+  const write = () => {
+    setBusy(true);
+    setError(null);
+    recipe
+      .write(id)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <>
+      <p className="muted">
+        {status === "failed"
+          ? "Your AI couldn't write this recipe. Try again."
+          : status === "writing"
+            ? "Your AI is writing this recipe. It shows up here as soon as it's ready."
+            : "Your AI writes this recipe soon. It shows up here as soon as it's ready."}
+      </p>
+      {error ? <p className="notice notice--danger">{error}</p> : null}
+      <button type="button" className="btn btn--secondary" disabled={writing} onClick={write}>
+        {writing ? "Writing it now" : status === "failed" ? "Try again" : "Write it now"}
+      </button>
+    </>
+  );
 }
 
 /** Icons the shared kit doesn't have, drawn on its 24px grid with its stroke. */
