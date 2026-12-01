@@ -285,7 +285,9 @@ fn the_demo_menu_follows_the_plan_and_is_the_same_twice() {
 async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
     let plan = plan();
     let (_dir, w) = demo_writer(&plan).await;
-    let week = this_week();
+    // Its own week: running swaps are tracked per week for the whole process, so a swap here would refuse
+    // another test's Menu on this week ("still swapping a recipe").
+    let week = weeks::shift(&this_week(), 8).unwrap();
     let menu = write_menu(&w, &week).await;
     assert_eq!(menu.status, MenuStatus::Ready);
     assert_eq!(menu.cards.len(), 18);
