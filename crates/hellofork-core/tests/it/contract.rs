@@ -197,6 +197,8 @@ const BUILT: &[&str] = &[
     "recipe.shareText",
     // Ticket #110 (Similar recipes): tests/it/similar.rs.
     "recipe.similar",
+    // Ticket #107 (Price estimates): tests/it/prices.rs.
+    "menu.priceEstimate",
     // Ticket #13 (Phone companion): tests/it/companion.rs. phone.start opens a server on the network.
     "phone.start",
     "phone.stop",

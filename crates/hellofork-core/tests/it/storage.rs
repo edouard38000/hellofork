@@ -419,8 +419,10 @@ async fn cards_recipes_pictures_and_swaps() {
         card.picture, drawn,
         "the fixture card holds the core's picture"
     );
-    // Badges come from a written Recipe's nutrition: none while the card is only a card.
+    // Badges come from a written Recipe's nutrition: none while the card is only a card. So does the Price
+    // estimate (ticket #107).
     card.badges = Vec::new();
+    card.price_estimate = None;
     let menu = store.menu("2026-W50").await.unwrap();
     assert_eq!(menu.status, MenuStatus::Writing);
     assert_eq!(menu.job_id.as_deref(), Some("j_menu_w50"));
@@ -457,6 +459,12 @@ async fn cards_recipes_pictures_and_swaps() {
         "{:?}",
         written.badges
     );
+    // ... and its Recipe's Price estimate (ticket #107).
+    assert_eq!(
+        written.price_estimate,
+        hellofork_core::prices::recipe_estimate(&recipe.draft)
+    );
+    assert!(written.price_estimate.is_some());
 
     // A swap keeps the place and moves the pick to the new card.
     let second = cards().remove(1);

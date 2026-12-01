@@ -109,6 +109,16 @@
 .plan__main h2 {
   font-size: var(--hf-text-h2);
 }
+/* Ticket #107: the plan size's Price estimate. */
+.plan__price {
+  margin-top: 24px;
+}
+.plan__price p {
+  margin: 0;
+}
+.plan__price-note {
+  font-size: var(--hf-text-small);
+}
 .plan__size h2 {
   font-size: var(--hf-text-body);
   margin-bottom: 10px;

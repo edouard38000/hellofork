@@ -2,8 +2,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Difficulty, DishPicture, NutritionGoal, OrderResult, Origin, Preference, RecipeId, Timestamp,
-    WeekId,
+    Difficulty, DishPicture, NutritionGoal, OrderResult, Origin, Preference, PriceEstimate,
+    RecipeId, Timestamp, WeekId,
 };
 
 /// Where a week sits: before this week, this week, or one of the next two.
@@ -125,6 +125,11 @@ pub struct RecipeCard {
     /// ([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.
     #[serde(default)]
     pub badges: Vec<GoalBadge>,
+    /// Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked
+    /// out by the core whenever a card is read; `null` until the Recipe is written or when none of its
+    /// ingredients can be priced.
+    #[serde(default)]
+    pub price_estimate: Option<PriceEstimate>,
     pub recipe_status: RecipeStatus,
     pub origin: Origin,
     /// Marked as cooked in this card's week.

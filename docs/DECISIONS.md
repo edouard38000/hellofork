@@ -86,6 +86,23 @@ Trade-off: a cook who salts heavily eats more than this; one who skips salt eats
 (used when the table can't work sodium out) is left as the Agent gave it. A measured salt line counts its own amount
 on top of the default when the Recipe also salts to taste.
 
+## ADR-009 Price estimates from bundled public prices, never from Instacart
+Status: Accepted
+Decision: Every price HelloFork shows is a Price estimate the core works out from a bundled table of public US
+average retail prices (BLS Average Price Data, USDA ERS Fruit and Vegetable Prices, `crates/hellofork-core/data/PRICES.md`),
+with Grocy's formula (amount used × price per unit, after unit conversion). A serving prorates its non-Pantry
+ingredients; the Box counts whole packages of its Order lines. Every figure says "estimate" ("partial estimate" when
+something in it has no public price), and every screen showing one also says "Instacart shows the real total". The
+Save money goal ranks fully priced recipes cheapest first, then partial estimates, then recipes with none. No premium
+surcharges or sold-out recipes (PARITY a parity row, a parity row).
+Why: ticket #107 (spec #103): the Agent can't see Instacart's search prices and its developer platform returns none;
+HelloFork never checks out or pays (ADR-003, ADR-004), and a paid price API is out of the question.
+Trade-off: a national average, not the person's Store; fish, oils, spices and sauces have no public price, so many
+recipes show a partial estimate, and a partial figure can look far too low (salmon without the salmon). A serving
+prorates while the Box buys whole packages, so a Box's per-serving figure runs above its recipes'; an ingredient with no
+amount (to taste) adds nothing to a serving but one package to the Box. A card gets its estimate once its Recipe is
+written, so Save money reorders a real Agent's Menu only among cards with one.
+
 <!--
 ## ADR-NNN <title>
 Status: Accepted | Proposed

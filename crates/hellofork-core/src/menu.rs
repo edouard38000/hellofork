@@ -761,6 +761,7 @@ pub fn cards_from_draft(
             label: None,
             picture: crate::pictures::dish(&title, &subtitle, &main_protein),
             badges: Vec::new(),
+            price_estimate: None,
             title,
             subtitle,
             total_minutes: d.total_minutes,
@@ -816,7 +817,11 @@ pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
     for card in &mut menu.cards {
         card.badges = crate::goals::for_plan(&card.badges, &nutrition_goals);
     }
-    menu.suggested_picks = suggested_picks(&menu.cards, &prefs);
+    // Ticket #107: the Save money goal takes the cheapest Price estimates first.
+    let save_money = plan
+        .as_ref()
+        .is_some_and(|p| p.goals.contains(&Goal::SaveMoney));
+    menu.suggested_picks = suggested_picks(&menu.cards, &prefs, save_money);
     menu.note = match &plan {
         Some(plan) if store.settings().await?.agent == Some(AgentKind::Demo) => {
             demo_note(&menu, plan)
@@ -914,16 +919,38 @@ pub fn card_label(card: &RecipeCard, cooked_before: bool) -> Option<CardLabel> {
 }
 
 /// Every card id once, in the order "Pick for me" takes them: the cards fitting the Plan's first preference,
-/// then those fitting its next one, and so on, then every other card; each group in display order.
-pub fn suggested_picks(cards: &[RecipeCard], prefs: &[Preference]) -> Vec<RecipeId> {
+/// then those fitting its next one, and so on, then every other card; each group in display order. With the
+/// Save money goal (`cheapest_first`, ticket #107), each group runs from the cheapest full Price estimate per
+/// serving up, then partial estimates (cheapest first: they leave out what can't be priced, often the main
+/// protein), then cards without one (a card gets its estimate once its Recipe is written), ties in display order.
+pub fn suggested_picks(
+    cards: &[RecipeCard],
+    prefs: &[Preference],
+    cheapest_first: bool,
+) -> Vec<RecipeId> {
     let mut order: Vec<RecipeId> = Vec::with_capacity(cards.len());
     let mut seen = HashSet::new();
-    let fitting = prefs
+    let groups = prefs
         .iter()
-        .flat_map(|p| cards.iter().filter(move |c| c.preferences.contains(p)));
-    for card in fitting.chain(cards.iter()) {
-        if seen.insert(card.id.as_str()) {
-            order.push(card.id.clone());
+        .map(|p| cards.iter().filter(|c| c.preferences.contains(p)).collect())
+        .chain(std::iter::once(cards.iter().collect::<Vec<_>>()));
+    for mut group in groups {
+        if cheapest_first {
+            // A stable sort: equal prices keep display order.
+            // Full estimates, then partial ones, then none; cheapest first within each.
+            let key = |c: &RecipeCard| match &c.price_estimate {
+                Some(e) => (u8::from(e.partial), e.per_serving_usd),
+                None => (2, 0.0),
+            };
+            group.sort_by(|a: &&RecipeCard, b: &&RecipeCard| {
+                let ((ra, pa), (rb, pb)) = (key(a), key(b));
+                ra.cmp(&rb).then(pa.total_cmp(&pb))
+            });
+        }
+        for card in group {
+            if seen.insert(card.id.as_str()) {
+                order.push(card.id.clone());
+            }
         }
     }
     order
@@ -1164,10 +1191,11 @@ mod tests {
         let order = suggested_picks(
             &cards,
             &[Preference::MeatAndVeggies, Preference::QuickAndEasy],
+            false,
         );
         assert_eq!(order, [ids[3], ids[1], ids[0], ids[2]]);
         // No preferences: display order.
-        assert_eq!(suggested_picks(&cards, &[]), ids);
+        assert_eq!(suggested_picks(&cards, &[], false), ids);
     }
 
     #[test]

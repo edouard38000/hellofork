@@ -282,3 +282,16 @@ test("Demo mode's empty Menu says demo recipes are written, not that your Agent 
   expect(await screen.findByText("Demo mode writes about 9 demo recipes that fit your plan. You pick 3.")).toBeInTheDocument();
   expect(screen.queryByText(/Your Agent/)).not.toBeInTheDocument();
 });
+
+test("each card shows the core's Price estimate per serving, always called an estimate (#107)", async () => {
+  renderMenu("2026-W49");
+  await screen.findByRole("article", { name: "Honey Garlic Chicken" });
+  // Something in it has no public price (honey, soy sauce): a partial estimate.
+  expect(within(card("Honey Garlic Chicken")).getByText("$2.58 per serving · partial estimate")).toBeInTheDocument();
+  expect(within(card("Black Bean & Sweet Potato Tacos")).getByText("$2.37 per serving · estimate")).toBeInTheDocument();
+  // A card whose Recipe isn't written yet has no figure at all.
+  expect(within(card("Steak Fajita Bowls")).queryByText(/per serving/)).not.toBeInTheDocument();
+  // Every figure on the screen says it is an estimate.
+  for (const price of screen.getAllByText(/\$\d+\.\d\d per serving/)) expect(price.textContent).toMatch(/· (partial )?estimate$/);
+  expect(screen.getByText(/Prices are estimates\..*Instacart shows the real total\./)).toBeInTheDocument();
+});

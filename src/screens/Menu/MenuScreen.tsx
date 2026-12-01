@@ -12,6 +12,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { CARD_LABELS, NUTRITION_GOALS, PREFERENCES, type CardLabel, type GoalBadge, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
+import { PRICE_SOURCE, REAL_TOTAL_NOTE, servingLabel } from "../../lib/price";
 import { href, navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
@@ -166,6 +167,12 @@ function Card({
           {meta}
           <span className="mcard__cal"> · {card.calories} cal</span>
         </span>
+        {/* Ticket #107: the core's Price estimate, never a real price. */}
+        {card.priceEstimate ? (
+          <span className="mcard__price" title={`${PRICE_SOURCE} ${REAL_TOTAL_NOTE}`}>
+            {servingLabel(card.priceEstimate)}
+          </span>
+        ) : null}
         <div className="mcard__actions">
           <button type="button" className="btn btn--ghost mcard__swap" onClick={onSwap} disabled={swapping || busy} aria-label={`Swap ${card.title}`}>
             <Icon name="refresh" size={18} /> Swap
@@ -489,6 +496,11 @@ function MenuView({ week, hasPlan, demo }: { week: WeekSummary; hasPlan: boolean
             ))}
           </div>
           {shown.length === 0 && cards.length > 0 ? <p className="muted menu-none">No recipes match these filters.</p> : null}
+          {shown.some((c) => c.priceEstimate) ? (
+            <p className="muted menu-prices">
+              Prices are estimates. {PRICE_SOURCE} {REAL_TOTAL_NOTE}
+            </p>
+          ) : null}
           {open ? (
             <QuickView
               key={open.id}

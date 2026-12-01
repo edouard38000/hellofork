@@ -260,6 +260,11 @@
   font-size: var(--hf-text-small);
   color: var(--hf-muted);
 }
+/* Ticket #107: the Price estimate. */
+.mcard__price {
+  font-size: var(--hf-text-small);
+  color: var(--hf-muted);
+}
 .mcard__actions {
   display: flex;
   justify-content: space-between;
@@ -422,4 +427,9 @@
 }
 .goal-badge__icon {
   flex: none;
+}
+/* Ticket #107: where the cards' Price estimates come from. */
+.menu-prices {
+  margin: 16px 0 0;
+  font-size: var(--hf-text-small);
 }

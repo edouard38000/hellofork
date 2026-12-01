@@ -409,6 +409,7 @@ fn a_merged_fill_list_line_records_every_box_line_it_stands_for() {
             line("Honey", "honey", Some(1.0), Unit::Tsp, false),
             line("Salt", "salt", None, Unit::ToTaste, true),
         ],
+        price_estimate: None,
     };
     let fill = fill_list(&run::fill_sources(&b));
     assert_eq!(queries(&fill), ["onion", "garlic", "lemons", "honey"]);
@@ -492,6 +493,7 @@ fn line(name: &str, phrase: &str, amount: Option<f64>, unit: Unit, pantry: bool)
         search_phrase: phrase.into(),
         count: 1,
         needs: None,
+        price_usd: None,
     }
 }
 
@@ -513,6 +515,7 @@ fn week_box() -> WeekBox {
             ),
             line("Salt", "salt", None, Unit::ToTaste, true),
         ],
+        price_estimate: None,
     }
 }
 

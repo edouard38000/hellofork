@@ -14,6 +14,7 @@ pub mod nutrition;
 pub mod order;
 pub mod past_weeks;
 pub mod pictures;
+pub mod prices;
 pub mod recipes;
 pub mod schema;
 pub mod secret_file;

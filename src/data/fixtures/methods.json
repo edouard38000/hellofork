@@ -19,6 +19,7 @@
     "menu.listPastWeeks",
     "menu.addToWeek",
     "menu.markOrdered",
+    "menu.priceEstimate",
     "recipe.get",
     "recipe.write",
     "recipe.scale",

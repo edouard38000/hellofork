@@ -440,3 +440,19 @@ test("goals and nutrition goals stop at 3 with the limit message; Skip and Back 
 test("splits the avoid list on commas and lines", () => {
   expect(splitAvoid(" cilantro, pork ,\nno mushrooms,, ")).toEqual(["cilantro", "pork", "no mushrooms"]);
 });
+
+test("the size step and the summary show the plan's typical week as a Price estimate (#107)", async () => {
+  location.hash = "#/plan?step=2";
+  renderPicker();
+  await onStep(2, "How many are you cooking for?");
+  // 2 people × 3 recipes × the core's typical $3.15 a serving.
+  expect(await screen.findByText("About $18.90 a week · $3.15 per serving · estimate")).toBeInTheDocument();
+  expect(screen.getAllByText(/Instacart shows the real total\./).length).toBeGreaterThan(0);
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "4" }));
+  expect(await screen.findByText("About $37.80 a week · $3.15 per serving · estimate")).toBeInTheDocument();
+
+  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  await onStep(SUMMARY_STEP, "Your plan");
+  const summary = within(screen.getByRole("region", { name: "Plan summary" }));
+  expect(summary.getByText("$37.80 a week · $3.15 per serving · estimate")).toBeInTheDocument();
+});

@@ -13,5 +13,6 @@ export function createMenuAdapter(t: Transport): MenuAdapter {
     listPastWeeks: () => t.call("menu.listPastWeeks"),
     addToWeek: (recipeId: RecipeId, week: WeekId) => t.call("menu.addToWeek", { recipeId, week }),
     markOrdered: (week: WeekId, ordered: boolean) => t.call("menu.markOrdered", { week, ordered }),
+    priceEstimate: (people: number, recipesPerWeek: number) => t.call("menu.priceEstimate", { people, recipesPerWeek }),
   };
 }

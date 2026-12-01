@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import type { Box, BoxLine, WeekId } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
 import { formatAmount } from "../../lib/format";
+import { PRICE_SOURCE, REAL_TOTAL_NOTE, estimateWord, usd } from "../../lib/price";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
@@ -123,6 +124,19 @@ function BoxView({ week }: { week: WeekId }) {
           {got} of {orderLines.length} ticked
         </span>
       </p>
+
+      {/* Ticket #107: the core's Price estimate of the Order lines, never a real price. */}
+      {data.priceEstimate ? (
+        <p className="box__price" aria-label="Price estimate">
+          <span>
+            <strong className="num">{usd(data.priceEstimate.totalUsd)}</strong> for the week ·{" "}
+            <span className="num">{usd(data.priceEstimate.perServingUsd)}</span> per serving · {estimateWord(data.priceEstimate)}
+          </span>
+          <span className="muted box__price-note">
+            {PRICE_SOURCE} Pantry items count once you add them to your order. {REAL_TOTAL_NOTE}
+          </span>
+        </p>
+      ) : null}
 
       <PickHoldNotice hold={hold} week={week} />
 

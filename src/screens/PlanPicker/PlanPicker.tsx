@@ -27,6 +27,7 @@ import {
   type Tastes,
 } from "../../contract";
 import { useAdapters } from "../../adapters";
+import { PRICE_SOURCE, REAL_TOTAL_NOTE, weekLabel } from "../../lib/price";
 import { goToStep, navigate, parseStep, stepHref, useStep } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
@@ -339,6 +340,14 @@ function PlanSteps({ initial }: { initial: Draft }) {
   const valid = plan.preferences.length > 0;
   const full = plan.preferences.length >= MAX_PREFERENCES;
   const sum = summarize(draft);
+  // Ticket #107: the plan size's typical week as a Price estimate (the core's bundled prices, no Agent).
+  const price = useAsync(() => menu.priceEstimate(plan.people, plan.recipesPerWeek), [menu, plan.people, plan.recipesPerWeek]);
+  const priceText = price.data ? weekLabel(price.data) : null;
+  const priceNote = priceText ? (
+    <p className="muted plan__price-note">
+      {PRICE_SOURCE} {REAL_TOTAL_NOTE}
+    </p>
+  ) : null;
 
   async function save() {
     if (!valid) return;
@@ -445,6 +454,12 @@ function PlanSteps({ initial }: { initial: Draft }) {
               <Segmented<number> label="Recipes per week" options={RECIPES_PER_WEEK} value={plan.recipesPerWeek} onChange={(recipesPerWeek) => set({ recipesPerWeek })} />
             </div>
           </div>
+          {priceText ? (
+            <div className="plan__price" aria-label="Price estimate">
+              <p>About {priceText}</p>
+              {priceNote}
+            </div>
+          ) : null}
         </Question>
       );
       break;
@@ -595,6 +610,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
             <p className="plan__big">{sum.meals}</p>
             <dl className="plan__facts">
               <Fact term="Total servings" value={String(sum.servings)} edit={stepOf("size")} />
+              {priceText ? <Fact term="Price" value={priceText} edit={stepOf("size")} /> : null}
               <Fact term="Preferences" value={sum.preferences} edit={stepOf("preferences")} />
               <Fact term="Goals" value={sum.goals} edit={stepOf("goals")} />
               <Fact term="Nutrition goals" value={sum.nutritionGoals} edit={stepOf("nutrition_goals")} />
@@ -603,6 +619,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
               <Fact term="Dislikes" value={sum.dislikes} edit={stepOf("cuisines")} />
               <Fact term="Avoid" value={sum.avoid} edit={stepOf("avoid")} />
             </dl>
+            {priceNote}
           </div>
         </Question>
       );
@@ -640,6 +657,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
           <p className="plan__big">{sum.meals}</p>
           <dl className="plan__facts">
             <Fact term="Total servings" value={String(sum.servings)} />
+            {priceText ? <Fact term="Price" value={priceText} /> : null}
             <Fact term="Preferences" value={sum.preferences} />
             <Fact term="Goals" value={sum.goals} />
             <Fact term="Nutrition goals" value={sum.nutritionGoals} />
@@ -648,6 +666,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
             <Fact term="Dislikes" value={sum.dislikes} />
             <Fact term="Avoid" value={sum.avoid} />
           </dl>
+          {priceText ? <p className="muted plan__price-note">{REAL_TOTAL_NOTE}</p> : null}
         </aside>
       )}
 

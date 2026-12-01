@@ -1,0 +1,63 @@
+source	usd	grams	basis	period	item
+bls:701111	0.548	453.592	lb	2025-11..2026-10	Flour, white, all purpose, per lb
+bls:701312	1.083	453.592	lb	2025-11..2026-10	Rice, white, long grain, uncooked, per lb
+bls:701322	1.347	453.592	lb	2025-11..2026-10	Spaghetti and macaroni, per lb
+bls:702111	1.831	453.592	lb	2025-11..2026-10	Bread, white, pan, per lb
+bls:703111	6.713	453.592	lb	2025-11..2026-10	Ground chuck, 100% beef, per lb
+bls:703112	6.770	453.592	lb	2025-11..2026-10	Ground beef, 100% beef, per lb
+bls:703113	8.404	453.592	lb	2025-11..2026-10	Ground beef, lean and extra lean, per lb
+bls:703613	14.156	453.592	lb	2025-11..2026-10	Steak, sirloin, USDA Choice, boneless, per lb
+bls:704111	6.758	453.592	lb	2025-11..2026-10	Bacon, sliced, per lb
+bls:704212	4.543	453.592	lb	2025-11..2026-10	Chops, boneless, per lb
+bls:706212	1.731	453.592	lb	2025-11..2026-10	Chicken legs, bone-in, per lb
+bls:708111	2.386	600	dozen	2025-11..2026-10	Eggs, grade A, large, per doz. (12 x 50 g, USDA egg)
+bls:709112	4.138	3904	gallon	2025-11..2026-10	Milk, fresh, whole, fortified, per gal. (16 cups x 244 g, USDA whole milk)
+bls:710212	5.918	453.592	lb	2025-11..2026-10	Cheddar cheese, natural, per lb
+bls:711311	1.612	453.592	lb	2025-06..2026-09	Oranges, Navel, per lb
+bls:711412	2.056	453.592	lb	2025-11..2026-10	Lemons, per lb
+bls:712112	0.918	453.592	lb	2025-09..2026-10	Potatoes, white, per lb
+bls:712211	1.770	453.592	lb	2025-08..2026-10	Lettuce, iceberg, per lb
+bls:712311	2.084	453.592	lb	2025-11..2026-10	Tomatoes, field grown, per lb
+bls:715211	1.011	453.592	lb	2025-11..2026-10	Sugar, white, all sizes, per lb
+bls:FC3101	12.724	453.592	lb	2025-11..2026-10	All uncooked beef steaks, per lb
+bls:FD4101	3.688	453.592	lb	2025-11..2026-10	All other pork (excluding canned ham and luncheon slices), per lb
+bls:FF1101	4.161	453.592	lb	2025-11..2026-10	Chicken breast, boneless, per lb
+bls:FJ1101	3.551	3904	gallon	2025-11..2026-10	Milk, fresh, low-fat, reduced fat, skim, per gal. (16 cups x 244 g)
+bls:FJ4101	1.559	226.796	8 oz	2025-11..2026-10	Yogurt, per 8 oz
+bls:FL2101	3.484	453.592	lb	2025-11..2026-10	Lettuce, romaine, per lb
+bls:FS1101	4.126	453.592	lb	2025-11..2026-10	Butter, stick, per lb
+ers:apples	1.861	453.592	lb	2023	Apples, Fresh
+ers:asparagus	3.212	453.592	lb	2023	Asparagus, Fresh
+ers:avocados	2.262	453.592	lb	2023	Avocados, Fresh
+ers:broccoli	3.024	453.592	lb	2023	Broccoli heads, Fresh
+ers:brussels-sprouts	3.040	453.592	lb	2023	Brussels sprouts, Fresh
+ers:butternut-squash	1.271	453.592	lb	2023	Butternut squash, Fresh
+ers:cabbage-green	0.827	453.592	lb	2023	Cabbage, green, Fresh
+ers:cabbage-red	1.261	453.592	lb	2023	Cabbage, red, Fresh
+ers:canned-beans	1.310	453.592	lb	2023	Mean of the Canned black, blackeye, great northern, kidney, lima, navy and pinto beans rows
+ers:carrots	1.006	453.592	lb	2023	Carrots, raw whole, Fresh
+ers:cauliflower	2.124	453.592	lb	2023	Cauliflower heads, Fresh
+ers:celery	1.328	453.592	lb	2023	Celery, trimmed bunches, Fresh
+ers:corn	2.103	453.592	lb	2023	Corn, Fresh
+ers:corn-frozen	1.825	453.592	lb	2023	Corn, Frozen
+ers:cranberries-dried	5.264	453.592	lb	2023	Cranberries, Dried
+ers:cucumbers	1.093	453.592	lb	2023	Cucumbers with peel, Fresh
+ers:fresh-produce	2.133	453.592	lb	2023	Median of the 42 Fresh vegetable rows
+ers:green-beans	2.659	453.592	lb	2023	Green beans, Fresh
+ers:green-peas-frozen	2.191	453.592	lb	2023	Green peas, Frozen
+ers:green-peppers	1.503	453.592	lb	2023	Green peppers, Fresh
+ers:kale	3.571	453.592	lb	2023	Kale, Fresh
+ers:lentils	1.958	453.592	lb	2023	Lentils, Dried
+ers:mangoes	1.459	453.592	lb	2023	Mangoes, Fresh
+ers:mushrooms	4.155	453.592	lb	2023	Mushrooms, whole, Fresh
+ers:olives	5.989	453.592	lb	2023	Olives, Canned
+ers:onions	1.062	453.592	lb	2023	Onions, Fresh
+ers:peaches	2.457	453.592	lb	2023	Peaches, Fresh
+ers:pears	1.917	453.592	lb	2023	Pears, Fresh
+ers:pineapple	0.668	453.592	lb	2023	Pineapple, Fresh
+ers:raisins	4.328	453.592	lb	2023	Grapes (raisins), Dried
+ers:red-peppers	1.705	453.592	lb	2023	Red peppers, Fresh
+ers:spinach	4.500	453.592	lb	2023	Spinach, eaten raw, Fresh
+ers:sweet-potatoes	1.165	453.592	lb	2023	Sweet potatoes, Fresh
+ers:tomatoes-canned	1.208	453.592	lb	2023	Tomatoes, Canned
+ers:zucchini	1.639	453.592	lb	2023	Zucchini, Fresh

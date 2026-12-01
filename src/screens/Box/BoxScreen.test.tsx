@@ -198,3 +198,24 @@ test("each line shows its ingredient's icon from the bundled set (ticket #104)",
   expect(icon("Boneless skinless chicken breasts")).toMatch(/chicken\.svg|^data:image\/svg/);
   expect(icon("Garlic")).not.toBe(icon("Honey"));
 });
+
+const priceLine = () => screen.getByLabelText("Price estimate");
+
+test("the Box shows its Price estimate, total and per serving, partial when a line can't be priced (#107)", async () => {
+  renderBox("2026-W49");
+  await screen.findByText("Garlic");
+  expect(priceLine()).toHaveTextContent("$28.90 for the week · $4.82 per serving · partial estimate");
+  expect(priceLine()).toHaveTextContent("Instacart shows the real total.");
+});
+
+test("Pantry items stay out of the Price estimate until they are added to the order (#107)", async () => {
+  renderBox("2026-W49");
+  await screen.findByText("Sugar");
+  // Sugar is a Pantry item with a price ($1.01): not counted.
+  expect(priceLine()).toHaveTextContent("$28.90 for the week");
+  fireEvent.click(within(rowOf("Sugar")).getByRole("button", { name: "Add Sugar to order" }));
+  await waitFor(() => expect(priceLine()).toHaveTextContent("$29.91 for the week"));
+  // Garlic ($0.27) moved to the Pantry comes off the total.
+  fireEvent.click(within(rowOf("Garlic")).getByRole("button", { name: "Have Garlic: move to Pantry" }));
+  await waitFor(() => expect(priceLine()).toHaveTextContent("$29.64 for the week · $4.94 per serving · partial estimate"));
+});

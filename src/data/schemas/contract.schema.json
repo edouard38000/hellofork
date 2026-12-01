@@ -295,6 +295,25 @@
         ],
         "type": "string"
       },
+      "PriceEstimate": {
+        "description": "A Recipe's Price estimate (ticket #107): what one serving probably costs at the Store, worked out by the core\nfrom bundled public US average prices (`crate::prices`), never read from Instacart. Pantry items are left out.",
+        "properties": {
+          "partial": {
+            "description": "Some ingredient HelloFork can't price is left out of the figure: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "US dollars per serving, to the cent: the ingredients used, prorated (amount used × price per unit).",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
+      },
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
@@ -355,6 +374,18 @@
               "$ref": "#/$defs/Preference"
             },
             "type": "array"
+          },
+          "priceEstimate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriceEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked\nout by the core whenever a card is read; `null` until the Recipe is written or when none of its\ningredients can be priced."
           },
           "recipeStatus": {
             "$ref": "#/$defs/RecipeStatus"
@@ -646,6 +677,15 @@
             "description": "The person moved it between Pantry and the Order (overrides the staple list).",
             "type": "boolean"
           },
+          "priceUsd": {
+            "default": null,
+            "description": "Ticket #107: what the line costs in whole packages (`crate::prices::line_cost`), Pantry or not, so a\nline moved to the Order adds its figure; `null` when HelloFork can't price it.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "recipeIds": {
             "description": "The picked Recipes that use it.",
             "items": {
@@ -692,6 +732,31 @@
           "to_taste"
         ],
         "type": "string"
+      },
+      "WeekPriceEstimate": {
+        "description": "A week's Price estimate (ticket #107): the Box's, or the Plan's typical week.",
+        "properties": {
+          "partial": {
+            "description": "Some line HelloFork can't price is left out of the total: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "`total_usd` ÷ (people × recipes), to the cent.",
+            "format": "double",
+            "type": "number"
+          },
+          "totalUsd": {
+            "description": "US dollars for the week, to the cent. For a Box: whole packages of its non-Pantry lines.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "totalUsd",
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -708,6 +773,18 @@
         "maximum": 255,
         "minimum": 0,
         "type": "integer"
+      },
+      "priceEstimate": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/WeekPriceEstimate"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Ticket #107: the Box's Price estimate, its non-Pantry lines in whole packages (`crate::prices::box_estimate`);\n`null` when none of them can be priced."
       },
       "recipeIds": {
         "items": {
@@ -979,6 +1056,25 @@
         ],
         "type": "string"
       },
+      "PriceEstimate": {
+        "description": "A Recipe's Price estimate (ticket #107): what one serving probably costs at the Store, worked out by the core\nfrom bundled public US average prices (`crate::prices`), never read from Instacart. Pantry items are left out.",
+        "properties": {
+          "partial": {
+            "description": "Some ingredient HelloFork can't price is left out of the figure: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "US dollars per serving, to the cent: the ingredients used, prorated (amount used × price per unit).",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
+      },
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
@@ -1039,6 +1135,18 @@
               "$ref": "#/$defs/Preference"
             },
             "type": "array"
+          },
+          "priceEstimate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriceEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked\nout by the core whenever a card is read; `null` until the Recipe is written or when none of its\ningredients can be priced."
           },
           "recipeStatus": {
             "$ref": "#/$defs/RecipeStatus"
@@ -1692,6 +1800,25 @@
         ],
         "type": "string"
       },
+      "PriceEstimate": {
+        "description": "A Recipe's Price estimate (ticket #107): what one serving probably costs at the Store, worked out by the core\nfrom bundled public US average prices (`crate::prices`), never read from Instacart. Pantry items are left out.",
+        "properties": {
+          "partial": {
+            "description": "Some ingredient HelloFork can't price is left out of the figure: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "US dollars per serving, to the cent: the ingredients used, prorated (amount used × price per unit).",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
+      },
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
@@ -1752,6 +1879,18 @@
               "$ref": "#/$defs/Preference"
             },
             "type": "array"
+          },
+          "priceEstimate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriceEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked\nout by the core whenever a card is read; `null` until the Recipe is written or when none of its\ningredients can be priced."
           },
           "recipeStatus": {
             "$ref": "#/$defs/RecipeStatus"
@@ -2509,6 +2648,25 @@
         ],
         "type": "string"
       },
+      "PriceEstimate": {
+        "description": "A Recipe's Price estimate (ticket #107): what one serving probably costs at the Store, worked out by the core\nfrom bundled public US average prices (`crate::prices`), never read from Instacart. Pantry items are left out.",
+        "properties": {
+          "partial": {
+            "description": "Some ingredient HelloFork can't price is left out of the figure: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "US dollars per serving, to the cent: the ingredients used, prorated (amount used × price per unit).",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
+      },
       "Product": {
         "description": "The product the Agent put in the cart for a line, as Instacart named it.",
         "properties": {
@@ -2588,6 +2746,18 @@
               "$ref": "#/$defs/Preference"
             },
             "type": "array"
+          },
+          "priceEstimate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriceEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked\nout by the core whenever a card is read; `null` until the Recipe is written or when none of its\ningredients can be priced."
           },
           "recipeStatus": {
             "$ref": "#/$defs/RecipeStatus"
@@ -3808,6 +3978,25 @@
         ],
         "type": "string"
       },
+      "PriceEstimate": {
+        "description": "A Recipe's Price estimate (ticket #107): what one serving probably costs at the Store, worked out by the core\nfrom bundled public US average prices (`crate::prices`), never read from Instacart. Pantry items are left out.",
+        "properties": {
+          "partial": {
+            "description": "Some ingredient HelloFork can't price is left out of the figure: screens say \"partial estimate\".",
+            "type": "boolean"
+          },
+          "perServingUsd": {
+            "description": "US dollars per serving, to the cent: the ingredients used, prorated (amount used × price per unit).",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "perServingUsd",
+          "partial"
+        ],
+        "type": "object"
+      },
       "RecipeStatus": {
         "description": "Where a card's full Recipe stands.",
         "oneOf": [
@@ -3887,6 +4076,18 @@
           "$ref": "#/$defs/Preference"
         },
         "type": "array"
+      },
+      "priceEstimate": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PriceEstimate"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Ticket #107: its written Recipe's Price estimate per serving (`crate::prices::recipe_estimate`), worked\nout by the core whenever a card is read; `null` until the Recipe is written or when none of its\ningredients can be priced."
       },
       "recipeStatus": {
         "$ref": "#/$defs/RecipeStatus"

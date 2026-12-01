@@ -253,11 +253,14 @@ pub fn build_box(
         out.extend(entries.into_iter().map(|line| finish(line, marks)));
     }
 
+    // Ticket #107: whole packages of the lines bought, per serving of the picked Recipes.
+    let price_estimate = crate::prices::box_estimate(&out, people, recipes.len());
     WeekBox {
         week,
         people,
         recipe_ids: recipes.iter().map(|r| r.id.clone()).collect(),
         lines: out,
+        price_estimate,
     }
 }
 
@@ -280,6 +283,7 @@ fn finish(line: Line, marks: &BoxMarks) -> BoxLine {
         Some(moved) => (*moved, true),
         None => (line.pantry, false),
     };
+    let price_usd = crate::prices::line_cost(&line.name, amount, unit).map(crate::prices::cents);
     BoxLine {
         checked: marks.checked.contains(&id),
         id,
@@ -293,6 +297,7 @@ fn finish(line: Line, marks: &BoxMarks) -> BoxLine {
         search_phrase: line.search,
         count,
         needs,
+        price_usd,
     }
 }
 

@@ -12,6 +12,7 @@ mod order;
 mod phone;
 mod picture;
 mod plan;
+mod price;
 mod recipe;
 mod settings;
 
@@ -23,6 +24,7 @@ pub use order::*;
 pub use phone::*;
 pub use picture::*;
 pub use plan::*;
+pub use price::*;
 pub use recipe::*;
 pub use settings::*;
 

@@ -80,6 +80,8 @@ click away on Instacart. HelloFork ties the two together, for free.
   numbered steps, timers, and a screen that stays awake.
 - **Your Box:** every ingredient for the week's picks, merged and scaled, with Pantry items (salt, oil...) shown but
   left out of the Order.
+- **Price estimates:** what a serving, the week's Box and a Plan's week probably cost, from public US average prices
+  bundled with the app. Always labelled an estimate: Instacart shows the real total.
 - **Order:** your Agent fills your Instacart cart at your Store and hands back the checkout link. Agents that can't
   reach Instacart get a Store list with one Instacart search link per item.
 - **Video import:** paste an Instagram Reel, TikTok or YouTube link and the recipe lands on your Menu.
@@ -327,6 +329,10 @@ Project Link: [https://github.com/edouard38000/hellofork](https://github.com/edo
 * [USDA FoodData Central](https://fdc.nal.usda.gov/) (U.S. Department of Agriculture, Agricultural Research
   Service), SR Legacy and Foundation Foods, public domain (CC0): the nutrition table HelloFork works out each
   recipe's Nutrition Values from (`crates/hellofork-core/data/USDA.md`)
+* [U.S. Bureau of Labor Statistics Average Price Data](https://www.bls.gov/cpi/factsheets/average-prices.htm)
+  and [USDA ERS Fruit and Vegetable Prices](https://www.ers.usda.gov/data-products/fruit-and-vegetable-prices),
+  public domain: the typical US prices HelloFork's Price estimates come from
+  (`crates/hellofork-core/data/PRICES.md`)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the shape of this README
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

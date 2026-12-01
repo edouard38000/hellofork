@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{AgentKind, RecipeId, Timestamp, Unit, WeekId};
+use super::{AgentKind, RecipeId, Timestamp, Unit, WeekId, WeekPriceEstimate};
 
 /// The Instacart retailer that fills the cart.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -51,6 +51,10 @@ pub struct BoxLine {
     pub count: u32,
     /// The amount to check by hand when one product isn't the whole need ("1.5 lb"), or none.
     pub needs: Option<String>,
+    /// Ticket #107: what the line costs in whole packages (`crate::prices::line_cost`), Pantry or not, so a
+    /// line moved to the Order adds its figure; `null` when HelloFork can't price it.
+    #[serde(default)]
+    pub price_usd: Option<f64>,
 }
 
 /// The week's Box (`Box` in TS and the JSON Schema; `Box` is taken in Rust): every ingredient of the picked Recipes. Order lines are the lines with `pantry: false`.
@@ -62,6 +66,10 @@ pub struct WeekBox {
     pub people: u8,
     pub recipe_ids: Vec<RecipeId>,
     pub lines: Vec<BoxLine>,
+    /// Ticket #107: the Box's Price estimate, its non-Pantry lines in whole packages (`crate::prices::box_estimate`);
+    /// `null` when none of them can be priced.
+    #[serde(default)]
+    pub price_estimate: Option<WeekPriceEstimate>,
 }
 
 /// The person's answer when the Instacart cart already has items.

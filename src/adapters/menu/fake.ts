@@ -1,7 +1,7 @@
 // TEST-ONLY fake MenuAdapter over the shared fixtures.
 import type { Menu, MenuAdapter, PastWeek, Plan, Taste, WeekId } from "../../contract";
 import { CoreError, MAX_GOALS, proteinsFor } from "../../contract";
-import { type FakeStore, addJob, createFakeStore } from "../fixtures";
+import { type FakeStore, PLAN_PER_SERVING_USD, addJob, createFakeStore } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
   return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null, error: null, suggestedPicks: [], note: null };
@@ -80,8 +80,9 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
       if (!old) throw new CoreError("not_found", `${recipeId} is not on this Menu.`);
       // Like the core when its job ends: a new card in the old one's place, which takes its pick.
       const id = `r_swap_${store.seq + 1}`;
-      // Its Recipe isn't written yet, so it wears no badges (the core's card_row gives none without a Recipe).
-      const card = { ...old, id, title: `Swapped ${old.title}`, cooked: false, badges: [] };
+      // Its Recipe isn't written yet, so it wears no badges and has no Price estimate (the core's card_row gives
+      // neither without a Recipe).
+      const card = { ...old, id, title: `Swapped ${old.title}`, cooked: false, badges: [], priceEstimate: null };
       store.menus.set(week, {
         ...menu,
         cards: menu.cards.map((c) => (c.id === recipeId ? card : c)),
@@ -107,6 +108,12 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
       store.menus.set(week, next);
       return withBadges(store, next);
     },
+    // Like the core's `plan_estimate`: the typical serving × people × recipes, to the cent.
+    priceEstimate: async (people, recipesPerWeek) => ({
+      totalUsd: Math.round(PLAN_PER_SERVING_USD * people * recipesPerWeek * 100) / 100,
+      perServingUsd: PLAN_PER_SERVING_USD,
+      partial: false,
+    }),
     markOrdered: async (week, ordered) => {
       const at = store.weeks.findIndex((w) => w.id === week);
       if (at < 0) throw new CoreError("invalid_args", `not a week the fixtures know: ${week}`);

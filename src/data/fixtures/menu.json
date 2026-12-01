@@ -41,7 +41,11 @@
         "kind": "agent",
         "agent": "claude"
       },
-      "cooked": true
+      "cooked": true,
+      "priceEstimate": {
+        "partial": true,
+        "perServingUsd": 2.58
+      }
     },
     {
       "id": "r_sweet_potato_tacos",
@@ -86,7 +90,11 @@
         "kind": "agent",
         "agent": "claude"
       },
-      "cooked": false
+      "cooked": false,
+      "priceEstimate": {
+        "partial": false,
+        "perServingUsd": 2.37
+      }
     },
     {
       "id": "r_lemon_butter_salmon",
@@ -127,7 +135,11 @@
         "agent": "claude",
         "sourceUrl": "https://www.youtube.com/shorts/sample00001"
       },
-      "cooked": false
+      "cooked": false,
+      "priceEstimate": {
+        "partial": true,
+        "perServingUsd": 0.81
+      }
     },
     {
       "id": "r_steak_fajita_bowls",
@@ -161,7 +173,8 @@
         "kind": "agent",
         "agent": "claude"
       },
-      "cooked": false
+      "cooked": false,
+      "priceEstimate": null
     }
   ],
   "picks": [

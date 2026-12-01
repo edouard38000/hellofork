@@ -10,6 +10,10 @@ import recipesJson from "../data/fixtures/recipes.json";
 import settingsJson from "../data/fixtures/settings.json";
 import weeksJson from "../data/fixtures/weeks.json";
 
+/** Ticket #107: the core's typical Price estimate per serving for a Plan's week (`crate::prices::plan_estimate`);
+ *  the Rust test `prices::the_fixtures_hold_the_cores_prices` keeps it equal to the core's. */
+export const PLAN_PER_SERVING_USD = 3.15;
+
 export const fixtures = {
   box: boxJson as Box,
   jobs: jobsJson as Job[],

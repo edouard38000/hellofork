@@ -25,6 +25,15 @@
   padding: 0 12px;
   font-size: var(--hf-text-small);
 }
+/* Ticket #107: the Price estimate. */
+.box__price {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.box__price-note {
+  font-size: var(--hf-text-small);
+}
 .box__section {
   display: grid;
   gap: 12px;

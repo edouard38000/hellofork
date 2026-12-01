@@ -1,5 +1,5 @@
 // TEST-ONLY fake OrderAdapter over the shared fixtures: the cart question, then a done Order.
-import type { Box, OrderAdapter, OrderResult, Store, StoreList, WeekId } from "../../contract";
+import type { Box, BoxLine, OrderAdapter, OrderResult, Store, StoreList, WeekId, WeekPriceEstimate } from "../../contract";
 import { CoreError } from "../../contract";
 import { formatAmount } from "../../lib/format";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
@@ -8,14 +8,27 @@ import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 const storeUrl = (s: Store) => (s.source === "instacart" && /^[a-z0-9][a-z0-9_-]*$/.test(s.id) ? `https://www.instacart.com/store/${s.id}/storefront` : "https://www.instacart.com/");
 /** Like the core's `order.getResult`: a result without a checkout link reads back with the Store's page (#101). */
 const withLink = (r: OrderResult | null): OrderResult | null => (r && !r.checkoutUrl ? { ...r, checkoutUrl: storeUrl(r.store) } : r);
+/** Like the core's `box_estimate`: the Order lines' prices, per serving for people × recipes; null when none of
+ *  them is priced. */
+function boxEstimate(lines: BoxLine[], people: number, recipes: number): WeekPriceEstimate | null {
+  const order = lines.filter((l) => !l.pantry);
+  const priced = order.filter((l) => l.priceUsd !== null);
+  const servings = people * recipes;
+  if (!priced.length || !servings) return null;
+  const total = priced.reduce((s, l) => s + (l.priceUsd ?? 0), 0);
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  return { totalUsd: cents(total), perServingUsd: cents(total / servings), partial: priced.length < order.length };
+}
 const searchUrl = (phrase: string) => `https://www.instacart.com/store/s?k=${encodeURIComponent(phrase)}`;
 
 export function createFakeOrderAdapter(store: FakeStore = createFakeStore()): OrderAdapter {
-  const box = (week: WeekId): Box => store.boxes.get(week) ?? { week, people: store.plan?.people ?? 2, recipeIds: [], lines: [] };
+  const box = (week: WeekId): Box => store.boxes.get(week) ?? { week, people: store.plan?.people ?? 2, recipeIds: [], lines: [], priceEstimate: null };
   const setLine = (week: WeekId, lineId: string, patch: Partial<Box["lines"][number]>) => {
     const b = box(week);
     if (!b.lines.some((l) => l.id === lineId)) throw new CoreError("not_found", `No line ${lineId} in the ${week} Box.`);
-    const next = { ...b, lines: b.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l)) };
+    const lines = b.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l));
+    // Like the core, which rebuilds the Box: a Pantry move changes the Price estimate.
+    const next = { ...b, lines, priceEstimate: boxEstimate(lines, b.people, b.recipeIds.length) };
     store.boxes.set(week, next);
     return next;
   };

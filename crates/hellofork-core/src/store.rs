@@ -94,10 +94,12 @@ fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
             card.picture = crate::pictures::recipe_picture(&recipe.draft);
             crate::nutrition::derive(&mut recipe.draft);
             card.badges = crate::goals::badges(&recipe.draft.nutrition);
+            card.price_estimate = crate::prices::recipe_estimate(&recipe.draft);
         }
         None => {
             crate::pictures::dress_card(&mut card);
             card.badges = Vec::new();
+            card.price_estimate = None;
         }
     }
     Ok(card)

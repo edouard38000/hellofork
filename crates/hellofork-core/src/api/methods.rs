@@ -66,6 +66,8 @@ core_methods! {
     "menu.listPastWeeks" => list_past_weeks();
     "menu.addToWeek" => add_to_week(recipe_id: RecipeId, week: WeekId);
     "menu.markOrdered" => mark_ordered(week: WeekId, ordered: bool);
+    // Price estimates (ticket #107)
+    "menu.priceEstimate" => price_estimate(people: u8, recipes_per_week: u8);
     // Recipe (tickets #3, #9)
     "recipe.get" => get_recipe(id: RecipeId);
     "recipe.write" => write_recipe(id: RecipeId);

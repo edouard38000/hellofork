@@ -495,6 +495,30 @@ export interface RecipeCard {
   origin: Origin;
   /** Marked as cooked in this card's week. */
   cooked: boolean;
+  /** Ticket #107: what one serving probably costs, from the core's bundled public prices; null until its
+   *  Recipe is written, or when nothing in it can be priced. Always shown as an estimate. */
+  priceEstimate: PriceEstimate | null;
+}
+
+// ---- Price estimates (ticket #107) ----
+
+/** A Recipe's Price estimate: worked out by the core from public US average prices (BLS, USDA ERS), never
+ *  read from Instacart. Pantry items are left out. Screens always call it an estimate. */
+export interface PriceEstimate {
+  /** US dollars per serving, to the cent. */
+  perServingUsd: number;
+  /** Something HelloFork can't price is left out: screens say "partial estimate". */
+  partial: boolean;
+}
+
+/** A week's Price estimate: the Box's (whole packages of its Order lines), or a Plan's typical week. */
+export interface WeekPriceEstimate {
+  /** US dollars for the week, to the cent. */
+  totalUsd: number;
+  /** `totalUsd` ÷ (people × recipes), to the cent. */
+  perServingUsd: number;
+  /** Something HelloFork can't price is left out: screens say "partial estimate". */
+  partial: boolean;
 }
 
 /** What the Agent returns for one Menu card (JSON Schema: `hellofork-dev schema MenuDraft`). */
@@ -615,6 +639,9 @@ export interface BoxLine {
   count: number;
   /** The amount to check by hand ("1.5 lb"), or null. */
   needs: string | null;
+  /** Ticket #107: whole packages of this line at public average prices (US dollars, an estimate), or null
+   *  when HelloFork can't price it. Set on Pantry lines too, so moving one to the Order adds it. */
+  priceUsd: number | null;
 }
 
 /** The week's Box. */
@@ -623,6 +650,8 @@ export interface Box {
   people: number;
   recipeIds: RecipeId[];
   lines: BoxLine[];
+  /** Ticket #107: the Order lines' total and per serving, an estimate; null when none can be priced. */
+  priceEstimate: WeekPriceEstimate | null;
 }
 
 /** The answer when the Instacart cart already has items. */
@@ -891,6 +920,9 @@ export interface MenuAdapter {
   /** menu.markOrdered: the person marks the week Ordered, or takes the mark back (Past weeks' undo). An Ordered
    *  week shows in Past weeks. Ticket #112. */
   markOrdered(week: WeekId, ordered: boolean): Promise<WeekSummary>;
+  /** menu.priceEstimate (ticket #107): a Plan's typical week as a Price estimate, for the Plan picker; null when
+   *  the core can't price any recipe. Bundled public prices, no Agent. */
+  priceEstimate(people: number, recipesPerWeek: number): Promise<WeekPriceEstimate | null>;
 }
 
 /** Recipe: full Recipes, scaling, cooked marks, cook mode's keep-awake. Tickets #3, #9. */
@@ -1043,6 +1075,7 @@ export const CORE_METHODS = [
   "menu.listPastWeeks",
   "menu.addToWeek",
   "menu.markOrdered",
+  "menu.priceEstimate",
   "recipe.get",
   "recipe.write",
   "recipe.scale",

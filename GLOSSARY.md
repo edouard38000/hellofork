@@ -54,7 +54,7 @@ The person's 1 to 5 stars for a recipe they cooked, given on Cook's last screen,
 _Avoid_: review, score, like
 
 **Price estimate**:
-What a Box, a serving or a Recipe probably costs at the Store, worked out by HelloFork from typical prices, never read from Instacart. It is always shown as an estimate; the real total is the one Instacart shows at checkout.
+What a Box, a serving or a Recipe probably costs at the Store, worked out by HelloFork from typical prices, never read from Instacart. It is always shown as an estimate; the real total is the one Instacart shows at checkout. The core works it out from public US average prices bundled with the app (BLS, USDA ERS), leaving Pantry items out. A **partial estimate** is one that leaves out something HelloFork has no public price for (fish, oils, spices, sauces...).
 _Avoid_: price, cost (alone)
 
 **Similar recipes**:

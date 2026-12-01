@@ -24,6 +24,16 @@ impl Core {
         self.store().await?.list_weeks(weeks::today()).await
     }
 
+    /// `menu.priceEstimate` (ticket #107): A Plan's typical week as a Price estimate, for the Plan picker: the
+    /// demo recipes' typical cost per serving × `people` × `recipes_per_week`. Bundled public prices, no Agent.
+    pub async fn price_estimate(
+        &self,
+        people: u8,
+        recipes_per_week: u8,
+    ) -> Result<Option<WeekPriceEstimate>> {
+        Ok(crate::prices::plan_estimate(people, recipes_per_week))
+    }
+
     /// `menu.getMenu`: A week's Menu (status `empty` when none was written yet). Poll it while `writing`.
     /// A Menu whose writing job died with the last run of the app shows as failed, not writing forever; a failed
     /// Menu carries its reason, and every card its label (`crate::menu::view`).

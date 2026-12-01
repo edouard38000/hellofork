@@ -130,7 +130,27 @@ pub fn ranked(plan: &Plan) -> Vec<&'static RecipeDraft> {
         .filter(|r| fits(r, plan))
         .map(|r| (score(r), r))
         .collect();
-    // A stable sort: equal scores keep the set's order.
+    // Ticket #107: with the Save money goal, the cheaper half of the fitting recipes (by Price estimate per
+    // serving) score like a liked taste, and equal scores go cheapest first. A partial estimate leaves out what it
+    // can't price, often the main protein (fish, lamb, tofu), so it ranks like no estimate: last.
+    if plan.goals.contains(&Goal::SaveMoney) {
+        let price = |r: &RecipeDraft| {
+            crate::prices::recipe_estimate(r)
+                .filter(|e| !e.partial)
+                .map_or(f64::INFINITY, |e| e.per_serving_usd)
+        };
+        let mut prices: Vec<f64> = fitting.iter().map(|(_, r)| price(r)).collect();
+        prices.sort_by(f64::total_cmp);
+        if let Some(median) = prices.get(prices.len().saturating_sub(1) / 2).copied() {
+            for (score, r) in &mut fitting {
+                if price(r) <= median && median.is_finite() {
+                    *score += 5;
+                }
+            }
+        }
+        fitting.sort_by(|(_, a), (_, b)| price(a).total_cmp(&price(b)));
+    }
+    // A stable sort: equal scores keep the order above.
     fitting.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
     fitting.into_iter().map(|(_, r)| r).collect()
 }

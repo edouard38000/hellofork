@@ -21,7 +21,8 @@
       "checked": true,
       "searchPhrase": "boneless skinless chicken breast",
       "count": 1,
-      "needs": "12 oz"
+      "needs": "12 oz",
+      "priceUsd": 4.16
     },
     {
       "id": "jasmine rice|cup",
@@ -37,7 +38,8 @@
       "checked": false,
       "searchPhrase": "jasmine rice",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 1.08
     },
     {
       "id": "broccoli florets|oz",
@@ -53,7 +55,8 @@
       "checked": false,
       "searchPhrase": "broccoli florets",
       "count": 1,
-      "needs": "8 oz"
+      "needs": "8 oz",
+      "priceUsd": 3.02
     },
     {
       "id": "garlic|clove",
@@ -70,7 +73,8 @@
       "checked": false,
       "searchPhrase": "garlic",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.27
     },
     {
       "id": "honey|tbsp",
@@ -86,7 +90,8 @@
       "checked": false,
       "searchPhrase": "honey",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "soy sauce|tbsp",
@@ -102,7 +107,8 @@
       "checked": false,
       "searchPhrase": "soy sauce",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "rice vinegar|tbsp",
@@ -118,7 +124,8 @@
       "checked": false,
       "searchPhrase": "rice vinegar",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "scallions|count",
@@ -134,7 +141,8 @@
       "checked": false,
       "searchPhrase": "scallions",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.47
     },
     {
       "id": "cornstarch|tsp",
@@ -150,7 +158,8 @@
       "checked": false,
       "searchPhrase": "cornstarch",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.55
     },
     {
       "id": "sweet potato|count",
@@ -166,7 +175,8 @@
       "checked": false,
       "searchPhrase": "sweet potato",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.33
     },
     {
       "id": "black beans|can",
@@ -182,7 +192,8 @@
       "checked": false,
       "searchPhrase": "black beans canned",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 1.23
     },
     {
       "id": "flour tortillas|count",
@@ -198,7 +209,8 @@
       "checked": false,
       "searchPhrase": "flour tortillas",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 1.83
     },
     {
       "id": "red onion|count",
@@ -214,7 +226,8 @@
       "checked": false,
       "searchPhrase": "red onion",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.26
     },
     {
       "id": "limes|count",
@@ -230,7 +243,8 @@
       "checked": false,
       "searchPhrase": "lime",
       "count": 2,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.63
     },
     {
       "id": "sour cream|tbsp",
@@ -246,7 +260,8 @@
       "checked": false,
       "searchPhrase": "sour cream",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 1.56
     },
     {
       "id": "shredded monterey jack cheese|oz",
@@ -262,7 +277,8 @@
       "checked": false,
       "searchPhrase": "shredded monterey jack cheese",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 2.96
     },
     {
       "id": "cilantro|oz",
@@ -278,7 +294,8 @@
       "checked": false,
       "searchPhrase": "cilantro",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.27
     },
     {
       "id": "chili powder|tsp",
@@ -294,7 +311,8 @@
       "checked": false,
       "searchPhrase": "chili powder",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "ground cumin|tsp",
@@ -310,7 +328,8 @@
       "checked": false,
       "searchPhrase": "ground cumin",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "skin-on salmon fillets|oz",
@@ -326,7 +345,8 @@
       "checked": false,
       "searchPhrase": "salmon fillet",
       "count": 1,
-      "needs": "10 oz"
+      "needs": "10 oz",
+      "priceUsd": null
     },
     {
       "id": "orzo|cup",
@@ -342,7 +362,8 @@
       "checked": false,
       "searchPhrase": "orzo pasta",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "green beans|oz",
@@ -358,7 +379,8 @@
       "checked": false,
       "searchPhrase": "green beans",
       "count": 1,
-      "needs": "6 oz"
+      "needs": "6 oz",
+      "priceUsd": 2.66
     },
     {
       "id": "lemon|count",
@@ -374,7 +396,8 @@
       "checked": false,
       "searchPhrase": "lemon",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.26
     },
     {
       "id": "butter|tbsp",
@@ -390,7 +413,8 @@
       "checked": false,
       "searchPhrase": "unsalted butter",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 4.13
     },
     {
       "id": "grated parmesan cheese|cup",
@@ -406,7 +430,8 @@
       "checked": false,
       "searchPhrase": "grated parmesan cheese",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 2.96
     },
     {
       "id": "chicken broth|fl_oz",
@@ -422,7 +447,8 @@
       "checked": false,
       "searchPhrase": "chicken broth",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "fresh dill|tbsp",
@@ -438,7 +464,8 @@
       "checked": false,
       "searchPhrase": "fresh dill",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 0.27
     },
     {
       "id": "olive oil|tbsp",
@@ -456,7 +483,8 @@
       "checked": false,
       "searchPhrase": "olive oil",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "salt|to_taste",
@@ -474,7 +502,8 @@
       "checked": false,
       "searchPhrase": "salt",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "black pepper|to_taste",
@@ -490,7 +519,8 @@
       "checked": false,
       "searchPhrase": "black pepper",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     },
     {
       "id": "sugar|tsp",
@@ -506,7 +536,8 @@
       "checked": false,
       "searchPhrase": "sugar",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": 1.01
     },
     {
       "id": "red pepper flakes|pinch",
@@ -522,7 +553,13 @@
       "checked": false,
       "searchPhrase": "red pepper flakes",
       "count": 1,
-      "needs": null
+      "needs": null,
+      "priceUsd": null
     }
-  ]
+  ],
+  "priceEstimate": {
+    "partial": true,
+    "perServingUsd": 4.82,
+    "totalUsd": 28.9
+  }
 }
