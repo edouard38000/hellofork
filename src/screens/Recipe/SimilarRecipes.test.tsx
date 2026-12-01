@@ -1,7 +1,7 @@
 // The Recipe page's Similar recipes row (ticket #110) against the test-only fake adapters: the row shows the core's
 // cards with their dish pictures, hides when nothing is similar, and puts a recipe on a week's Menu. The ranking
 // itself is the core's (crates/hellofork-core/tests/it/similar.rs).
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { configure, fireEvent, getConfig, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import type { RecipeId } from "../../contract";
@@ -16,10 +16,23 @@ function renderRecipe(id: RecipeId, fakes = createFakeAdapters()) {
   return fakes;
 }
 
+// Every test here renders the whole Recipe page, and role queries over it are slow in jsdom. Under a loaded full run
+// (many workers at once) a first render went past Testing Library's 1 s default, and the row's find timed out (#135),
+// so the waits here get 5 s and each test 15 s, put back after the file even if test files ever share a worker.
+const asyncUtilTimeout = getConfig().asyncUtilTimeout;
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 15000 });
+afterAll(() => {
+  configure({ asyncUtilTimeout });
+  vi.resetConfig();
+});
+
 beforeEach(() => sessionStorage.clear());
 
 test("the row shows similar recipes the person already has, each opening its own page", async () => {
   renderRecipe("r_honey_garlic_chicken");
+  // The page first, then its row: the file's first test also pays the cold first render.
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
   const row = within(await screen.findByRole("list", { name: "Similar recipes" }));
   expect(screen.getByRole("heading", { level: 2, name: "Similar recipes" })).toBeInTheDocument();
   const card = within(row.getByRole("listitem", { name: "Lemon Butter Salmon" }));
