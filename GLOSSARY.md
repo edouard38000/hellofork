@@ -49,6 +49,10 @@ _Avoid_: ingest, scrape
 The recipes the person keeps, on this computer only: the ones they saved from a Menu and every recipe they imported from a video. A kept recipe can be rated and put on any later week.
 _Avoid_: favourites, saved recipes, library
 
+**Rating**:
+The person's 1 to 5 stars for a recipe they cooked, given on Cook's last screen, the Recipe page or Past weeks. It stays when the recipe leaves the Cookbook. The Agent's Menu prompt hears the high and low ones, and a recipe rated 1 or 2 never comes back on a new Menu.
+_Avoid_: review, score, like
+
 **Price estimate**:
 What a Box, a serving or a Recipe probably costs at the Store, worked out by HelloFork from typical prices, never read from Instacart. It is always shown as an estimate; the real total is the one Instacart shows at checkout.
 _Avoid_: price, cost (alone)

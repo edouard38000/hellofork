@@ -149,3 +149,18 @@ test("an Ordered week with no Order run just says Ordered", async () => {
   const week = within(await screen.findByRole("region", { name: "Nov 23 – 29" }));
   expect(week.getByText("3 recipes · 1 cooked · Ordered")).toBeInTheDocument();
 });
+
+test("each past Recipe can be rated from its card, and the same dish in another week agrees (#108)", async () => {
+  const fakes = renderPast((f) => {
+    // A second past week: the fake shows the same cards in both, so the chicken is there twice.
+    f.store.weeks.unshift({ ...f.store.weeks[0], id: "2026-W47", label: "Nov 16 – 22", ordered: false, orderedAt: null });
+  });
+  const cards = await screen.findAllByRole("article", { name: "Honey Garlic Chicken" });
+  expect(cards).toHaveLength(2);
+  const [first, second] = cards.map((c) => within(within(c).getByRole("radiogroup", { name: "Rate Honey Garlic Chicken" })));
+  fireEvent.click(first.getByRole("radio", { name: "2 stars" }));
+  await waitFor(() => expect(fakes.store.ratings.get("r_honey_garlic_chicken")).toBe(2));
+  expect(first.getByRole("radio", { name: "2 stars" })).toHaveAttribute("aria-checked", "true");
+  await waitFor(() => expect(second.getByRole("radio", { name: "2 stars" })).toHaveAttribute("aria-checked", "true"));
+  expect(second.getByRole("radio", { name: "3 stars" })).toHaveAttribute("aria-checked", "false");
+});

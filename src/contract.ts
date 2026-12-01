@@ -30,6 +30,7 @@ export type ScreenId =
   | "box" //           Box: merged ingredients, Pantry items, checklist                   (#7)
   | "order" //         Order: cart question, result, checkout link, or Store list         (#10)
   | "past-weeks" //    Past weeks: earlier picks, cooked marks, Orders, re-add            (#11)
+  | "cookbook" //      Cookbook: saved and imported recipes, ratings, put on a week       (#108)
   | "video-import" //  Video import: paste a link, progress, result                       (#12)
   | "phone" //         Phone companion: "Open on your phone" QR code                      (#13)
   | "settings"; //     Settings: Agent, Store, Plan, cookies, Pantry staples              (#5, #12)
@@ -58,6 +59,7 @@ export const SCREENS: readonly ScreenInfo[] = [
   { id: "box", title: "Your box", inNav: true, onPhone: true, ticket: 7 },
   { id: "order", title: "Order", inNav: false, onPhone: false, ticket: 10 },
   { id: "past-weeks", title: "Past weeks", inNav: true, onPhone: false, ticket: 11 },
+  { id: "cookbook", title: "Cookbook", inNav: true, onPhone: false, ticket: 108 },
   { id: "video-import", title: "Video import", inNav: true, onPhone: false, ticket: 12 },
   { id: "phone", title: "Open on your phone", inNav: true, onPhone: false, ticket: 13 },
   { id: "settings", title: "Settings", inNav: true, onPhone: false, ticket: 5 },
@@ -76,6 +78,7 @@ export type Route =
   | { screen: "box"; week?: WeekId }
   | { screen: "order"; week?: WeekId }
   | { screen: "past-weeks" }
+  | { screen: "cookbook" }
   | { screen: "video-import" }
   | { screen: "phone" }
   | { screen: "settings" };
@@ -497,6 +500,36 @@ export interface PastWeek {
   order: OrderResult | null;
 }
 
+// ----- Cookbook and Ratings (ticket #108)
+
+/** How a Recipe got into the Cookbook: the person saved it, or it came from a Video import. */
+export type CookbookSource = "saved" | "imported";
+
+/** A Rating: the person's 1 to 5 stars for a Recipe. */
+export type Stars = 1 | 2 | 3 | 4 | 5;
+export const STARS: readonly Stars[] = [1, 2, 3, 4, 5];
+
+/** One Recipe's place in the Cookbook and its Rating (cookbook.get, and the answer to save, unsave and rate). */
+export interface CookbookStatus {
+  recipeId: RecipeId;
+  /** How it got into the Cookbook; null while it isn't in it. */
+  source: CookbookSource | null;
+  /** When it got into the Cookbook; null while it isn't in it. */
+  savedAt: Timestamp | null;
+  /** 1 to 5 stars; null before the person rates it. */
+  rating: Stars | null;
+}
+
+/** One Recipe on the Cookbook screen. */
+export interface CookbookEntry {
+  /** The newest card stored for the Recipe (cooked mark cleared), or one built from the Recipe itself; its
+   *  `recipeStatus` says whether the full Recipe is written yet. */
+  card: RecipeCard;
+  source: CookbookSource;
+  savedAt: Timestamp;
+  rating: Stars | null;
+}
+
 // ----- Store, Box, Order
 
 export type StoreSource = "instacart" | "typed";
@@ -822,6 +855,9 @@ export interface RecipeAdapter {
   /** recipe.keepAwake: keeps the computer awake in cook mode. Desktop only: on the phone, cook mode keeps the
    *  screen awake in the page (Wake Lock / NoSleep.js, ticket #13). */
   keepAwake(on: boolean): Promise<void>;
+  /** recipe.rate: the person's 1-5 stars (Cook's end screen, the Recipe page, Past weeks), replacing an earlier
+   *  Rating. New Menus never bring back a dish rated 1-2 (ticket #108). */
+  rate(id: RecipeId, stars: Stars): Promise<CookbookStatus>;
 }
 
 /** Box/Order: the Box, Pantry moves, checklist, the Order run and the Store list. Tickets #7, #10. */
@@ -852,6 +888,21 @@ export interface VideoImportAdapter {
    *  the Plan's recipes per week. A full week answers `outcome: "full"` and changes nothing; ask again with
    *  `swapOut` (one of the week's picks) to swap it out. No Agent run, so it works in Demo too. */
   addToBox(recipeId: RecipeId, week: WeekId, swapOut: RecipeId | null): Promise<AddToBox>;
+}
+
+/** Cookbook: the Recipes the person keeps, on this computer only. Ticket #108. */
+export interface CookbookAdapter {
+  /** cookbook.list: every saved and imported Recipe, newest first. */
+  list(): Promise<CookbookEntry[]>;
+  /** cookbook.get: one Recipe's place in the Cookbook and its Rating. */
+  get(recipeId: RecipeId): Promise<CookbookStatus>;
+  /** cookbook.save: also a Menu card whose Recipe is still being written. */
+  save(recipeId: RecipeId): Promise<CookbookStatus>;
+  /** cookbook.unsave: saved or imported; the Rating stays. */
+  unsave(recipeId: RecipeId): Promise<CookbookStatus>;
+  /** cookbook.putOnWeek: puts the Recipe on the week's Menu and picks it, within the Plan's recipes per week, as
+   *  Video import's "Add to my Box": a full week answers `full` and changes nothing; `swapOut` makes room. */
+  putOnWeek(recipeId: RecipeId, week: WeekId, swapOut: RecipeId | null): Promise<AddToBox>;
 }
 
 /** Phone companion: LAN server with pairing token and QR code. Ticket #13. */
@@ -890,6 +941,7 @@ export interface Adapters {
   phone: PhoneAdapter;
   settings: SettingsAdapter;
   jobs: JobsAdapter;
+  cookbook: CookbookAdapter;
 }
 
 // ---------------------------------------------------------------- 4. Core methods and transport
@@ -930,6 +982,12 @@ export const CORE_METHODS = [
   "videoImport.start",
   "videoImport.list",
   "videoImport.addToBox",
+  "cookbook.list",
+  "cookbook.get",
+  "cookbook.save",
+  "cookbook.unsave",
+  "cookbook.putOnWeek",
+  "recipe.rate",
   "phone.start",
   "phone.stop",
   "phone.status",

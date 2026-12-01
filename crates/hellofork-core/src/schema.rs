@@ -89,5 +89,8 @@ pub fn contract() -> Value {
     add("Companion", schema::<Companion>());
     add("Job", schema::<Job>());
     add("CoreError", schema::<CoreError>());
+    // Ticket #108: the Cookbook and Ratings.
+    add("CookbookStatus", schema::<CookbookStatus>());
+    add("CookbookEntry", schema::<CookbookEntry>());
     Value::Object(all)
 }

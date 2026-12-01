@@ -6,6 +6,7 @@
 //! `not_built_yet`; a ticket fills in its own methods inside its own module.
 
 mod agent;
+mod cookbook;
 mod jobs;
 mod menu;
 mod methods;

@@ -8,6 +8,7 @@ import { PhoneScreen } from "./screens/Phone/PhoneScreen";
 import { BoxScreen } from "./screens/Box/BoxScreen";
 import { OrderScreen } from "./screens/Order/OrderScreen";
 import { CookScreen } from "./screens/Cook/CookScreen";
+import { CookbookScreen } from "./screens/Cookbook/CookbookScreen";
 import { RecipeScreen } from "./screens/Recipe/RecipeScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
@@ -63,6 +64,7 @@ const SCREEN_VIEWS: Partial<Record<ScreenId, (route: Route) => ReactNode>> = {
   menu: (route) => <MenuScreen week={route.screen === "menu" ? route.week : undefined} />,
   "video-import": () => <VideoImportScreen />,
   "past-weeks": () => <PastWeeksScreen />,
+  cookbook: () => <CookbookScreen />,
   phone: () => <PhoneScreen />,
 };
 

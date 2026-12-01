@@ -5,6 +5,7 @@
 //! `src/data/fixtures/*.json` is parsed by both a Rust test and a TS test, so the two sides can't drift.
 
 mod agent;
+mod cookbook;
 mod job;
 mod menu;
 mod order;
@@ -15,6 +16,7 @@ mod recipe;
 mod settings;
 
 pub use agent::*;
+pub use cookbook::*;
 pub use job::*;
 pub use menu::*;
 pub use order::*;

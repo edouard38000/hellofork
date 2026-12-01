@@ -742,6 +742,379 @@
     "title": "Companion",
     "type": "object"
   },
+  "CookbookEntry": {
+    "$defs": {
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
+          }
+        ]
+      },
+      "CardLabel": {
+        "description": "A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read\n(see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line\nexplanation for each.",
+        "oneOf": [
+          {
+            "const": "cooked_before",
+            "description": "Marked as cooked in an earlier week (a Past weeks re-add).",
+            "type": "string"
+          },
+          {
+            "const": "from_video",
+            "description": "Written from a recipe video (Video import).",
+            "type": "string"
+          },
+          {
+            "const": "quick",
+            "description": "25 minutes or less from start to plate.",
+            "type": "string"
+          },
+          {
+            "const": "high_protein",
+            "description": "Fits the High Protein preference.",
+            "type": "string"
+          },
+          {
+            "const": "light",
+            "description": "650 calories or less per serving.",
+            "type": "string"
+          }
+        ]
+      },
+      "CookbookSource": {
+        "description": "How a Recipe got into the Cookbook.",
+        "oneOf": [
+          {
+            "const": "saved",
+            "description": "The person pressed Save (Menu quick view, Recipe page).",
+            "type": "string"
+          },
+          {
+            "const": "imported",
+            "description": "It came from a Video import: every import lands in the Cookbook.",
+            "type": "string"
+          }
+        ]
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "RecipeCard": {
+        "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
+        "properties": {
+          "calories": {
+            "description": "Per serving.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cooked": {
+            "description": "Marked as cooked in this card's week.",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "$ref": "#/$defs/Difficulty"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CardLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The card's label, or none. Derived by the core when the Menu is read."
+          },
+          "mainProtein": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/Origin"
+          },
+          "picture": {
+            "$ref": "#/$defs/DishPicture",
+            "default": {
+              "accent": "",
+              "background": "",
+              "icons": [],
+              "turn": 0
+            },
+            "description": "The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,\nsubtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read."
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/$defs/Preference"
+            },
+            "type": "array"
+          },
+          "recipeStatus": {
+            "$ref": "#/$defs/RecipeStatus"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "totalMinutes",
+          "calories",
+          "difficulty",
+          "tags",
+          "preferences",
+          "mainProtein",
+          "recipeStatus",
+          "origin",
+          "cooked"
+        ],
+        "type": "object"
+      },
+      "RecipeStatus": {
+        "description": "Where a card's full Recipe stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "card",
+            "description": "Only the card exists; the full Recipe is queued.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One Recipe in the Cookbook screen (`cookbook.list`): its card (picture, title, time, calories), how it got there\nand its Rating.",
+    "properties": {
+      "card": {
+        "$ref": "#/$defs/RecipeCard",
+        "description": "The newest card stored for the Recipe (its cooked mark cleared), or one built from the Recipe itself.\n`recipeStatus` says whether the full Recipe is written yet."
+      },
+      "rating": {
+        "description": "1 to 5 stars, or `null`.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "savedAt": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/$defs/CookbookSource"
+      }
+    },
+    "required": [
+      "card",
+      "source",
+      "savedAt"
+    ],
+    "title": "CookbookEntry",
+    "type": "object"
+  },
+  "CookbookStatus": {
+    "$defs": {
+      "CookbookSource": {
+        "description": "How a Recipe got into the Cookbook.",
+        "oneOf": [
+          {
+            "const": "saved",
+            "description": "The person pressed Save (Menu quick view, Recipe page).",
+            "type": "string"
+          },
+          {
+            "const": "imported",
+            "description": "It came from a Video import: every import lands in the Cookbook.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One Recipe's place in the Cookbook and its Rating (`cookbook.get`, and the answer to save, unsave and rate).",
+    "properties": {
+      "rating": {
+        "description": "The person's Rating, 1 to 5 stars; `null` before they rate it.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "recipeId": {
+        "type": "string"
+      },
+      "savedAt": {
+        "description": "When it got into the Cookbook; `null` while it isn't in it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "source": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CookbookSource"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How it got into the Cookbook; `null` while it isn't in it."
+      }
+    },
+    "required": [
+      "recipeId"
+    ],
+    "title": "CookbookStatus",
+    "type": "object"
+  },
   "CoreError": {
     "$defs": {
       "ErrorCode": {

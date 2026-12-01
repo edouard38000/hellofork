@@ -2,6 +2,7 @@
 import type { RecipeAdapter } from "../../contract";
 import { CoreError } from "../../contract";
 import { scaleRecipe } from "../../lib/scale";
+import { cookbookStatus, knownRecipe } from "../cookbook/fake";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
 export function createFakeRecipeAdapter(store: FakeStore = createFakeStore()): RecipeAdapter {
@@ -24,6 +25,12 @@ export function createFakeRecipeAdapter(store: FakeStore = createFakeStore()): R
     },
     keepAwake: async (on) => {
       store.awake = on;
+    },
+    rate: async (id, stars) => {
+      knownRecipe(store, id);
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new CoreError("invalid", "a Rating is 1 to 5 stars");
+      store.ratings.set(id, stars);
+      return cookbookStatus(store, id);
     },
   };
 }

@@ -10,6 +10,7 @@ import type { RecipeCard, RecipeId, WeekId } from "../../contract";
 import { isPhone } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
+import { SaveButton } from "../../components/Cookbook/SaveButton";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/components";
@@ -107,6 +108,7 @@ export function QuickView({
           <button type="button" className="btn btn--ghost" disabled={busy} onClick={onSwap}>
             <Icon name="refresh" size={18} /> Swap
           </button>
+          <SaveButton recipeId={card.id} />
           <a className="btn btn--ghost qv__full" href={href({ screen: "recipe", id: card.id, week })}>
             Open the full recipe <Icon name="chevron" size={18} />
           </a>

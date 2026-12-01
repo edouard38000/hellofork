@@ -175,3 +175,23 @@ test("a recipe whose figures are all the Agent's says so", async () => {
   expect(within(screen.getByRole("table")).getAllByText("Agent's estimate")).toHaveLength(9);
   expect(screen.getByText(/^Your Agent's estimate: HelloFork's USDA table doesn't know every ingredient/)).toBeInTheDocument();
 });
+
+test("Save on the Recipe page puts it in the Cookbook; an imported Recipe shows as saved (#108)", async () => {
+  const fakes = renderRecipe("2026-W49");
+  const save = await screen.findByRole("button", { name: "Save" });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
+  expect(await screen.findByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+  expect(fakes.store.cookbook.get(ID)?.source).toBe("saved");
+});
+
+test("stars on the Recipe page rate it, and show the Rating it already has (#108)", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.ratings.set(ID, 3);
+  renderRecipe("2026-W49", fakes);
+  const stars = within(await screen.findByRole("radiogroup", { name: "Rate Honey Garlic Chicken" }));
+  await waitFor(() => expect(stars.getByRole("radio", { name: "3 stars" })).toHaveAttribute("aria-checked", "true"));
+  fireEvent.click(stars.getByRole("radio", { name: "1 star" }));
+  await waitFor(() => expect(stars.getByRole("radio", { name: "1 star" })).toHaveAttribute("aria-checked", "true"));
+  expect(fakes.store.ratings.get(ID)).toBe(1);
+});

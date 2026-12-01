@@ -10,6 +10,8 @@ import { PEOPLE } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
+import { SaveButton } from "../../components/Cookbook/SaveButton";
+import { StarRating } from "../../components/Cookbook/StarRating";
 import { Icon } from "../../ui/Icon";
 import { AppBar, ErrorState, Spinner } from "../../ui/components";
 import { DishPicture } from "../../ui/pictures";
@@ -86,6 +88,11 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
               <Icon name="check" size={20} /> {cooked ? "Cooked" : "Mark as cooked"}
             </button>
           ) : null}
+          <SaveButton recipeId={recipe.id} className="btn btn--secondary" />
+        </div>
+        <div className="rx-rating">
+          <span className="muted">Your rating</span>
+          <StarRating recipeId={recipe.id} title={recipe.title} />
         </div>
         <p className="rx-head__desc">{recipe.description}</p>
       </header>

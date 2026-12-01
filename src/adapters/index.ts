@@ -3,6 +3,7 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
 import type { Adapters } from "../contract";
 import { agent } from "./agent";
+import { cookbook } from "./cookbook";
 import { jobs } from "./jobs";
 import { menu } from "./menu";
 import { order } from "./order";
@@ -13,7 +14,7 @@ import { videoImport } from "./video-import";
 
 export { isPhone } from "./transport";
 
-export const adapters: Adapters = { agent, menu, recipe, order, videoImport, phone, settings, jobs };
+export const adapters: Adapters = { agent, menu, recipe, order, videoImport, phone, settings, jobs, cookbook };
 
 const AdaptersContext = createContext<Adapters>(adapters);
 

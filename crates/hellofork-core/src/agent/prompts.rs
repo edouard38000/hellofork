@@ -50,6 +50,8 @@ pub const RECIPE: Prompt = prompt!("recipe", 5);
 /// Video import (ticket #12): one video's recipe, or no recipe.
 /// v2 (ticket #104): no photo phrase and no dish frame.
 pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 2);
+/// The person's Ratings (ticket #108), added after the Menu and swap prompts once they rated a dish.
+pub const RATINGS: Prompt = prompt!("ratings", 1);
 
 /// Every prompt this module ships (tests check each renders cleanly).
 pub const ALL: &[Prompt] = &[
@@ -66,6 +68,7 @@ pub const ALL: &[Prompt] = &[
     SWAP_CARD,
     VIDEO_IMPORT,
     RECIPE,
+    RATINGS,
 ];
 
 impl Prompt {

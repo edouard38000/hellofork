@@ -31,6 +31,7 @@ import { goBack, href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
 import { FoodIcon } from "../../ui/pictures";
+import { StarRating } from "../../components/Cookbook/StarRating";
 import { ContainsMark, Glyph, StepText, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "./cook.css";
 
@@ -217,6 +218,10 @@ function Finished({ recipe, week, id }: { recipe: Recipe; week?: WeekId; id: Rec
   return (
     <div className="cook-finish">
       <h2>Enjoy your {recipe.title}!</h2>
+      <div className="cook-finish__rate">
+        <p className="muted">How was it?</p>
+        <StarRating recipeId={id} title={recipe.title} size={28} />
+      </div>
       {state === "saved" ? (
         <p className="notice notice--ok" role="status">
           <Icon name="check" /> Marked as cooked. It shows in Past weeks once this week is over.

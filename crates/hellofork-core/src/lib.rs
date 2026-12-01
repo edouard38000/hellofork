@@ -5,6 +5,7 @@ pub mod agent;
 pub mod allergens;
 pub mod api;
 pub mod companion;
+pub mod cookbook;
 pub mod error;
 pub mod jobs;
 pub mod menu;

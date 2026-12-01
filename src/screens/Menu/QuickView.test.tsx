@@ -249,3 +249,17 @@ test("the quick view's title is under the picture, on the panel, and passes cont
   expect(qv.match(/\.qv__subtitle \{([^}]*)\}/)?.[1]).toMatch(/color:\s*var\(--hf-muted\)/);
   expect(contrast(hex(styles, "--hf-muted"), surface)).toBeGreaterThanOrEqual(4.5);
 });
+
+test("Save in the quick view puts the Recipe in the Cookbook, and pressing it again takes it out (#108)", async () => {
+  const fakes = renderMenu();
+  await openCard("Honey Garlic Chicken");
+  const save = await within(dialog()).findByRole("button", { name: "Save" });
+  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(save);
+  await waitFor(() => expect(within(dialog()).getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true"));
+  expect(fakes.store.cookbook.get(ID)?.source).toBe("saved");
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Saved" }));
+  await waitFor(() => expect(within(dialog()).getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false"));
+  expect(fakes.store.cookbook.has(ID)).toBe(false);
+});

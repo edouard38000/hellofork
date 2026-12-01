@@ -1,0 +1,42 @@
+/* Save button and star Rating (ticket #108). */
+.save-btn--on {
+  color: var(--hf-success-text);
+}
+.save-btn--on svg path {
+  fill: currentColor;
+}
+
+.stars-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.stars__star {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--hf-radius-sm);
+  background: none;
+  color: var(--hf-line-strong);
+  cursor: pointer;
+}
+.stars__star:hover:not(:disabled),
+.stars__star:focus-visible {
+  color: var(--hf-accent-text);
+}
+.stars__star--on {
+  color: var(--hf-accent);
+}
+.stars__star--on svg path {
+  fill: currentColor;
+}
+.stars__star[aria-disabled="true"] {
+  cursor: default;
+}

@@ -268,3 +268,13 @@
     font-size: var(--hf-text-display);
   }
 }
+
+.cook-finish__rate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.cook-finish__rate p {
+  margin: 0;
+}

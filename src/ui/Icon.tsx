@@ -165,6 +165,8 @@ const PATHS = {
       <path d="M20 20v-4.5h-4.5" />
     </>
   ),
+  star: <path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" />,
+  bookmark: <path d="M6.5 4.5a1 1 0 011-1h9a1 1 0 011 1v16l-5.5-4-5.5 4z" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

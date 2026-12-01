@@ -205,3 +205,15 @@ test("the step's timer sits in the sticky bottom bar with Back and Next, so the 
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Next step/ }).closest("footer")).not.toHaveClass("cook-nav--timer");
 });
+
+test("the \"Enjoy your…\" screen asks for a Rating and saves it (#108)", async () => {
+  const { fakes } = renderCook();
+  await screen.findByText("Step 1 of 6");
+  for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Finish/ }));
+  expect(screen.getByText("How was it?")).toBeInTheDocument();
+  const stars = within(screen.getByRole("radiogroup", { name: "Rate Honey Garlic Chicken" }));
+  fireEvent.click(stars.getByRole("radio", { name: "5 stars" }));
+  await waitFor(() => expect(fakes.store.ratings.get(ID)).toBe(5));
+  expect(stars.getByRole("radio", { name: "5 stars" })).toHaveAttribute("aria-checked", "true");
+});

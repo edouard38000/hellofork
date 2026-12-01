@@ -975,6 +975,117 @@ impl Store {
                 .map_err(db)?;
         rows.iter().map(body).collect()
     }
+
+    // ---------------------------------------------------------------- Cookbook and Ratings (ticket #108)
+
+    /// Puts a Recipe in the Cookbook. One already there keeps how and when it first got there.
+    pub async fn save_to_cookbook(&self, recipe_id: &str, source: CookbookSource) -> Result<()> {
+        sqlx::query(
+            "INSERT INTO saved_recipes (recipe_id, source, saved_at) VALUES (?, ?, ?)
+             ON CONFLICT(recipe_id) DO NOTHING",
+        )
+        .bind(recipe_id)
+        .bind(enum_str(&source)?)
+        .bind(now())
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    /// Takes a Recipe out of the Cookbook (saved or imported); its Rating stays.
+    pub async fn unsave_from_cookbook(&self, recipe_id: &str) -> Result<()> {
+        sqlx::query("DELETE FROM saved_recipes WHERE recipe_id = ?")
+            .bind(recipe_id)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(())
+    }
+
+    /// Sets the person's Rating of a Recipe (1 to 5 stars), replacing an earlier one.
+    pub async fn rate_recipe(&self, recipe_id: &str, stars: u8) -> Result<()> {
+        if !(1..=5).contains(&stars) {
+            return Err(invalid("a rating is 1 to 5 stars"));
+        }
+        sqlx::query(
+            "INSERT INTO recipe_ratings (recipe_id, stars, rated_at) VALUES (?, ?, ?)
+             ON CONFLICT(recipe_id) DO UPDATE SET stars = excluded.stars, rated_at = excluded.rated_at",
+        )
+        .bind(recipe_id)
+        .bind(i64::from(stars))
+        .bind(now())
+        .execute(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(())
+    }
+
+    /// A Recipe's place in the Cookbook and its Rating.
+    pub async fn cookbook_status(&self, recipe_id: &str) -> Result<CookbookStatus> {
+        let row = sqlx::query(
+            "SELECT (SELECT source FROM saved_recipes WHERE recipe_id = ?1) AS source,
+                    (SELECT saved_at FROM saved_recipes WHERE recipe_id = ?1) AS saved_at,
+                    (SELECT stars FROM recipe_ratings WHERE recipe_id = ?1) AS stars",
+        )
+        .bind(recipe_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(CookbookStatus {
+            recipe_id: recipe_id.to_string(),
+            source: row
+                .get::<Option<&str>, _>("source")
+                .map(enum_from)
+                .transpose()?,
+            saved_at: row.get("saved_at"),
+            rating: row.get::<Option<i64>, _>("stars").map(|s| s as u8),
+        })
+    }
+
+    /// The Cookbook's rows, newest first: each Recipe id with how and when it got there and its Rating.
+    pub async fn cookbook_rows(&self) -> Result<Vec<CookbookStatus>> {
+        let rows = sqlx::query(
+            "SELECT s.recipe_id, s.source, s.saved_at, r.stars FROM saved_recipes s
+             LEFT JOIN recipe_ratings r ON r.recipe_id = s.recipe_id
+             ORDER BY s.saved_at DESC, s.rowid DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        rows.iter()
+            .map(|row| {
+                Ok(CookbookStatus {
+                    recipe_id: row.get("recipe_id"),
+                    source: Some(enum_from(row.get::<&str, _>("source"))?),
+                    saved_at: row.get("saved_at"),
+                    rating: row.get::<Option<i64>, _>("stars").map(|s| s as u8),
+                })
+            })
+            .collect()
+    }
+
+    /// Every rated Recipe's title and stars, best first then newest: the written Recipe's title, else its newest
+    /// card's. A Rating whose Recipe and cards are all gone is left out.
+    pub async fn rated_titles(&self) -> Result<Vec<(String, u8)>> {
+        let rows = sqlx::query(
+            "SELECT r.stars, COALESCE(
+                 (SELECT json_extract(body, '$.title') FROM recipes WHERE id = r.recipe_id),
+                 (SELECT json_extract(body, '$.title') FROM menu_cards WHERE recipe_id = r.recipe_id
+                  ORDER BY week DESC LIMIT 1)) AS title
+             FROM recipe_ratings r ORDER BY r.stars DESC, r.rated_at DESC, r.rowid DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(rows
+            .iter()
+            .filter_map(|row| {
+                let title: Option<String> = row.get("title");
+                Some((title?, row.get::<i64, _>("stars") as u8))
+            })
+            .collect())
+    }
 }
 
 /// Who put a card on its week's Menu (the `menu_cards.source` column; storage only, not in the contract).

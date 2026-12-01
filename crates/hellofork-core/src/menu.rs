@@ -37,6 +37,10 @@ pub const LIGHT_CALORIES: u32 = 650;
 /// A failed Menu's reason when no failed Menu job of that week says why.
 pub const FAILED_WITHOUT_REASON: &str =
     "Your Agent stopped before this Menu was done. Write it again.";
+/// Why a Demo Menu or swap has no card when every demo recipe left that fits the Plan is one the person rated 1 or 2
+/// stars (ticket #108).
+pub const DEMO_ALL_RATED_LOW: &str = "Every demo recipe left that fits your Plan is one you rated 1 or 2 stars. \
+     Change a Rating, or loosen your Plan.";
 /// A Demo Menu's reason when no demo recipe fits the Plan.
 pub const DEMO_NONE_FIT: &str = "None of the demo recipes fit your Plan's diet and avoid-lists. Loosen your Plan, \
      or pick a real Agent in Settings.";
@@ -271,21 +275,30 @@ impl MenuWriter {
     /// Asks the Agent for the cards and stores them. Returns the number of cards.
     async fn menu_steps(&self, job: &Job, plan: &Plan, count: usize) -> Result<usize> {
         let week = job.week.as_deref().unwrap_or_default();
-        let prompt = menu_prompt(plan, count);
-        // Not a dish the person already brought onto this Menu.
-        let kept: HashSet<String> = self
+        // Ticket #108: the person's Ratings go into the prompt; a dish rated 1-2 stars never comes back.
+        let ratings = crate::cookbook::Ratings::of(&self.store).await?;
+        let prompt = ratings.add_to(menu_prompt(plan, count));
+        // Not a dish the person already brought onto this Menu, nor one they rated low.
+        let brought: HashSet<String> = self
             .store
             .cards(week)
             .await?
             .iter()
             .map(|c| norm(&c.title))
             .collect();
+        let low = ratings.low_keys();
+        let kept: HashSet<String> = brought.union(&low).cloned().collect();
         let demo = || crate::agent::demo::menu(plan, count, &kept);
         let cards = self.draft_cards(&prompt, plan, &kept, &demo).await?;
         if cards.is_empty() {
+            let low_only = !crate::agent::demo::menu(plan, count, &brought)
+                .cards
+                .is_empty();
             return Err(CoreError::new(
                 ErrorCode::AgentFailed,
-                if self.agent == AgentKind::Demo {
+                if self.agent == AgentKind::Demo && low_only {
+                    DEMO_ALL_RATED_LOW
+                } else if self.agent == AgentKind::Demo {
                     DEMO_NONE_FIT
                 } else {
                     "the Agent wrote no cards that fit your Plan"
@@ -317,10 +330,15 @@ impl MenuWriter {
     async fn swap_steps(&self, job: &Job, plan: &Plan, old: &RecipeCard) -> Result<RecipeCard> {
         let week = job.week.as_deref().unwrap_or_default();
         let others = self.store.cards(week).await?;
-        let prompt = swap_prompt(plan, old, &others);
-        // Not the card going out, nor any other card of the week.
-        let taken: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
-        let demo = || crate::agent::demo::swap(plan, old, &taken);
+        // Ticket #108: the person's Ratings go into the prompt; a dish rated 1-2 stars never comes back.
+        let ratings = crate::cookbook::Ratings::of(&self.store).await?;
+        let prompt = ratings.add_to(swap_prompt(plan, old, &others));
+        // Not the card going out, nor any other card of the week, nor a dish rated low.
+        let on_menu: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
+        let low = ratings.low_keys();
+        let taken: HashSet<String> = on_menu.union(&low).cloned().collect();
+        // Demo: the rated-low dishes are left out without moving where the swap starts in its ranked list.
+        let demo = || crate::agent::demo::swap(plan, old, &on_menu, &low);
         let card = self
             .draft_cards(&prompt, plan, &taken, &demo)
             .await?
@@ -332,6 +350,12 @@ impl MenuWriter {
                     if self.agent == AgentKind::Demo && crate::agent::demo::fitting_count(plan) == 0
                     {
                         DEMO_NONE_FIT
+                    } else if self.agent == AgentKind::Demo
+                        && !crate::agent::demo::swap(plan, old, &on_menu, &HashSet::new())
+                            .cards
+                            .is_empty()
+                    {
+                        DEMO_ALL_RATED_LOW
                     } else if self.agent == AgentKind::Demo {
                         "every demo recipe that fits your Plan is already on this Menu"
                     } else {
@@ -903,7 +927,7 @@ fn unique() -> u64 {
 }
 
 /// Lowercase letters and digits, single spaces.
-pub(crate) fn norm(s: &str) -> String {
+pub fn norm(s: &str) -> String {
     s.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())

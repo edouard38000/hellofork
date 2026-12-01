@@ -156,8 +156,14 @@ pub fn menu(plan: &Plan, count: usize, taken: &HashSet<String>) -> MenuDraft {
 /// cards' titles) or the card going out, that isn't on the Menu, wrapping round to the start; none when every
 /// fitting recipe is on the Menu. Every replacement lands past that furthest card, so a recipe swapped out earlier
 /// in the week (always ranked before it) comes back only once every fitting recipe has been shown. Cards that
-/// aren't demo recipes (brought from a video) have no rank and don't move the start.
-pub fn swap(plan: &Plan, old: &RecipeCard, on_menu: &HashSet<String>) -> MenuDraft {
+/// aren't demo recipes (brought from a video) have no rank and don't move the start. `avoid` (dishes rated 1-2
+/// stars, ticket #108) is never answered and doesn't move the start either.
+pub fn swap(
+    plan: &Plan,
+    old: &RecipeCard,
+    on_menu: &HashSet<String>,
+    avoid: &HashSet<String>,
+) -> MenuDraft {
     let list = ranked(plan);
     let out = norm(&old.title);
     let start = list
@@ -171,7 +177,7 @@ pub fn swap(plan: &Plan, old: &RecipeCard, on_menu: &HashSet<String>) -> MenuDra
         .map(|k| list[(start + k) % list.len()])
         .find(|r| {
             let t = norm(&r.title);
-            t != out && !on_menu.contains(&t)
+            t != out && !on_menu.contains(&t) && !avoid.contains(&t)
         });
     MenuDraft {
         cards: next.map(card_draft).into_iter().collect(),

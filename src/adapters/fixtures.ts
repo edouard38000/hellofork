@@ -1,6 +1,6 @@
 // TEST-ONLY: the shared fixtures (src/data/fixtures, also parsed by the Rust tests) as one mutable store the fakes
 // share. Never imported by the app.
-import type { Box, Companion, Job, Menu, OrderResult, Plan, Recipe, Settings, WeekSummary } from "../contract";
+import type { Box, Companion, CookbookSource, Job, Menu, OrderResult, Plan, Recipe, Settings, Stars, WeekSummary } from "../contract";
 import boxJson from "../data/fixtures/box.json";
 import jobsJson from "../data/fixtures/jobs.json";
 import menuJson from "../data/fixtures/menu.json";
@@ -34,6 +34,10 @@ export interface FakeStore {
   /** Links `settings.openExternal` was asked to open. */
   opened: string[];
   awake: boolean;
+  /** The Cookbook (ticket #108), oldest first: the imported fixture Recipe is in it, as the core's migration does. */
+  cookbook: Map<string, { source: CookbookSource; savedAt: string }>;
+  /** Ratings by Recipe id. */
+  ratings: Map<string, Stars>;
   /** For new job ids and timestamps. */
   seq: number;
   now: () => string;
@@ -54,6 +58,8 @@ export function createFakeStore(): FakeStore {
     companion: { running: false, url: null, token: null, qrSvg: null, address: null, addresses: [] },
     opened: [],
     awake: false,
+    cookbook: new Map(f.recipes.filter((r) => r.origin.kind === "video_import").map((r) => [r.id, { source: "imported" as const, savedAt: r.createdAt }])),
+    ratings: new Map(),
     seq: 0,
     now: () => "2026-11-30T12:00:00Z",
   };

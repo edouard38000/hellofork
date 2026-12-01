@@ -340,6 +340,16 @@ async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_picture() {
         }
     );
 
+    // Ticket #108: the import landed in the Cookbook.
+    let kept = store.cookbook_status(&id).await.unwrap();
+    assert_eq!(kept.source, Some(CookbookSource::Imported));
+    assert_eq!(
+        hellofork_core::cookbook::list(&store).await.unwrap()[0]
+            .card
+            .id,
+        id
+    );
+
     // The card on this week's Menu, ready, labelled, with the picture drawn from the Recipe.
     let menu = store.menu(&week).await.unwrap();
     assert_eq!(menu.status, MenuStatus::Ready);

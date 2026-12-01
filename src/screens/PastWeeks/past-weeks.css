@@ -133,6 +133,8 @@
   color: var(--hf-faint);
 }
 .pcard__foot {
+  display: grid;
+  gap: 8px;
   padding: 8px 16px 16px;
 }
 .pcard__again {

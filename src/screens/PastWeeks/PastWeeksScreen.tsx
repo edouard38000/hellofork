@@ -10,6 +10,7 @@ import type { Menu, PastWeek, RecipeCard, WeekSummary } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
+import { StarRating } from "../../components/Cookbook/StarRating";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
@@ -53,6 +54,7 @@ function PastCard({ card, week, canAgain, onAgain }: { card: RecipeCard; week: s
         </div>
       </a>
       <div className="pcard__foot">
+        <StarRating recipeId={card.id} title={card.title} size={20} />
         <button type="button" className="btn btn--secondary pcard__again" onClick={onAgain} disabled={!canAgain || card.recipeStatus !== "ready"} aria-label={`Cook ${card.title} again`}>
           <Icon name="plus" size={18} /> Cook again
         </button>

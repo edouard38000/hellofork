@@ -20,7 +20,7 @@ src/adapters/
   index.ts         adapters (all real ones), <AdaptersProvider>, useAdapters()
 ```
 
-Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `video-import`, `phone`,
+Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `video-import`, `cookbook`, `phone`,
 `settings`, and `jobs` (shared by every long-running service).
 
 ## Rules

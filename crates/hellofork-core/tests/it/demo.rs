@@ -428,7 +428,11 @@ fn a_swap_with_every_fitting_recipe_on_the_menu_brings_none() {
     )
     .pop()
     .unwrap();
-    assert!(demo::swap(&plan, &old, &all).cards.is_empty());
+    assert!(
+        demo::swap(&plan, &old, &all, &HashSet::new())
+            .cards
+            .is_empty()
+    );
 }
 
 #[tokio::test]

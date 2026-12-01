@@ -1,6 +1,7 @@
 // TEST-ONLY: every fake adapter over one shared store. Never imported by the app.
 import type { Adapters } from "../contract";
 import { createFakeAgentAdapter } from "./agent/fake";
+import { createFakeCookbookAdapter } from "./cookbook/fake";
 import { type FakeStore, createFakeStore } from "./fixtures";
 import { createFakeJobsAdapter } from "./jobs/fake";
 import { createFakeMenuAdapter } from "./menu/fake";
@@ -21,5 +22,6 @@ export function createFakeAdapters(store: FakeStore = createFakeStore()): Adapte
     phone: createFakePhoneAdapter(store),
     settings: createFakeSettingsAdapter(store),
     jobs: createFakeJobsAdapter(store),
+    cookbook: createFakeCookbookAdapter(store),
   };
 }

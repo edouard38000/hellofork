@@ -274,6 +274,10 @@ async fn steps(
     };
     crate::pictures::dress_recipe(&mut recipe);
     store.save_recipe(&recipe).await?;
+    // Ticket #108: every Video import lands in the Cookbook.
+    store
+        .save_to_cookbook(&id, CookbookSource::Imported)
+        .await?;
     add_to_menu(store, &week, &card).await?;
     Ok(Ended::Done {
         title,

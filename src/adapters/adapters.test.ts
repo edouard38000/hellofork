@@ -16,6 +16,7 @@ import settingsJson from "../data/fixtures/settings.json";
 import weeksJson from "../data/fixtures/weeks.json";
 import schemas from "../data/schemas/contract.schema.json";
 import { createAgentAdapter } from "./agent";
+import { createCookbookAdapter } from "./cookbook";
 import { createFakeAdapters } from "./fake";
 import { createJobsAdapter } from "./jobs";
 import { createMenuAdapter } from "./menu";
@@ -78,6 +79,7 @@ async function callEverything(t: Transport) {
     phone: createPhoneAdapter(t),
     settings: createSettingsAdapter(t),
     jobs: createJobsAdapter(t),
+    cookbook: createCookbookAdapter(t),
   };
   const w = "2026-W49";
   const r = "r_honey_garlic_chicken";
@@ -115,6 +117,12 @@ async function callEverything(t: Transport) {
   await a.videoImport.start("https://www.youtube.com/shorts/sample00001", w);
   await a.videoImport.list();
   await a.videoImport.addToBox(r, w, null);
+  await a.cookbook.list();
+  await a.cookbook.get(r);
+  await a.cookbook.save(r);
+  await a.cookbook.unsave(r);
+  await a.cookbook.putOnWeek(r, "2026-W50", null);
+  await a.recipe.rate(r, 5);
   await a.phone.start();
   await a.phone.stop();
   await a.phone.status();
@@ -151,6 +159,8 @@ describe("real adapters", () => {
     expect(args.get("order.setPantry")).toEqual({ week: "2026-W49", lineId: "honey|tbsp", pantry: false });
     expect(args.get("order.answer")).toEqual({ jobId: "j_order_w49", answer: "keep_items" });
     expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
+    expect(args.get("cookbook.putOnWeek")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W50", swapOut: null });
+    expect(args.get("recipe.rate")).toEqual({ id: "r_honey_garlic_chicken", stars: 5 });
     expect(args.get("menu.markOrdered")).toEqual({ week: "2026-W49", ordered: true });
     expect(args.get("menu.listWeeks")).toBeUndefined();
   });

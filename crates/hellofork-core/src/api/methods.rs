@@ -84,6 +84,13 @@ core_methods! {
     "videoImport.start" => start_video_import(url: String, week: WeekId);
     "videoImport.list" => list_video_imports();
     "videoImport.addToBox" => add_imported_to_box(recipe_id: RecipeId, week: WeekId, swap_out: Option<RecipeId>);
+    // Cookbook and Ratings (ticket #108)
+    "cookbook.list" => list_cookbook();
+    "cookbook.get" => cookbook_status(recipe_id: RecipeId);
+    "cookbook.save" => save_to_cookbook(recipe_id: RecipeId);
+    "cookbook.unsave" => unsave_from_cookbook(recipe_id: RecipeId);
+    "cookbook.putOnWeek" => put_on_week(recipe_id: RecipeId, week: WeekId, swap_out: Option<RecipeId>);
+    "recipe.rate" => rate_recipe(id: RecipeId, stars: u8);
     // Phone companion (ticket #13)
     "phone.start" => start_phone(address: Option<String>);
     "phone.stop" => stop_phone();
