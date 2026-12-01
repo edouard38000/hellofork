@@ -1,6 +1,8 @@
 // Cook mode against the test-only fake adapters (shared fixtures): stepping forward and back, a step's
-// ingredients, starting a timer, marking the Recipe cooked and keeping the screen awake.
+// title and ingredients, starting a timer, a running timer surviving step changes (ticket #59), marking the
+// Recipe cooked and keeping the screen awake.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { onTestFinished } from "vitest";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { CookScreen, stepTimer } from "./CookScreen";
@@ -63,6 +65,104 @@ test("starts a step's timer and counts down", async () => {
   expect(within(timer).getByText("13:55")).toBeInTheDocument();
   fireEvent.click(within(timer).getByRole("button", { name: /Pause/ }));
   expect(within(timer).getByRole("button", { name: /Resume/ })).toBeInTheDocument();
+});
+
+test("shows the step's short title above its text, and what an ingredient contains", async () => {
+  renderCook();
+  expect(await screen.findByRole("heading", { level: 2, name: "Prep the aromatics" })).toBeInTheDocument();
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.getByRole("heading", { level: 2, name: "Make the glaze" })).toBeInTheDocument();
+  const uses = within(screen.getByRole("complementary", { name: "Ingredients for this step" }));
+  expect(uses.getByText("Contains soy, wheat")).toBeInTheDocument();
+});
+
+/** A stand-in Web Audio context that counts the beeps. */
+function countBeeps() {
+  const beeps = { count: 0 };
+  class FakeAudioContext {
+    currentTime = 0;
+    destination = {};
+    constructor() {
+      beeps.count++;
+    }
+    createOscillator() {
+      return { frequency: { value: 0 }, connect: (n: unknown) => n, start() {}, stop() {}, onended: null };
+    }
+    createGain() {
+      return { gain: { value: 0 }, connect: (n: unknown) => n };
+    }
+    close() {
+      return Promise.resolve();
+    }
+  }
+  const w = window as unknown as { AudioContext?: unknown };
+  const before = w.AudioContext;
+  w.AudioContext = FakeAudioContext;
+  onTestFinished(() => {
+    w.AudioContext = before;
+  });
+  return beeps;
+}
+
+test("a running timer keeps counting through Next x5 and Back x5, shows in the bar with its step, and rings once", async () => {
+  const beeps = countBeeps();
+  renderCook();
+  await screen.findByText("Step 1 of 6");
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "Start 15 min timer" }));
+  act(() => {
+    vi.advanceTimersByTime(60_000);
+  });
+  const bar = () => within(screen.getByRole("region", { name: "Timers" }));
+  expect(bar().getByRole("button", { name: /Step 2.*14:00/ })).toBeInTheDocument();
+
+  // Next x5: steps 3 to 6, then the finish screen; the timer keeps counting and shows on each.
+  for (let i = 0; i < 5; i++) {
+    fireEvent.click(screen.getByRole("button", { name: /Next step|Finish/ }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(bar().getByText("Step 2")).toBeInTheDocument();
+  }
+  expect(screen.getByText("Done")).toBeInTheDocument();
+  expect(bar().getByRole("button", { name: /Step 2.*13:55/ })).toBeInTheDocument();
+
+  // Back x5: back on step 2, the same timer, still running.
+  for (let i = 0; i < 5; i++) {
+    fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+  }
+  expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+  const timer = screen.getByRole("timer", { name: "Timer 15 min" });
+  expect(within(timer).getByText("13:50")).toBeInTheDocument();
+  expect(within(timer).getByRole("button", { name: /Pause/ })).toBeInTheDocument();
+
+  // From another step, the timer runs out: it rings once and flashes once, here and in the bar.
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  act(() => {
+    vi.advanceTimersByTime(830_000);
+  });
+  expect(beeps.count).toBe(1);
+  const item = bar().getByRole("button", { name: /Step 2.*Time's up/ });
+  expect(item).toHaveClass("is-ringing");
+  act(() => {
+    vi.advanceTimersByTime(10_000);
+  });
+  expect(beeps.count).toBe(1);
+  expect(bar().getByRole("button", { name: /Step 2.*Time's up/ })).not.toHaveClass("is-ringing");
+
+  // The bar opens the timer's step, where it can be dismissed.
+  fireEvent.click(bar().getByRole("button", { name: /Step 2/ }));
+  expect(screen.getByText("Step 2 of 6")).toBeInTheDocument();
+  expect(within(screen.getByRole("timer")).getByText("Time's up")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(screen.queryByRole("region", { name: "Timers" })).not.toBeInTheDocument();
+  expect(within(screen.getByRole("timer")).getByText("15:00")).toBeInTheDocument();
 });
 
 test("finds a timer in the step text when the Agent gave none", () => {

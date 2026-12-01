@@ -275,6 +275,9 @@ export interface Ingredient {
   pantry: boolean;
   /** "finely chopped", "about 12 oz". */
   note: string | null;
+  /** The major allergens this ingredient contains ("Soy sauce": soy, wheat), each also in the Recipe's
+   *  `allergens`. The core always sends it (empty when none); optional here for Ingredients built before ticket #59. */
+  contains?: Allergen[];
 }
 
 /** Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams. */
@@ -293,6 +296,8 @@ export interface Nutrition {
 export interface Step {
   /** 1, 2, 3... */
   index: number;
+  /** A short title ("Cook the rice"), shown above the text; null or absent in Recipes saved before ticket #59. */
+  title?: string | null;
   /** Plain text, no markdown. */
   text: string;
   /** The ingredients this step uses (`Ingredient.id`), for cook mode. */

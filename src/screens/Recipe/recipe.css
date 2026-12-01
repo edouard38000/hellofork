@@ -302,3 +302,16 @@
     grid-template-columns: 6em minmax(0, 1fr);
   }
 }
+
+/* Ticket #59: an ingredient's allergens and a step's short title. */
+.contains-mark {
+  display: block;
+  margin-top: 2px;
+  color: var(--hf-red);
+  font-size: var(--hf-text-14);
+  font-weight: 600;
+}
+.rx-step__title {
+  margin: 8px 0 4px;
+  font: 700 var(--hf-text-20) / 1.25 var(--hf-font-display);
+}

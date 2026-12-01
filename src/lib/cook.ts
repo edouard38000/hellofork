@@ -86,3 +86,76 @@ export function highlight(step: string, ingredients: Pick<Ingredient, "name">[])
   if (last < step.length) out.push({ text: step.slice(last), hit: false });
   return out;
 }
+
+// ----- Step timers (ticket #59). Cook mode keeps every step's timer here, outside the step on screen, so a
+// running timer keeps counting when the cook moves to another step and back. Pure: `now` is passed in (ms).
+
+/** One step's countdown. Running while `endsAt` is set; paused or not started otherwise (`left` seconds). */
+export interface StepTimer {
+  /** The step it belongs to (`Step.index`). */
+  step: number;
+  /** Its full length in seconds. */
+  seconds: number;
+  /** Seconds left while it isn't running. */
+  left: number;
+  /** When it reaches zero (ms since the epoch) while running, else null. */
+  endsAt: number | null;
+  /** When it reached zero (ms), once it has rung; null before. A timer rings once. */
+  rangAt: number | null;
+}
+
+/** Every step's timer, by step number. */
+export type StepTimers = Readonly<Record<number, StepTimer>>;
+
+/** How long a finished timer flashes, in ms. */
+export const FLASH_MS = 1500;
+
+export function newTimer(step: number, seconds: number): StepTimer {
+  return { step, seconds, left: seconds, endsAt: null, rangAt: null };
+}
+
+/** Seconds left at `now`. */
+export function timeLeft(t: StepTimer, now: number): number {
+  return t.endsAt === null ? t.left : Math.max(0, (t.endsAt - now) / 1000);
+}
+
+export const isRunning = (t: StepTimer) => t.endsAt !== null;
+/** It reached zero and hasn't been started again. */
+export const isDone = (t: StepTimer) => t.rangAt !== null;
+/** It reached zero less than [`FLASH_MS`] ago. */
+export const isFlashing = (t: StepTimer, now: number) => t.rangAt !== null && now - t.rangAt < FLASH_MS;
+
+/** Starts (or resumes) it from what is left, or from the full length once it has finished. */
+export function startTimer(t: StepTimer, now: number): StepTimer {
+  const from = t.rangAt === null && t.left > 0 ? t.left : t.seconds;
+  return { ...t, left: from, endsAt: now + from * 1000, rangAt: null };
+}
+
+export function pauseTimer(t: StepTimer, now: number): StepTimer {
+  return t.endsAt === null ? t : { ...t, left: timeLeft(t, now), endsAt: null };
+}
+
+export function resetTimer(t: StepTimer): StepTimer {
+  return { ...t, left: t.seconds, endsAt: null, rangAt: null };
+}
+
+/** Stops the timers that reached zero by `now` and marks them rung. `rung` lists the steps that just finished
+ *  (each timer once: a stopped timer never rings again until it is started again). */
+export function tickTimers(timers: StepTimers, now: number): { timers: StepTimers; rung: number[] } {
+  const rung: number[] = [];
+  const next: Record<number, StepTimer> = { ...timers };
+  for (const t of Object.values(timers)) {
+    if (t.endsAt !== null && t.endsAt <= now) {
+      next[t.step] = { ...t, left: 0, endsAt: null, rangAt: now };
+      rung.push(t.step);
+    }
+  }
+  return rung.length ? { timers: next, rung } : { timers, rung };
+}
+
+/** The timers to show in the bar on every step: running or just finished, by step number. */
+export function liveTimers(timers: StepTimers): StepTimer[] {
+  return Object.values(timers)
+    .filter((t) => isRunning(t) || isDone(t))
+    .sort((a, b) => a.step - b.step);
+}

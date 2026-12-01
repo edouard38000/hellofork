@@ -1,5 +1,5 @@
-// The Recipe page against the test-only fake adapters (shared fixtures): the page's sections, the people switch
-// rescaling amounts, the "being written" state and the cooked mark.
+// The Recipe page against the test-only fake adapters (shared fixtures): the page's sections, step titles and
+// "contains" marks (ticket #59), the people switch rescaling amounts, the "being written" state and the cooked mark.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
@@ -44,6 +44,35 @@ test("shows the recipe page: hero, meta, ingredients, nutrition, utensils, aller
   expect(screen.getByText("Soy")).toBeInTheDocument();
   expect(screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"))).toHaveLength(6);
   expect(screen.getAllByRole("link", { name: /Start cooking/ })[0]).toHaveAttribute("href", `#/cook/${ID}?week=2026-W49`);
+});
+
+test("steps show their short title above the text, and ingredient rows what they contain", async () => {
+  renderRecipe("2026-W49");
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const steps = screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"));
+  expect(within(steps[1]).getByRole("heading", { level: 3, name: "Cook the rice" })).toBeInTheDocument();
+  // The title comes before the step's text.
+  const title = within(steps[1]).getByRole("heading", { level: 3 });
+  const text = within(steps[1]).getByText(/In a small pot/);
+  expect(title.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  expect(within(rowOf("Soy sauce")).getByText("Contains soy, wheat")).toBeInTheDocument();
+  expect(within(rowOf("Honey")).queryByText(/^Contains/)).not.toBeInTheDocument();
+});
+
+test("a Recipe saved before step titles and contains marks still shows, without them", async () => {
+  const fakes = createFakeAdapters();
+  const r = fakes.store.recipes.get(ID)!;
+  fakes.store.recipes.set(ID, {
+    ...r,
+    ingredients: r.ingredients.map(({ contains: _c, ...i }) => i),
+    steps: r.steps.map(({ title: _t, ...s }) => s),
+  });
+  renderRecipe("2026-W49", fakes);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  expect(screen.queryAllByRole("heading", { level: 3 }).filter((h) => h.classList.contains("rx-step__title"))).toHaveLength(0);
+  expect(screen.queryByText(/^Contains/)).not.toBeInTheDocument();
+  expect(screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"))).toHaveLength(6);
 });
 
 test("the people switch rescales the amounts in US units", async () => {

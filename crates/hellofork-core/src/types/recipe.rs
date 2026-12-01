@@ -45,6 +45,10 @@ pub struct Ingredient {
     pub pantry: bool,
     /// "finely chopped", "or 1 tsp dried".
     pub note: Option<String>,
+    /// The major allergens this ingredient contains ("Soy sauce": soy, wheat), each also listed in the Recipe's
+    /// `allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.
+    #[serde(default)]
+    pub contains: Vec<Allergen>,
 }
 
 /// Per serving. Energy in kcal, cholesterol and sodium in mg, the rest in grams.
@@ -68,6 +72,10 @@ pub struct Nutrition {
 pub struct Step {
     /// 1, 2, 3...
     pub index: u32,
+    /// A short title of two to five words ("Cook the rice"), shown above the text. `None` in Recipes saved
+    /// before ticket #59.
+    #[serde(default)]
+    pub title: Option<String>,
     /// Plain text, no markdown; name the ingredients as the ingredient list does.
     pub text: String,
     /// The ingredients this step uses (`Ingredient.id`), for cook mode.

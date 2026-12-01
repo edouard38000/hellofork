@@ -1,5 +1,6 @@
 // Shared by the Recipe page and cook mode (ticket #9): loading a Recipe (polling while the Agent writes it),
-// the people count the cook chose, step text with bold ingredient names, and a few icons of their own.
+// the people count the cook chose, step text with bold ingredient names, an ingredient's "contains" mark, and a
+// few icons of their own.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Ingredient, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
 import { PEOPLE } from "../../contract";
@@ -157,6 +158,13 @@ const ALLERGEN_LABEL: Record<string, string> = {
   sesame: "Sesame",
 };
 export const allergenLabel = (a: string) => ALLERGEN_LABEL[a] ?? a;
+
+/** "Contains soy, wheat" after an ingredient that has allergens (ticket #59); nothing for none, or for Recipes
+ *  saved before ingredients carried them. */
+export function ContainsMark({ allergens }: { allergens?: readonly string[] }) {
+  if (!allergens?.length) return null;
+  return <span className="contains-mark">Contains {allergens.map((a) => allergenLabel(a).toLowerCase()).join(", ")}</span>;
+}
 
 /** Icons the shared kit doesn't have, drawn on its 24px grid with its stroke. */
 const GLYPHS = {

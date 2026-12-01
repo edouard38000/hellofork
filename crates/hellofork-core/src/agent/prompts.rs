@@ -40,6 +40,8 @@ pub const ORDER_REPORT: Prompt = prompt!("order_report", 1);
 pub const MENU_CARDS: Prompt = prompt!("menu_cards", 2);
 /// v2 (ticket #57): the Plan's diet, likes and dislikes.
 pub const SWAP_CARD: Prompt = prompt!("swap_card", 2);
+/// v3 (ticket #59): a short title per step and each ingredient's allergens (`contains`).
+pub const RECIPE: Prompt = prompt!("recipe", 3);
 /// Video import (ticket #12): one video's recipe, or no recipe.
 pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 1);
 
@@ -57,6 +59,7 @@ pub const ALL: &[Prompt] = &[
     MENU_CARDS,
     SWAP_CARD,
     VIDEO_IMPORT,
+    RECIPE,
 ];
 
 impl Prompt {

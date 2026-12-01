@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient } from "../contract";
-import { clock, highlight, mentionedIngredients, parseDurations } from "./cook";
+import {
+  FLASH_MS,
+  clock,
+  highlight,
+  isDone,
+  isFlashing,
+  isRunning,
+  liveTimers,
+  mentionedIngredients,
+  newTimer,
+  parseDurations,
+  pauseTimer,
+  resetTimer,
+  startTimer,
+  tickTimers,
+  timeLeft,
+  type StepTimers,
+} from "./cook";
 
 const ing = (name: string): Ingredient => ({ id: name, name, amount: 1, unit: "count", pantry: false, note: null });
 
@@ -42,5 +59,65 @@ describe("cook mode: ingredients in a step", () => {
     const parts = highlight("Add the lemons and thyme.", [ing("Lemon"), ing("Fresh thyme")]);
     expect(parts.filter((p) => p.hit).map((p) => p.text)).toEqual(["lemons", "thyme"]);
     expect(parts.map((p) => p.text).join("")).toBe("Add the lemons and thyme.");
+  });
+});
+
+describe("cook mode: step timers", () => {
+  const T0 = 1_000_000;
+
+  it("counts down from start, pauses, resumes from what is left and resets", () => {
+    let t = newTimer(2, 900);
+    expect(isRunning(t)).toBe(false);
+    expect(timeLeft(t, T0)).toBe(900);
+    t = startTimer(t, T0);
+    expect(isRunning(t)).toBe(true);
+    expect(timeLeft(t, T0 + 65_000)).toBe(835);
+    t = pauseTimer(t, T0 + 65_000);
+    expect(isRunning(t)).toBe(false);
+    // Paused: time passing changes nothing.
+    expect(timeLeft(t, T0 + 500_000)).toBe(835);
+    t = startTimer(t, T0 + 500_000);
+    expect(timeLeft(t, T0 + 510_000)).toBe(825);
+    t = resetTimer(pauseTimer(t, T0 + 510_000));
+    expect(timeLeft(t, T0 + 510_000)).toBe(900);
+    expect(isRunning(t)).toBe(false);
+  });
+
+  it("rings once when it reaches zero, then restarts from the full length", () => {
+    const start = startTimer(newTimer(3, 60), T0);
+    let timers: StepTimers = { 3: start, 5: newTimer(5, 120) };
+    let tick = tickTimers(timers, T0 + 59_000);
+    expect(tick.rung).toEqual([]);
+    expect(tick.timers).toBe(timers);
+    tick = tickTimers(timers, T0 + 60_250);
+    expect(tick.rung).toEqual([3]);
+    timers = { ...tick.timers };
+    expect(isDone(timers[3])).toBe(true);
+    expect(isRunning(timers[3])).toBe(false);
+    expect(timeLeft(timers[3], T0 + 90_000)).toBe(0);
+    expect(isFlashing(timers[3], T0 + 60_250 + FLASH_MS - 1)).toBe(true);
+    expect(isFlashing(timers[3], T0 + 60_250 + FLASH_MS)).toBe(false);
+    // Later ticks never ring it again.
+    expect(tickTimers(timers, T0 + 70_000).rung).toEqual([]);
+    expect(tickTimers(timers, T0 + 999_000).rung).toEqual([]);
+    const again = startTimer(timers[3], T0 + 100_000);
+    expect(isDone(again)).toBe(false);
+    expect(timeLeft(again, T0 + 100_000)).toBe(60);
+  });
+
+  it("lists running and finished timers for the bar, by step number", () => {
+    const timers = {
+      4: startTimer(newTimer(4, 60), T0),
+      2: startTimer(newTimer(2, 600), T0),
+      5: newTimer(5, 120),
+      6: pauseTimer(startTimer(newTimer(6, 120), T0), T0 + 1000),
+    };
+    expect(liveTimers(timers).map((t) => t.step)).toEqual([2, 4]);
+    const { timers: after } = tickTimers(timers, T0 + 61_000);
+    expect(liveTimers(after).map((t) => [t.step, isDone(t)])).toEqual([
+      [2, false],
+      [4, true],
+    ]);
+    expect(liveTimers({ ...after, 4: resetTimer(after[4]) }).map((t) => t.step)).toEqual([2]);
   });
 });

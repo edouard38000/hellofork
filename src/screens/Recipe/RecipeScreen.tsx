@@ -1,8 +1,8 @@
 // The Recipe page (ticket #9), laid out like a meal-kit service's recipe detail page: a full-width dish photo with a
 // white card over its bottom (title, headline, tags, time / prep / calories / difficulty, Start cooking), then
 // the ingredients with the 2 | 3 | 4 | 6 people switch (amounts scaled in the Rust core, `recipe.scale`) and
-// "Not included in your delivery" for Pantry items, nutrition per serving, utensils, allergens and the numbered
-// cooking steps. While the person's Agent is still writing the Recipe, the page says so and checks back.
+// "Not included in your delivery" for Pantry items (each row marked with the allergens it contains), nutrition per
+// serving, utensils, allergens and the numbered cooking steps with their short titles. While the person's Agent is still writing the Recipe, the page says so and checks back.
 // Lifted from the earlier recipe-video project's Recipe screen (hero, servings switch, ingredient rows, steps), restyled.
 import { useState } from "react";
 import type { Ingredient, People, RecipeCard, RecipeId, WeekId } from "../../contract";
@@ -12,7 +12,7 @@ import { formatAmount, minutesLabel, num } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { AppBar, ErrorState, Photo, Spinner } from "../../ui/components";
-import { DIFFICULTY_LABEL, Glyph, StepText, allergenLabel, stepIngredients, useRecipe } from "./recipeShared";
+import { ContainsMark, DIFFICULTY_LABEL, Glyph, StepText, allergenLabel, stepIngredients, useRecipe } from "./recipeShared";
 import "./recipe.css";
 
 function IngredientRow({ ing }: { ing: Ingredient }) {
@@ -22,6 +22,7 @@ function IngredientRow({ ing }: { ing: Ingredient }) {
       <span className="rx-ing__name">
         {ing.name}
         {ing.note ? <span className="rx-ing__note"> · {ing.note}</span> : null}
+        <ContainsMark allergens={ing.contains} />
       </span>
     </li>
   );
@@ -241,6 +242,7 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
                 {s.index}
               </span>
               <div className="rx-step__body">
+                {s.title ? <h3 className="rx-step__title">{s.title}</h3> : null}
                 <p>
                   <StepText text={s.text} ingredients={stepIngredients(recipe, s.ingredientIds)} />
                 </p>

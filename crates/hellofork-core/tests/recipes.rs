@@ -234,6 +234,118 @@ async fn a_recipe_with_an_avoided_allergen_is_retried_with_the_problem() {
 }
 
 #[tokio::test]
+async fn a_contains_allergen_missing_from_the_recipes_allergens_is_retried_with_the_problem() {
+    let fake = Fake::new();
+    let mut bad = draft_json();
+    // Soy sauce (i6) says soy and wheat; the Recipe's allergens forget wheat.
+    assert_eq!(bad["ingredients"][5]["contains"], json!(["soy", "wheat"]));
+    bad["allergens"] = json!(["soy"]);
+    fake.answer(Some(1), &bad.to_string());
+    fake.answer(Some(2), &draft_json().to_string());
+    let store = store_with_cards(&[]).await;
+
+    let job = recipes::write_now(&store, &fake.runner(), CHICKEN)
+        .await
+        .unwrap();
+    assert_eq!(job.status, JobStatus::Done, "{job:?}");
+    assert_eq!(fake.runs(), 2);
+    let retry = fake.prompt(2);
+    assert!(
+        retry.contains("Soy sauce (i6) contains wheat, but the recipe's allergens don't list it"),
+        "{retry}"
+    );
+    let recipe = store.recipe(CHICKEN).await.unwrap().expect("saved");
+    assert_eq!(
+        recipe.draft.ingredients[5].contains,
+        vec![Allergen::Soy, Allergen::Wheat]
+    );
+    assert_eq!(
+        recipe.draft.steps[1].title.as_deref(),
+        Some("Cook the rice")
+    );
+}
+
+#[test]
+fn the_prompt_asks_for_step_titles_and_each_ingredients_allergens() {
+    let card: Menu = fixture("menu.json");
+    let card = card.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    let prompt = recipes::prompt_for(&card, None);
+    assert_eq!(recipes::RECIPE_PROMPT.version, 3);
+    for want in [
+        "short `title` of two to five words",
+        "`contains` lists the major US allergens that ingredient itself contains",
+        "Every allergen in an ingredient's `contains` must also be in `allergens`",
+    ] {
+        assert!(prompt.contains(want), "prompt lacks {want}");
+    }
+}
+
+#[test]
+fn step_titles_are_tidied_and_repeated_allergens_dropped() {
+    let mut draft: RecipeDraft = serde_json::from_value(draft_json()).unwrap();
+    draft.steps[0].title = Some("  Prep the aromatics ".into());
+    draft.steps[1].title = Some("   ".into());
+    draft.ingredients[5].contains = vec![Allergen::Soy, Allergen::Wheat, Allergen::Soy];
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    recipes::check_draft(&mut draft, &card, None).unwrap();
+    assert_eq!(draft.steps[0].title.as_deref(), Some("Prep the aromatics"));
+    assert_eq!(draft.steps[1].title, None);
+    assert_eq!(
+        draft.ingredients[5].contains,
+        vec![Allergen::Soy, Allergen::Wheat]
+    );
+}
+
+/// A Recipe saved before ticket #59 has no step titles and no `contains`: it loads unchanged, with no titles and
+/// empty lists, and still passes the draft check.
+#[tokio::test]
+async fn an_old_recipe_without_titles_or_contains_loads_unchanged() {
+    let mut old: Value = fixture::<Vec<Value>>("recipes.json").remove(0);
+    for ing in old["ingredients"].as_array_mut().unwrap() {
+        ing.as_object_mut().unwrap().remove("contains");
+    }
+    for step in old["steps"].as_array_mut().unwrap() {
+        step.as_object_mut().unwrap().remove("title");
+    }
+    let recipe: Recipe = serde_json::from_value(old.clone()).expect("an old Recipe loads");
+    assert!(
+        recipe
+            .draft
+            .ingredients
+            .iter()
+            .all(|i| i.contains.is_empty())
+    );
+    assert!(recipe.draft.steps.iter().all(|s| s.title.is_none()));
+    let new: Recipe = fixture::<Vec<Recipe>>("recipes.json").remove(0);
+    assert_eq!(recipe.draft.title, new.draft.title);
+    assert_eq!(recipe.draft.ingredients.len(), new.draft.ingredients.len());
+    assert_eq!(recipe.draft.steps[2].text, new.draft.steps[2].text);
+    assert_eq!(recipe.draft.allergens, new.draft.allergens);
+
+    // Read back from a database row written before the change.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("hellofork.db");
+    let store = Store::open_file(&path).await.unwrap();
+    store.save_recipe(&new).await.unwrap();
+    let raw = sqlx::SqlitePool::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .unwrap();
+    sqlx::query("UPDATE recipes SET body = ? WHERE id = ?")
+        .bind(old.to_string())
+        .bind(CHICKEN)
+        .execute(&raw)
+        .await
+        .unwrap();
+    raw.close().await;
+    assert_eq!(store.recipe(CHICKEN).await.unwrap(), Some(recipe.clone()));
+    let mut draft = recipe.draft.clone();
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    recipes::check_draft(&mut draft, &card, None).unwrap();
+}
+
+#[tokio::test]
 async fn a_recipe_still_bad_after_the_retry_fails_the_job() {
     let fake = Fake::new();
     fake.answer(None, "Sorry, I can't write that.");

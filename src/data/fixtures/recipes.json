@@ -34,7 +34,8 @@
         "amount": 12,
         "unit": "oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i2",
@@ -42,7 +43,8 @@
         "amount": 0.75,
         "unit": "cup",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i3",
@@ -50,7 +52,8 @@
         "amount": 8,
         "unit": "oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i4",
@@ -58,7 +61,8 @@
         "amount": 3,
         "unit": "clove",
         "pantry": false,
-        "note": "minced"
+        "note": "minced",
+        "contains": []
       },
       {
         "id": "i5",
@@ -66,7 +70,8 @@
         "amount": 2,
         "unit": "tbsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i6",
@@ -74,7 +79,11 @@
         "amount": 2,
         "unit": "tbsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "soy",
+          "wheat"
+        ]
       },
       {
         "id": "i7",
@@ -82,7 +91,8 @@
         "amount": 1,
         "unit": "tbsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i8",
@@ -90,7 +100,8 @@
         "amount": 2,
         "unit": "count",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i9",
@@ -98,7 +109,8 @@
         "amount": 1,
         "unit": "tsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i10",
@@ -106,7 +118,8 @@
         "amount": 2,
         "unit": "tbsp",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i11",
@@ -114,7 +127,8 @@
         "amount": null,
         "unit": "to_taste",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i12",
@@ -122,7 +136,8 @@
         "amount": null,
         "unit": "to_taste",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       }
     ],
     "nutrition": {
@@ -139,6 +154,7 @@
     "steps": [
       {
         "index": 1,
+        "title": "Prep the aromatics",
         "text": "Wash and dry the produce. Mince the **garlic**. Thinly slice the **scallions**, keeping the greens and whites apart.",
         "ingredientIds": [
           "i4",
@@ -148,6 +164,7 @@
       },
       {
         "index": 2,
+        "title": "Cook the rice",
         "text": "In a small pot, combine the **jasmine rice**, 1¼ cups water and a big pinch of **salt**. Bring to a boil, then cover and simmer on low until tender, 15 minutes.",
         "ingredientIds": [
           "i2",
@@ -157,6 +174,7 @@
       },
       {
         "index": 3,
+        "title": "Roast the broccoli",
         "text": "Preheat the oven to 425°F. Toss the **broccoli** on a baking sheet with a drizzle of **olive oil**, salt and **pepper**. Roast until browned at the edges, 15 to 18 minutes.",
         "ingredientIds": [
           "i3",
@@ -168,6 +186,7 @@
       },
       {
         "index": 4,
+        "title": "Make the glaze",
         "text": "In a small bowl, whisk together the **honey**, **soy sauce**, **rice vinegar**, **cornstarch** and 2 tbsp water.",
         "ingredientIds": [
           "i5",
@@ -179,6 +198,7 @@
       },
       {
         "index": 5,
+        "title": "Sear the chicken",
         "text": "Pat the **chicken** dry and season with salt and pepper. Heat a drizzle of oil in a large pan over medium-high heat. Cook until browned and cooked through, 5 to 7 minutes per side.",
         "ingredientIds": [
           "i1",
@@ -190,6 +210,7 @@
       },
       {
         "index": 6,
+        "title": "Glaze and serve",
         "text": "Add the **garlic** and scallion whites to the pan and cook 30 seconds. Pour in the sauce and simmer until glossy, 1 to 2 minutes. Slice the chicken and serve over the rice with the broccoli, topped with the **scallion** greens.",
         "ingredientIds": [
           "i4",
@@ -250,7 +271,8 @@
         "amount": 1,
         "unit": "count",
         "pantry": false,
-        "note": "about 12 oz"
+        "note": "about 12 oz",
+        "contains": []
       },
       {
         "id": "i2",
@@ -258,7 +280,8 @@
         "amount": 1,
         "unit": "can",
         "pantry": false,
-        "note": "15 oz"
+        "note": "15 oz",
+        "contains": []
       },
       {
         "id": "i3",
@@ -266,7 +289,10 @@
         "amount": 6,
         "unit": "count",
         "pantry": false,
-        "note": "6-inch"
+        "note": "6-inch",
+        "contains": [
+          "wheat"
+        ]
       },
       {
         "id": "i4",
@@ -274,7 +300,8 @@
         "amount": 1,
         "unit": "count",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i5",
@@ -282,7 +309,8 @@
         "amount": 2,
         "unit": "count",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i6",
@@ -290,7 +318,10 @@
         "amount": 4,
         "unit": "tbsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "milk"
+        ]
       },
       {
         "id": "i7",
@@ -298,7 +329,10 @@
         "amount": 2,
         "unit": "oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "milk"
+        ]
       },
       {
         "id": "i8",
@@ -306,7 +340,8 @@
         "amount": 0.25,
         "unit": "oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i9",
@@ -314,7 +349,8 @@
         "amount": 2,
         "unit": "tsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i10",
@@ -322,7 +358,8 @@
         "amount": 1,
         "unit": "tsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i11",
@@ -330,7 +367,8 @@
         "amount": 1,
         "unit": "tsp",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i12",
@@ -338,7 +376,8 @@
         "amount": 1,
         "unit": "tbsp",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i13",
@@ -346,7 +385,8 @@
         "amount": null,
         "unit": "to_taste",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       }
     ],
     "nutrition": {
@@ -363,6 +403,7 @@
     "steps": [
       {
         "index": 1,
+        "title": "Roast the sweet potato",
         "text": "Preheat the oven to 425°F. Dice the **sweet potato** into ½-inch cubes. Toss on a baking sheet with the **olive oil**, **chili powder**, half the **cumin** and a pinch of **salt**. Roast until tender, 20 to 25 minutes.",
         "ingredientIds": [
           "i1",
@@ -375,6 +416,7 @@
       },
       {
         "index": 2,
+        "title": "Quick-pickle the onion",
         "text": "Thinly slice half the **red onion**. In a small bowl, combine it with the juice of 1 **lime**, the **sugar** and a pinch of salt. Set aside to pickle.",
         "ingredientIds": [
           "i4",
@@ -386,6 +428,7 @@
       },
       {
         "index": 3,
+        "title": "Warm the beans",
         "text": "Drain and rinse the **black beans**. In a small pot over medium heat, cook them with the remaining cumin and ¼ cup water, mashing lightly, until warmed through, 5 minutes.",
         "ingredientIds": [
           "i2",
@@ -395,6 +438,7 @@
       },
       {
         "index": 4,
+        "title": "Make the lime crema",
         "text": "In a second small bowl, mix the **sour cream** with the juice of half the remaining lime and a pinch of salt. Roughly chop the **cilantro**. Warm the **tortillas** in the microwave for 30 seconds.",
         "ingredientIds": [
           "i6",
@@ -406,6 +450,7 @@
       },
       {
         "index": 5,
+        "title": "Fill the tacos",
         "text": "Fill the tortillas with the beans, sweet potato, **Monterey Jack**, pickled onion and cilantro. Drizzle with the lime crema and serve the remaining lime in wedges.",
         "ingredientIds": [
           "i3",
@@ -472,7 +517,10 @@
         "amount": 10,
         "unit": "oz",
         "pantry": false,
-        "note": "2 fillets"
+        "note": "2 fillets",
+        "contains": [
+          "fish"
+        ]
       },
       {
         "id": "i2",
@@ -480,7 +528,10 @@
         "amount": 0.75,
         "unit": "cup",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "wheat"
+        ]
       },
       {
         "id": "i3",
@@ -488,7 +539,8 @@
         "amount": 6,
         "unit": "oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i4",
@@ -496,7 +548,8 @@
         "amount": 1,
         "unit": "count",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i5",
@@ -504,7 +557,8 @@
         "amount": 2,
         "unit": "clove",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i6",
@@ -512,7 +566,10 @@
         "amount": 2,
         "unit": "tbsp",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "milk"
+        ]
       },
       {
         "id": "i7",
@@ -520,7 +577,10 @@
         "amount": 0.25,
         "unit": "cup",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": [
+          "milk"
+        ]
       },
       {
         "id": "i8",
@@ -528,7 +588,8 @@
         "amount": 4,
         "unit": "fl_oz",
         "pantry": false,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i9",
@@ -536,7 +597,8 @@
         "amount": 1,
         "unit": "tbsp",
         "pantry": false,
-        "note": "chopped"
+        "note": "chopped",
+        "contains": []
       },
       {
         "id": "i10",
@@ -544,7 +606,8 @@
         "amount": 1,
         "unit": "pinch",
         "pantry": true,
-        "note": "optional"
+        "note": "optional",
+        "contains": []
       },
       {
         "id": "i11",
@@ -552,7 +615,8 @@
         "amount": 1,
         "unit": "tbsp",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       },
       {
         "id": "i12",
@@ -560,7 +624,8 @@
         "amount": null,
         "unit": "to_taste",
         "pantry": true,
-        "note": null
+        "note": null,
+        "contains": []
       }
     ],
     "nutrition": {
@@ -577,6 +642,7 @@
     "steps": [
       {
         "index": 1,
+        "title": "Cook the orzo",
         "text": "Bring a medium pot of salted water to a boil. Add the **orzo** and cook until al dente, 9 to 11 minutes. Drain and return to the pot.",
         "ingredientIds": [
           "i2",
@@ -586,6 +652,7 @@
       },
       {
         "index": 2,
+        "title": "Prep the vegetables",
         "text": "Meanwhile, trim the **green beans** and mince the **garlic**. Zest and quarter the **lemon**.",
         "ingredientIds": [
           "i3",
@@ -596,6 +663,7 @@
       },
       {
         "index": 3,
+        "title": "Crisp the salmon",
         "text": "Pat the **salmon** dry and season with salt. Heat the **olive oil** in a large pan over medium-high heat. Cook skin side down until crispy, 5 to 6 minutes, then flip and cook 2 minutes more. Move to a plate.",
         "ingredientIds": [
           "i1",
@@ -606,6 +674,7 @@
       },
       {
         "index": 4,
+        "title": "Cook the green beans",
         "text": "In a medium pan, cook the green beans with a splash of water until bright green, 4 minutes. Add the garlic and **red pepper flakes** and cook 1 minute more.",
         "ingredientIds": [
           "i3",
@@ -616,6 +685,7 @@
       },
       {
         "index": 5,
+        "title": "Make the pan sauce",
         "text": "Lower the heat under the salmon pan. Add the **butter**, **chicken broth** and the juice of half the lemon; simmer until slightly thickened, 2 minutes. Stir the **Parmesan** and lemon zest into the orzo.",
         "ingredientIds": [
           "i6",
@@ -627,6 +697,7 @@
       },
       {
         "index": 6,
+        "title": "Plate up",
         "text": "Serve the salmon on the orzo with the green beans. Spoon the pan sauce over, then top with the **dill** and lemon wedges.",
         "ingredientIds": [
           "i9",

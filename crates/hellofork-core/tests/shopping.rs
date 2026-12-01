@@ -21,6 +21,7 @@ fn ing(name: &str, amount: Option<f64>, unit: Unit) -> Ingredient {
         unit,
         pantry: false,
         note: None,
+        contains: vec![],
     }
 }
 

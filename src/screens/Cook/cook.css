@@ -50,6 +50,31 @@
   background: var(--hf-lime);
 }
 
+/* Running timers, on every step (ticket #59): step number and time left; tap to open that step. */
+.cook-timers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cook-timers__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-green-soft);
+  color: var(--hf-green-press);
+  font: 700 var(--hf-text-16) / 1 var(--hf-font-body);
+  cursor: pointer;
+}
+.cook-timers__item.is-done {
+  background: var(--hf-amber-soft);
+  color: var(--hf-dark);
+}
+
 .cook-step {
   flex: 1;
   display: grid;
@@ -71,6 +96,13 @@
   background: var(--hf-green);
   color: #fff;
   font: 700 var(--hf-text-32) / 1 var(--hf-font-display);
+}
+.cook-step__title {
+  font: 700 var(--hf-text-32) / 1.2 var(--hf-font-display);
+  margin: 20px 0 0;
+}
+.cook-step__title + .cook-step__text {
+  margin-top: 8px;
 }
 .cook-step__text {
   font: 400 clamp(24px, 2.6vw, 34px) / 1.45 var(--hf-font-body);
@@ -105,6 +137,9 @@
 .cook-uses li:last-child {
   border-bottom: 0;
 }
+.cook-uses .contains-mark {
+  font-size: var(--hf-text-16);
+}
 .cook-uses .num {
   font-weight: 700;
   margin-right: 6px;
@@ -130,7 +165,11 @@
 }
 .cook-timer--done {
   background: var(--hf-amber-soft);
-  animation: cook-ring 900ms ease-in-out infinite alternate;
+}
+/* A finished timer flashes once (ticket #59), here and in the bar. */
+.cook-timer.is-ringing,
+.cook-timers__item.is-ringing {
+  animation: cook-ring 700ms ease-in-out 2 alternate;
 }
 .cook-timer__ring {
   font-size: var(--hf-text-20);

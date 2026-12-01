@@ -2401,6 +2401,14 @@
               "null"
             ]
           },
+          "contains": {
+            "default": [],
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "items": {
+              "$ref": "#/$defs/Allergen"
+            },
+            "type": "array"
+          },
           "id": {
             "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
             "type": "string"
@@ -2653,6 +2661,14 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "title": {
+            "default": null,
+            "description": "A short title of two to five words (\"Cook the rice\"), shown above the text. `None` in Recipes saved\nbefore ticket #59.",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -3166,6 +3182,14 @@
               "null"
             ]
           },
+          "contains": {
+            "default": [],
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "items": {
+              "$ref": "#/$defs/Allergen"
+            },
+            "type": "array"
+          },
           "id": {
             "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
             "type": "string"
@@ -3291,6 +3315,14 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "title": {
+            "default": null,
+            "description": "A short title of two to five words (\"Cook the rice\"), shown above the text. `None` in Recipes saved\nbefore ticket #59.",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -3483,6 +3515,14 @@
               "number",
               "null"
             ]
+          },
+          "contains": {
+            "default": [],
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "items": {
+              "$ref": "#/$defs/Allergen"
+            },
+            "type": "array"
           },
           "id": {
             "description": "Unique within the Recipe (\"i1\", \"i2\"...); steps point at it.",
@@ -3736,6 +3776,14 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "title": {
+            "default": null,
+            "description": "A short title of two to five words (\"Cook the rice\"), shown above the text. `None` in Recipes saved\nbefore ticket #59.",
+            "type": [
+              "string",
               "null"
             ]
           }
