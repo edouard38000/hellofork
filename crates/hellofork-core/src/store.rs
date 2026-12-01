@@ -15,6 +15,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use sqlx::sqlite::{
     SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions, SqliteRow,
+    SqliteSynchronous,
 };
 use sqlx::{Row, Sqlite, Transaction};
 
@@ -218,6 +219,8 @@ impl Store {
             .filename(path)
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
+            // ADR-010: with WAL, NORMAL stops each commit from waiting on fsync, so the write lock is held briefly.
+            .synchronous(SqliteSynchronous::Normal)
             // Ticket #127: a write waits this long for another connection's write (a background Recipe, the
             // phone's request) before "database is locked". sqlx's 5 s default ran out on a loaded machine.
             .busy_timeout(BUSY_TIMEOUT)

@@ -107,6 +107,16 @@ prorates while the Box buys whole packages, so a Box's per-serving figure runs a
 amount (to taste) adds nothing to a serving but one package to the Box. A card gets its estimate once its Recipe is
 written, so Save money reorders a real Agent's Menu only among cards with one.
 
+## ADR-010 SQLite saves with synchronous NORMAL
+Status: Accepted
+Decision: The database opens in WAL mode with `synchronous = NORMAL` instead of sqlx's default FULL.
+Why: with FULL every commit waits for an fsync while it holds the write lock, so on a loaded machine another writer
+can wait out the 30 s busy timeout ("database is locked", main CI run 46690895495, see #146). NORMAL is SQLite's
+recommended setting with WAL: commits no longer fsync, the lock is held briefly. Edouard chose it on 2026-12-01.
+Trade-off: the database stays consistent, but the last commits before a power loss or OS crash can be lost (not an
+app crash). HelloFork keeps a person's Menus, Recipes and settings locally, so losing a few seconds of changes in
+that rare case is acceptable.
+
 <!--
 ## ADR-NNN <title>
 Status: Accepted | Proposed
