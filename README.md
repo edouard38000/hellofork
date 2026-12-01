@@ -262,7 +262,7 @@ and the Box checklist over your Wi-Fi.
 <img src="docs/screenshots/phone-cook.png" alt="Cook mode on the phone" width="300">
 
 The screenshots show sample recipes; the dish pictures and ingredient icons are drawn from the bundled Noto Emoji
-icons (see [Acknowledgments](#acknowledgments)).
+icons, plus tofu and tempeh drawn in their style (see [Acknowledgments](#acknowledgments)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -337,6 +337,8 @@ Project Link: [https://github.com/edouard38000/hellofork](https://github.com/edo
 * [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0):
   the ingredient icons and the food on every dish picture, 73 of its SVGs, cleaned and bundled in
   `src/assets/icons/` with their licence and a list of the source files
+* The tofu and tempeh icons, which no licence-compatible emoji set has, are drawn for HelloFork in Noto's style (MIT, like the rest of
+  the repository; see `src/assets/icons/README.md`)
 * [USDA FoodData Central](https://fdc.nal.usda.gov/) (U.S. Department of Agriculture, Agricultural Research
   Service), SR Legacy and Foundation Foods, public domain (CC0): the nutrition table HelloFork works out each
   recipe's Nutrition Values from (`crates/hellofork-core/data/USDA.md`)

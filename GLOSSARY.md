@@ -70,7 +70,7 @@ The drawn card that stands for a dish wherever the reference site shows a photo:
 _Avoid_: photo, image, thumbnail
 
 **Ingredient icon**:
-The small picture next to an ingredient's name, from the bundled Noto Emoji set; a generic jar for a food HelloFork doesn't know.
+The small picture next to an ingredient's name, from the bundled Noto Emoji set (tofu and tempeh, which Noto lacks, are drawn for HelloFork in its style); a generic jar for a food HelloFork doesn't know.
 _Avoid_: thumbnail, emoji
 
 **Recipe text**:

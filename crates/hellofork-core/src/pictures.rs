@@ -1,6 +1,7 @@
 //! Pictures (ticket #104): every ingredient's icon and every dish's picture, decided by the core from names alone,
 //! with no photo and no network call. The screens draw them from the bundled icon set in `src/assets/icons/`
-//! (a subset of Google's Noto Emoji, Apache-2.0; see the README there).
+//! (a subset of Google's Noto Emoji, Apache-2.0, plus a few foods Noto has no emoji for, drawn for HelloFork in its
+//! style; see the README there).
 //!
 //! - [`icon`]: an ingredient name → one icon. The name is read like the allergen table reads it
 //!   (`crate::allergens::words`: lowercased, accents dropped, each word singular), taking the longest [`TABLE`]
@@ -40,11 +41,20 @@ pub enum Role {
     Flavour,
 }
 
-/// One bundled icon: its name (`src/assets/icons/<name>.svg`), the Noto Emoji file it is
-/// (`emoji_u<codepoint>.svg`), the colour a dish picture takes from it, and its [`Role`].
+/// Where a bundled icon's drawing comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// A Noto Emoji file, `emoji_u<codepoint>.svg` (Apache-2.0).
+    Noto(&'static str),
+    /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh).
+    Drawn,
+}
+
+/// One bundled icon: its name (`src/assets/icons/<name>.svg`), where its drawing comes from, the colour a dish
+/// picture takes from it, and its [`Role`].
 pub struct Icon {
     pub name: &'static str,
-    pub noto: &'static str,
+    pub source: Source,
     pub colour: &'static str,
     pub role: Role,
 }
@@ -52,7 +62,17 @@ pub struct Icon {
 const fn entry(name: &'static str, noto: &'static str, colour: &'static str, role: Role) -> Icon {
     Icon {
         name,
-        noto,
+        source: Source::Noto(noto),
+        colour,
+        role,
+    }
+}
+
+/// An icon drawn for HelloFork ([`Source::Drawn`]).
+const fn drawn(name: &'static str, colour: &'static str, role: Role) -> Icon {
+    Icon {
+        name,
+        source: Source::Drawn,
         colour,
         role,
     }
@@ -89,6 +109,9 @@ pub const ICONS: &[Icon] = &[
     entry("egg", "1f95a", "#f3d58a", Protein),
     entry("fried_egg", "1f373", "#f5c542", Protein),
     entry("beans", "1fad8", "#b5653f", Protein),
+    // ticket #141: tofu and tempeh as themselves, not beans.
+    drawn("tofu", "#c9b07a", Protein),
+    drawn("tempeh", "#c99a52", Protein),
     // ------------------------------------------------------------ Sides
     entry("cheese", "1f9c0", "#f4c542", Side),
     entry("rice", "1f35a", "#e9e4d4", Side),
@@ -231,8 +254,8 @@ pub const TABLE: &[(&str, &str)] = &[
     ("chickpea", "beans"),
     ("garbanzo", "beans"),
     ("lentil", "beans"),
-    ("tofu", "beans"),
-    ("tempeh", "beans"),
+    ("tofu", "tofu"),
+    ("tempeh", "tempeh"),
     ("edamame", "beans"),
     ("hummus", "beans"),
     ("falafel", "beans"),
@@ -915,7 +938,8 @@ mod tests {
             ("Black beans", "beans"),
             ("Pita bread", "flatbread"),
             ("Jalapeño", "chili"),
-            ("Extra-firm tofu", "beans"),
+            ("Extra-firm tofu", "tofu"),
+            ("Tempeh", "tempeh"),
             ("Long-grain white rice", "rice"),
             ("Whole grain mustard", "jar"),
             ("Dried oregano", "spice"),
@@ -961,6 +985,26 @@ mod tests {
         assert_eq!(p.icons, ["cheese", "bell_pepper", "herbs"]);
         assert!(p.background.starts_with('#') && p.background.len() == 7);
         assert!(p.turn < 360);
+    }
+
+    #[test]
+    fn a_tofu_or_tempeh_dish_centres_it_not_beans() {
+        let p = dish("Crispy Tofu", "with Jasmine Rice & Broccoli", "tofu");
+        assert_eq!(p.icons, ["tofu", "rice", "broccoli"]);
+        let p = dish(
+            "Ginger Tofu Stir Fry",
+            "with Snap Peas & Jasmine Rice",
+            "tofu",
+        );
+        assert_eq!(p.icons, ["stir_fry", "tofu", "peas", "rice"]);
+        let p = dish(
+            "Smoky Tempeh Tacos",
+            "with Black Beans & Lime Crema",
+            "tempeh",
+        );
+        assert_eq!(p.icons, ["taco", "tempeh", "beans", "lime"]);
+        let p = dish("Tofu & Tempeh Bowl", "", "tempeh");
+        assert_eq!(p.icons, ["tempeh", "tofu"]);
     }
 
     #[test]

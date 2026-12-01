@@ -1,6 +1,6 @@
 // Pictures (ticket #104): every dish is an SVG card drawn from the DishPicture the core works out (its own main
 // ingredients and colours), and every ingredient shows an icon from the bundled Noto Emoji set (Apache-2.0,
-// src/assets/icons/LICENSE). Both are local files: no photo, no network call. Which icon a food word gets is the
+// src/assets/icons/LICENSE; tofu and tempeh are drawn for HelloFork in its style, ticket #141). Both are local files: no photo, no network call. Which icon a food word gets is the
 // core's job (crates/hellofork-core/src/pictures.rs); the screens only draw the names it sends.
 import type { DishPicture as DishPictureData } from "../contract";
 

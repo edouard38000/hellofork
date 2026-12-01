@@ -2,13 +2,14 @@
 
 HelloFork's ingredient icons and the pieces of its drawn dish pictures (ticket #104). They come from
 **Noto Emoji** by Google (https://github.com/googlefonts/noto-emoji), whose image resources are under the
-Apache License, version 2.0: the full text is in `LICENSE` next to this file.
+Apache License, version 2.0: the full text is in `LICENSE` next to this file. A few foods Noto has no emoji for are
+drawn for HelloFork in the same style (see "Drawn for HelloFork" below).
 
 - Source: `2D/svg/` at commit `99701e07d3d1fe1bdbcdb14964547f0fd592966f` of googlefonts/noto-emoji.
 - Modified by HelloFork: each file is renamed after the icon name the core uses (`crates/hellofork-core/src/pictures.rs`),
   and cleaned for size: the XML declaration, DOCTYPE, comments and Adobe Illustrator metadata are removed,
   whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged.
-- Total size: about 300 KB for 73 icons. The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+- Total size: about 320 KB for 75 icons. The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
   checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
 
 Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
@@ -41,6 +42,8 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `egg.svg` | `emoji_u1f95a.svg` | `#f3d58a` |
 | `fried_egg.svg` | `emoji_u1f373.svg` | `#f5c542` |
 | `beans.svg` | `emoji_u1fad8.svg` | `#b5653f` |
+| `tofu.svg` | drawn for HelloFork | `#c9b07a` |
+| `tempeh.svg` | drawn for HelloFork | `#c99a52` |
 | `cheese.svg` | `emoji_u1f9c0.svg` | `#f4c542` |
 | `rice.svg` | `emoji_u1f35a.svg` | `#e9e4d4` |
 | `pasta.svg` | `emoji_u1f35d.svg` | `#e8b04a` |
@@ -89,3 +92,13 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `sauce.svg` | `emoji_u1fad7.svg` | `#a9773f` |
 | `water.svg` | `emoji_u1f4a7.svg` | `#5ab0e6` |
 | `jar.svg` | `emoji_u1fad9.svg` | `#b8c6cc` |
+
+## Drawn for HelloFork
+
+Unicode has no emoji for tofu or tempeh, and no licence-compatible emoji set draws them (Noto Emoji, Twemoji, Fluent
+Emoji and OpenMoji were checked in ticket #141), so these two were drawn for HelloFork in Noto's flat style: soft-cornered
+blocks with a lighter top and darker sides. They are original work under HelloFork's own MIT licence (the `LICENSE` at
+the repository's root), not part of Noto Emoji.
+
+- `tofu.svg`: a white block of tofu with two cubes cut from it.
+- `tempeh.svg`: a tan cake of tempeh, whole soybeans pressed into its top and cut beans on its sides, with a slice in front.

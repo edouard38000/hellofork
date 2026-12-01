@@ -220,8 +220,13 @@ fn the_bundled_icons_match_the_table_and_ship_their_licence() {
     assert!(licence.contains("Apache License"));
     let readme = std::fs::read_to_string(dir.join("README.md")).unwrap();
     for i in ICONS {
+        // ticket #141: an icon drawn for HelloFork says so in the README, as a Noto one names its file.
+        let source = match i.source {
+            pictures::Source::Noto(codepoint) => format!("emoji_u{codepoint}.svg"),
+            pictures::Source::Drawn => format!("| `{}.svg` | drawn for HelloFork |", i.name),
+        };
         assert!(
-            readme.contains(&format!("emoji_u{}.svg", i.noto)),
+            readme.contains(&source),
             "the README names the source of {}",
             i.name
         );

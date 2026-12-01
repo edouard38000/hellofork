@@ -65,7 +65,8 @@ Decision: Every Dish picture is drawn as an SVG from the Recipe's own title, sub
 all from a hash of those words, and sends that as `DishPicture`; the screens draw it. Every icon on a dish is a food its words name (or, when they name none, its heaviest
 non-Pantry ingredients); lookalike icons (zucchini drawn as a cucumber) never go on a dish. Ingredients get an icon from
 the same table, or a generic jar. The icons are 73 Noto Emoji SVGs (Apache-2.0), bundled in `src/assets/icons/`
-with their licence. The Pexels and Openverse photo search, the Pexels key and the "Dish photos" setting are gone.
+with their licence, plus tofu and tempeh, which no licence-compatible emoji set draws, drawn for HelloFork in Noto's style (ticket #141; they
+had shown as beans). The Pexels and Openverse photo search, the Pexels key and the "Dish photos" setting are gone.
 Why: ticket #104 (spec #103): stock photos often showed another dish (HK-14), needed the network, and a busy photo
 made the quick view's title hard to read. Noto Emoji has the widest food set under a licence that allows bundling;
 OpenMoji (CC BY-SA, share-alike), Twemoji (CC BY, mixed licences on its forks) and Fluent Emoji (MIT, larger files)
