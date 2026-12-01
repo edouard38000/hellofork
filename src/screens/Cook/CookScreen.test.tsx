@@ -189,3 +189,19 @@ test("mark as cooked at the end is saved, and the screen is kept awake while ope
   unmount();
   await waitFor(() => expect(fakes.store.awake).toBe(false));
 });
+
+test("the step's timer sits in the sticky bottom bar with Back and Next, so the bar never covers it (#114)", async () => {
+  renderCook();
+  await screen.findByText("Step 1 of 6");
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  const timer = screen.getByRole("timer", { name: "Timer 15 min" });
+  const bar = timer.closest("footer");
+  expect(bar).not.toBeNull();
+  expect(bar).toHaveClass("cook-nav", "cook-nav--timer");
+  expect(within(bar!).getByRole("button", { name: /Next step/ })).toBeInTheDocument();
+  expect(within(bar!).getByRole("button", { name: /Back/ })).toBeInTheDocument();
+  // A step without a timer keeps the plain bar.
+  fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+  expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Next step/ }).closest("footer")).not.toHaveClass("cook-nav--timer");
+});

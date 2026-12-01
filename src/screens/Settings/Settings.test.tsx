@@ -10,10 +10,10 @@ test("shows the Agent, its Instacart reach and the Store, with links to change t
       <Settings />
     </AdaptersProvider>,
   );
-  const ai = await screen.findByRole("region", { name: "Your AI" });
+  const ai = await screen.findByRole("region", { name: "Your Agent" });
   expect(within(ai).getByText("Claude Code")).toBeInTheDocument();
   expect(within(ai).getByText("Full cart fill")).toBeInTheDocument();
-  expect(within(ai).getByRole("link", { name: "Change AI" })).toHaveAttribute("href", "#/agent");
+  expect(within(ai).getByRole("link", { name: "Change Agent" })).toHaveAttribute("href", "#/agent");
   expect(within(ai).getByRole("link", { name: "Check again" })).toHaveAttribute("href", "#/instacart");
   const store = screen.getByRole("region", { name: "Your store" });
   expect(within(store).getByText("Safeway")).toBeInTheDocument();
@@ -57,4 +57,19 @@ test("edits the Pantry staples: add, remove and reset to defaults, saved through
   expect(section.getByRole("button", { name: "Reset to defaults" })).toBeDisabled();
   // The Box is built by the core from the saved list; the next settings.get (the Box opening) sees it.
   expect((await fakes.settings.get()).staples).toEqual(defaults);
+});
+
+test("says Agent, never AI, in Demo mode too (#114)", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.settings = { ...fakes.store.settings, agent: "demo" };
+  render(
+    <AdaptersProvider value={fakes}>
+      <Settings />
+    </AdaptersProvider>,
+  );
+  const agent = await screen.findByRole("region", { name: "Your Agent" });
+  expect(within(agent).getByText("Demo mode")).toBeInTheDocument();
+  expect(within(agent).getByText(/Switch to a real Agent any time/)).toBeInTheDocument();
+  expect(within(agent).getByRole("link", { name: "Switch to a real Agent" })).toHaveAttribute("href", "#/agent");
+  expect(within(agent).queryByText(/\bAI\b/)).not.toBeInTheDocument();
 });

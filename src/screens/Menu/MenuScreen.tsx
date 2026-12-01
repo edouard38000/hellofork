@@ -183,7 +183,7 @@ function Placeholder() {
   );
 }
 
-function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
+function MenuView({ week, hasPlan, demo }: { week: WeekSummary; hasPlan: boolean; demo: boolean }) {
   const { menu: menus, jobs } = useAdapters();
   const [menu, setMenu] = useState<Menu | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -367,8 +367,10 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
             {menu.status === "failed"
               ? (menu.error ?? job?.error ?? "")
               : hasPlan
-                ? `Your Agent writes about ${Math.min(18, Math.max(6, menu.pickLimit * 3))} recipes that fit your plan. You pick ${menu.pickLimit}.`
-                : "Pick your plan first: your Agent writes the Menu from it."}
+                ? `${demo ? "Demo mode writes about" : "Your Agent writes about"} ${Math.min(18, Math.max(6, menu.pickLimit * 3))} ${demo ? "demo recipes" : "recipes"} that fit your plan. You pick ${menu.pickLimit}.`
+                : demo
+                  ? "Pick your plan first: Demo mode writes the Menu from it with demo recipes."
+                  : "Pick your plan first: your Agent writes the Menu from it."}
           </p>
           {hasPlan ? (
             <button type="button" className="btn btn--primary menu-empty__go" onClick={write} disabled={busy || past}>
@@ -518,11 +520,14 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
 }
 
 export function MenuScreen({ week }: { week?: WeekId }) {
-  const { menu } = useAdapters();
+  const { menu, settings } = useAdapters();
   const weeks = useAsync(() => menu.listWeeks(), [menu]);
   const plan = useAsync(() => menu.getPlan(), [menu]);
+  // The empty Menu's words depend on the mode (ticket #114): waited for, so Demo never flashes the Agent's words; a
+  // Settings read that fails reads as not Demo.
+  const prefs = useAsync(() => settings.get(), [settings]);
   if (weeks.error) return <ErrorState message={weeks.error} onRetry={weeks.reload} />;
-  if (!weeks.data || plan.loading) return <Spinner label="Loading the Menu" />;
+  if (!weeks.data || plan.loading || prefs.loading) return <Spinner label="Loading the Menu" />;
   const tabs = weeks.data.filter((w) => w.kind !== "past");
   const current = tabs.find((w) => w.id === week) ?? weeks.data.find((w) => w.id === week) ?? tabs.find((w) => w.kind === "current") ?? tabs[0];
   if (!current) return <ErrorState message="No weeks to show." />;
@@ -540,7 +545,7 @@ export function MenuScreen({ week }: { week?: WeekId }) {
         </div>
         <WeekTabs weeks={tabs} current={current.id} />
       </header>
-      <MenuView key={current.id} week={current} hasPlan={!!plan.data} />
+      <MenuView key={current.id} week={current} hasPlan={!!plan.data} demo={prefs.data?.agent === "demo"} />
     </div>
   );
 }

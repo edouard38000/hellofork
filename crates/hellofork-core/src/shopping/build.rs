@@ -14,6 +14,7 @@
 //!
 //! Pantry: a line is a Pantry item when the Agent flagged any of its uses (`Ingredient.pantry`) or its name is a
 //! Staple (built-in list plus the person's Pantry staples). The person's own move (`order.setPantry`) wins.
+//! Water (any name whose Staple is water, "chicken broth or water" too) gets no line at all (ticket #114).
 //!
 //! Count and needs (Cart Fill rules, ADR-0006 in the earlier shopping tool): produce sold one by one (lemons, limes,
 //! onions...) and cans go in as their number, rounded up; every other line goes in as 1, with `needs` saying the
@@ -26,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use super::names::{key, merge_key, named_options, normalise_name};
 use super::search::product_name;
-use super::staples::{staple_of, staple_set};
+use super::staples::{is_water, staple_of, staple_set};
 use super::units::{Dimension, dimension_of, factor, to_measure};
 use crate::recipes::scale::kitchen_amount;
 use crate::types::{BoxLine, Recipe, RecipeId, Unit, WeekBox, WeekId};
@@ -153,6 +154,10 @@ pub fn build_box(
         };
         for ing in &draft.ingredients {
             let staple = staple_of(&ing.name, &staples);
+            // Water is never bought nor kept: no line at all, so it can't be moved to the Order either.
+            if staple.as_ref().is_some_and(is_water) {
+                continue;
+            }
             let is_pantry = ing.pantry || staple.is_some();
             let (k, name) = match staple {
                 Some(staple) => (merge_key(staple.key), staple.shown),

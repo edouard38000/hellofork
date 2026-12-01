@@ -383,3 +383,70 @@ async fn the_order_waits_for_every_picked_recipe() {
         err.message
     );
 }
+
+/// Water is never something to add to the Order (ticket #114): not in the Box's Pantry list, not on the Order, not on
+/// the Store list, and no line to move to the Order either. Its own week and data folder.
+#[tokio::test]
+async fn water_stays_out_of_the_pantry_list_the_order_and_the_store_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let week: WeekId = "2027-W03".into();
+    let core = Core::new(CoreConfig::new(dir.path().to_path_buf()));
+    core.save_plan(fixture("plan.json")).await.unwrap();
+    let store = core.store().await.unwrap();
+    store.start_menu(&week, None).await.unwrap();
+    let menu: Menu = fixture("menu.json");
+    for card in &menu.cards {
+        store.add_card(&week, card).await.unwrap();
+    }
+    store
+        .set_menu_status(&week, MenuStatus::Ready, None)
+        .await
+        .unwrap();
+    let mut chicken = recipes()
+        .into_iter()
+        .find(|r| r.id == "r_honey_garlic_chicken")
+        .unwrap();
+    let like = chicken.draft.ingredients[0].clone();
+    for (i, (name, pantry)) in [
+        ("Water", true),
+        ("boiling water", false),
+        ("chicken broth or water", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        chicken.draft.ingredients.push(Ingredient {
+            id: format!("w{i}"),
+            name: name.into(),
+            amount: Some(1.0),
+            unit: Unit::Cup,
+            pantry,
+            ..like.clone()
+        });
+    }
+    store.save_recipe(&chicken).await.unwrap();
+    core.set_picks(week.clone(), vec!["r_honey_garlic_chicken".into()])
+        .await
+        .unwrap();
+
+    let b = core.get_box(week.clone()).await.unwrap();
+    let watery = |name: &str| name.to_lowercase().contains("water");
+    assert!(!b.lines.is_empty());
+    assert!(
+        b.lines.iter().all(|l| !watery(&l.name)),
+        "{:?}",
+        b.lines.iter().map(|l| &l.name).collect::<Vec<_>>()
+    );
+    let err = core
+        .set_pantry(week.clone(), "water|volume".into(), false)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotFound);
+    let list = core.store_list(week).await.unwrap();
+    assert!(!list.items.is_empty());
+    assert!(
+        list.items
+            .iter()
+            .all(|i| !watery(&i.name) && !watery(&i.search_phrase))
+    );
+}

@@ -307,7 +307,6 @@ export function CookScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
             <p className="cook-step__text">
               <StepText text={step.text} ingredients={uses} />
             </p>
-            {seconds ? <Timer timer={timers.timerFor(step.index, seconds)} now={timers.now} act={timers.act} /> : null}
           </div>
           {uses.length ? (
             <aside className="cook-uses" aria-label="Ingredients for this step">
@@ -325,12 +324,14 @@ export function CookScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
         </div>
       )}
 
-      <footer className="cook-nav">
-        <button type="button" className="btn btn--secondary cook-nav__btn" onClick={() => go(-1)} disabled={index === 0}>
+      {/* The step's timer rides in the sticky bar, so it is in view at any window height (ticket #114). */}
+      <footer className={`cook-nav${!finished && seconds ? " cook-nav--timer" : ""}`}>
+        {!finished && seconds ? <Timer timer={timers.timerFor(step.index, seconds)} now={timers.now} act={timers.act} /> : null}
+        <button type="button" className="btn btn--secondary cook-nav__btn cook-nav__back" onClick={() => go(-1)} disabled={index === 0}>
           <Icon name="back" size={24} /> Back
         </button>
         {!finished ? (
-          <button type="button" className="btn btn--primary cook-nav__btn" onClick={() => go(1)}>
+          <button type="button" className="btn btn--primary cook-nav__btn cook-nav__next" onClick={() => go(1)}>
             {index === total - 1 ? "Finish" : "Next step"} <Glyph name="next" size={24} />
           </button>
         ) : null}

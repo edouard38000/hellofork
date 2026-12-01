@@ -44,3 +44,15 @@ _Avoid_: mobile app
 **Video import**:
 Turning a recipe video link (Reel, TikTok, Short) into a recipe on the person's menu, written by their Agent.
 _Avoid_: ingest, scrape
+
+**Cookbook**:
+The recipes the person keeps, on this computer only: the ones they saved from a Menu and every recipe they imported from a video. A kept recipe can be rated and put on any later week.
+_Avoid_: favourites, saved recipes, library
+
+**Price estimate**:
+What a Box, a serving or a Recipe probably costs at the Store, worked out by HelloFork from typical prices, never read from Instacart. It is always shown as an estimate; the real total is the one Instacart shows at checkout.
+_Avoid_: price, cost (alone)
+
+**Ordered**:
+A week whose Order the person says they placed on Instacart. HelloFork can't see Instacart's checkout, so it asks; an Ordered week moves to Past weeks.
+_Avoid_: delivered, paid, completed

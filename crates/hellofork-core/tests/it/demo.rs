@@ -592,3 +592,38 @@ async fn switching_from_demo_to_a_real_agent_keeps_the_plan_and_pantry() {
     assert_eq!(serde_json::to_value(&switched.staples).unwrap(), staples);
     assert_eq!(call(&core, "menu.getPlan", Value::Null).await, plan);
 }
+
+/// Switching to Demo and back keeps the Store the person picked (ticket #114): the Agent switch sends the Agent
+/// and clears the reach, nothing else.
+#[tokio::test]
+async fn the_store_survives_switching_to_demo_and_back() {
+    let store = Store::in_memory().await.unwrap();
+    let safeway = hellofork_core::types::Store {
+        id: "safeway".into(),
+        name: "Safeway".into(),
+        logo_url: None,
+        source: StoreSource::Instacart,
+    };
+    store
+        .update_settings(SettingsPatch {
+            agent: Some(Some(AgentKind::Claude)),
+            store: Some(Some(safeway.clone())),
+            postal_code: Some(Some("94110".into())),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    for agent in [AgentKind::Demo, AgentKind::Claude] {
+        let s = store
+            .update_settings(SettingsPatch {
+                agent: Some(Some(agent)),
+                reach: Some(None),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        assert_eq!(s.agent, Some(agent));
+        assert_eq!(s.store.as_ref(), Some(&safeway));
+        assert_eq!(s.postal_code.as_deref(), Some("94110"));
+    }
+}

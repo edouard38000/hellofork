@@ -1,7 +1,9 @@
 // Onboarding, step 4 (and Settings): pick your Store. With Instacart reach the Agent lists the grocery retailers for
 // the person's Instacart default address (the core filters to grocers; the claude.ai tool takes no ZIP code), says
 // when that address isn't in the ZIP code typed, says so when there are none, and a typed name is looked up in that
-// list; without reach, the person types their Store's name and search links use it (tickets #5, #62).
+// list; without reach, the person types their Store's name and search links use it (tickets #5, #62). The Store
+// already saved is kept across an Agent switch (Demo and back, ticket #114): its name fills the typed field, and an
+// unchanged name or an Instacart Store not listed again yet saves that same Store.
 import { useEffect, useRef, useState } from "react";
 import type { Settings, Store } from "../../contract";
 import { useAdapters } from "../../adapters";
@@ -84,8 +86,10 @@ export function PickStore() {
         if (!live) return;
         setSaved(s);
         setZip(s.postalCode ?? "");
-        if (s.reach?.reach !== "full_cart_fill") setTyped(true);
-        if (s.store?.source === "typed") setName(s.store.name);
+        const full = s.reach?.reach === "full_cart_fill";
+        if (!full) setTyped(true);
+        if (s.store && (!full || s.store.source === "typed")) setName(s.store.name);
+        if (full && s.store?.source === "instacart") setPicked(s.store);
       },
       (e: unknown) => live && setError(e instanceof Error ? e.message : String(e)),
     );
@@ -161,7 +165,7 @@ export function PickStore() {
   function finish() {
     if (!ready || saving || finding) return;
     if (checks) void checkTyped();
-    else if (typed) void save(typedStore(name));
+    else if (typed) void save(saved?.store && saved.store.name === name.trim() ? saved.store : typedStore(name));
     else if (picked) void save(picked);
   }
 
@@ -226,6 +230,12 @@ export function PickStore() {
         <div className="onb-working" role="status">
           <Spinner /> {checks ? `Looking for ${name.trim()} on Instacart near ${zip}…` : `Asking ${agentLabel} for Instacart stores near ${zip}…`}
         </div>
+      ) : null}
+
+      {!typed && picked && !(stores && listedFor === zip) ? (
+        <p role="note">
+          Your store: <strong>{picked.name}</strong>. Find stores to pick another.
+        </p>
       ) : null}
 
       {!typed && stores && stores.length > 0 && listedFor === zip ? (

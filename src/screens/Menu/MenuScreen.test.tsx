@@ -267,3 +267,18 @@ test("a short Demo Menu shows the core's note instead of offering to write the r
   expect(await screen.findByText(note)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Write the rest of this Menu/ })).not.toBeInTheDocument();
 });
+
+test("Demo mode's empty Menu says demo recipes are written, not that your Agent writes them (#114)", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.settings = { ...fakes.store.settings, agent: "demo" };
+  render(
+    <AdaptersProvider value={fakes}>
+      <MenuScreen week="2026-W51" />
+    </AdaptersProvider>,
+  );
+  // Never the Agent's words first, not even while Settings load.
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByText(/Your Agent writes/)).not.toBeInTheDocument();
+  expect(await screen.findByText("Demo mode writes about 9 demo recipes that fit your plan. You pick 3.")).toBeInTheDocument();
+  expect(screen.queryByText(/Your Agent/)).not.toBeInTheDocument();
+});

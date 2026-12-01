@@ -166,16 +166,22 @@ export function ResultView({ result }: { result: OrderResult }) {
   );
 }
 
-/** Order for a list-only Agent: one search link per line. */
-function StoreListView({ list }: { list: StoreList }) {
+/** Order for a list-only Agent, and Demo mode's shopping list: one search link per line. */
+function StoreListView({ list, demo }: { list: StoreList; demo: boolean }) {
   return (
     <>
       <div className="order__summary card">
         <p className="order__store">
           <Icon name="store" size={22} /> {list.store?.name ?? "Instacart"}
         </p>
-        <p className="muted">Your Agent can't fill an Instacart cart, so here is your Store list. Each line opens its Instacart search.</p>
-        <Note />
+        {demo ? (
+          <p className="muted">Here is your Store list for this week's demo recipes. Each line opens its Instacart search, so you shop and pay on Instacart yourself.</p>
+        ) : (
+          <>
+            <p className="muted">Your Agent can't fill an Instacart cart, so here is your Store list. Each line opens its Instacart search.</p>
+            <Note />
+          </>
+        )}
       </div>
       <section className="order__section" aria-label="Store list">
         <h2 className="order__heading">
@@ -348,16 +354,16 @@ function FillView({ week, storeName, held }: { week: WeekId; storeName: string; 
   );
 }
 
-function ListView({ week }: { week: WeekId }) {
+function ListView({ week, demo }: { week: WeekId; demo: boolean }) {
   const { order } = useAdapters();
   const list = useAsync(() => order.storeList(week), [week]);
   if (list.loading && !list.data) return <Spinner label="Building your Store list" />;
   if (list.error || !list.data) return <ErrorState message={list.error ?? "No Store list."} onRetry={list.reload} />;
-  return <StoreListView list={list.data} />;
+  return <StoreListView list={list.data} demo={demo} />;
 }
 
 /** The Order for a week: held while a pick isn't in the Box, then the fill button or the Store list. */
-function OrderBody({ week, full, storeName }: { week: WeekId; full: boolean; storeName: string }) {
+function OrderBody({ week, full, demo, storeName }: { week: WeekId; full: boolean; demo: boolean; storeName: string }) {
   const { order } = useAdapters();
   const box = useAsync(() => order.getBox(week), [week]);
   const { setData: setBox } = box;
@@ -382,7 +388,7 @@ function OrderBody({ week, full, storeName }: { week: WeekId; full: boolean; sto
       ) : full ? (
         <FillView week={week} storeName={storeName} held={held} />
       ) : !held ? (
-        <ListView week={week} />
+        <ListView week={week} demo={demo} />
       ) : null}
     </>
   );
@@ -403,7 +409,7 @@ export function OrderScreen({ week }: { week?: WeekId }) {
   if (weeks.error) body = <ErrorState message={weeks.error} onRetry={weeks.reload} />;
   else if (prefs.error) body = <ErrorState message={prefs.error} onRetry={prefs.reload} />;
   else if (!current || !s) body = <Spinner label="Loading your Order" />;
-  else body = <OrderBody week={current} full={full} storeName={s.store?.name ?? "Instacart"} />;
+  else body = <OrderBody week={current} full={full} demo={s.agent === "demo"} storeName={s.store?.name ?? "Instacart"} />;
 
   return (
     <section className="order" aria-labelledby="screen-title">

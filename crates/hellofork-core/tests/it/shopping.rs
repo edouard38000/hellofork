@@ -613,7 +613,6 @@ fn page_lines_of_staples_behind_descriptions_buy_nothing() {
             "salt and black pepper",
             "unsalted butter",
             "vegetable oil",
-            "water",
         ]
     );
 }
@@ -645,13 +644,35 @@ fn each_staple_is_one_line_named_by_the_staple_an_option_names() {
         ],
     );
     assert_eq!(order_lines(&b), vec![]);
-    // water, never chicken broth; "cold butter" merges with "butter"
-    assert_eq!(
-        pantry_names(&b),
-        vec!["butter", "salt", "unsalted butter", "water"]
-    );
+    // "cold butter" merges with "butter"; "chicken broth or water" is water (the person uses their own), and
+    // water gets no line at all (ticket #114).
+    assert_eq!(pantry_names(&b), vec!["butter", "salt", "unsalted butter"]);
     assert_eq!(line(&b, "Butter").amount, Some(3.0));
-    assert_eq!(line(&b, "Water").amount, Some(3.0));
+}
+
+#[test]
+fn water_is_never_a_line_of_the_box_in_any_spelling() {
+    let b = boxed(
+        2,
+        &[recipe(
+            "w",
+            2,
+            vec![
+                ing("water", Some(2.0), Unit::Cup),
+                ing("boiling water", Some(4.0), Unit::Cup),
+                ing("very hot water", Some(1.0), Unit::Cup),
+                ing("Cold water", None, Unit::ToTaste),
+                ing("chicken broth or water", Some(1.0), Unit::Cup),
+                ing("water or chicken broth", Some(1.0), Unit::Cup),
+                ing("sparkling water", Some(1.0), Unit::Cup),
+                ing("water chestnuts", Some(1.0), Unit::Can),
+                ing("salt", Some(1.0), Unit::Tsp),
+            ],
+        )],
+    );
+    let names: Vec<String> = b.lines.iter().map(|l| l.name.to_lowercase()).collect();
+    assert_eq!(names, vec!["sparkling water", "water chestnuts", "salt"]);
+    assert_eq!(pantry_names(&b), vec!["salt"]);
 }
 
 // --- No amount (to taste) --------------------------------------------------------------------------------------

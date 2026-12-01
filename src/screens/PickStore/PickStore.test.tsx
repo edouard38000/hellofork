@@ -20,8 +20,11 @@ test("with Instacart reach: ZIP code, the Agent's stores, pick one, finish onboa
   );
   const zip = await screen.findByLabelText("ZIP code");
   await waitFor(() => expect(screen.getByRole("button", { name: /Find stores/ })).toBeInTheDocument());
-  expect(screen.getByRole("button", { name: "Finish" })).toBeDisabled();
+  // The Store already saved is kept until another is picked; a new ZIP code asks for stores again.
+  expect(screen.getByRole("note")).toHaveTextContent("Your store: Safeway");
+  expect(screen.getByRole("button", { name: "Finish" })).toBeEnabled();
   fireEvent.change(zip, { target: { value: "10001" } });
+  expect(screen.getByRole("button", { name: "Finish" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: /Find stores/ }));
   expect(await screen.findByRole("radio", { name: /Costco/ })).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: /Safeway/ })).toBeChecked();
@@ -244,3 +247,38 @@ for (const [label, addressPostalCode, line] of [
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 }
+
+test("the Store survives switching to Demo and back (#114)", async () => {
+  const fakes = createFakeAdapters();
+  const safeway = fakes.store.settings.store!;
+  const fullReach = fakes.store.settings.reach!;
+  expect(safeway.source).toBe("instacart");
+
+  // Choose Demo (the Agent step clears the reach), then Demo's Instacart step saves its list-only reach.
+  await fakes.settings.update({ agent: "demo", reach: null });
+  await fakes.settings.update({ reach: await fakes.agent.checkInstacart("demo") });
+  const demo = render(
+    <AdaptersProvider value={fakes}>
+      <PickStore />
+    </AdaptersProvider>,
+  );
+  expect(await screen.findByDisplayValue("Safeway")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(location.hash).toBe("#/settings"));
+  expect(fakes.store.settings.store).toEqual(safeway);
+  demo.unmount();
+
+  // Back to Claude Code with its full cart fill: the Instacart Store is still the one picked.
+  location.hash = "";
+  await fakes.settings.update({ agent: "claude", reach: null });
+  await fakes.settings.update({ reach: fullReach });
+  render(
+    <AdaptersProvider value={fakes}>
+      <PickStore />
+    </AdaptersProvider>,
+  );
+  await waitFor(() => expect(screen.getByRole("note")).toHaveTextContent("Your store: Safeway"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(location.hash).toBe("#/settings"));
+  expect(fakes.store.settings.store).toEqual(safeway);
+});

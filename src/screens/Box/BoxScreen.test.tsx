@@ -179,3 +179,13 @@ test("a failed pick offers 'Try again', which asks the Agent to write it again",
   fireEvent.click(await screen.findByRole("button", { name: `Try again: ${card.title}` }));
   await waitFor(() => expect([...fakes.store.jobs.values()].some((j) => j.kind === "recipe" && j.recipeId === card.id)).toBe(true));
 });
+
+test("water is never a line: not in the Pantry items, not in the Order, nothing to add (#114)", async () => {
+  // The core leaves water out of the Box (crates/hellofork-core tests: week_box, shopping); the screen shows the
+  // core's Box as it is, so neither list has a Water row nor an "Add Water to order" button.
+  renderBox();
+  await screen.findByText("Boneless skinless chicken breasts");
+  expect(section(/Pantry items/).queryByText(/water/i)).not.toBeInTheDocument();
+  expect(section(/In your order/).queryByText(/water/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /water/i })).not.toBeInTheDocument();
+});

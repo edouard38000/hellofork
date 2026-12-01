@@ -1,4 +1,4 @@
-// Settings (ticket #5 builds the screen and its "Your AI" and "Your store" sections). Tickets #6 (Pexels key) and
+// Settings (ticket #5 builds the screen and its "Your Agent" and "Your store" sections). Tickets #6 (Pexels key) and
 // #12 (browser cookies) add their own section components to SECTIONS below.
 import type { ReactNode } from "react";
 import type { Settings as SettingsData } from "../../contract";
@@ -15,18 +15,18 @@ import "../../components/OnboardingStep/onboarding.css";
 function AgentSection({ s }: { s: SettingsData }) {
   return (
     <section className="settings-section" aria-labelledby="settings-agent">
-      <h2 id="settings-agent">Your AI</h2>
+      <h2 id="settings-agent">Your Agent</h2>
       <div className="settings-row">
         <div className="settings-row__value">
           <strong>{s.agent === "demo" ? "Demo mode" : s.agent ? AGENT_LABEL[s.agent] : "Not chosen yet"}</strong>
           <span className="text-14 muted">
             {s.agent === "demo"
-              ? "Demo recipes, no AI and no Instacart cart. Switch to a real AI any time: your Plan, Pantry and past weeks stay."
+              ? "Demo recipes, no Agent and no Instacart cart. Switch to a real Agent any time: your Plan, Pantry and past weeks stay."
               : "Writes your recipes and fills your cart."}
           </span>
         </div>
         <a className="btn btn--secondary" href={href({ screen: "agent" })}>
-          {s.agent === "demo" ? "Switch to a real AI" : "Change AI"}
+          {s.agent === "demo" ? "Switch to a real Agent" : "Change Agent"}
         </a>
       </div>
       <div className="settings-row">

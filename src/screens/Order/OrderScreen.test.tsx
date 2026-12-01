@@ -289,3 +289,31 @@ test("Demo mode keeps its Store list and never opens Instacart by itself", async
   await new Promise((r) => setTimeout(r, 50));
   expect(fakes.store.opened).toEqual([]);
 });
+
+test("Demo mode's Store list talks about demo recipes, not an Agent or a cart HelloFork fills (#114)", async () => {
+  renderOrder((f) => {
+    f.store.settings = { ...f.store.settings, agent: "demo", reach: { ...f.store.settings.reach!, agent: "demo", reach: "list_only" } };
+  });
+  const list = await screen.findByRole("region", { name: "Store list" });
+  expect(list).toBeInTheDocument();
+  expect(screen.getByText(/your Store list for this week's demo recipes/)).toBeInTheDocument();
+  expect(screen.queryByText(/Your Agent can't fill an Instacart cart/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/HelloFork fills your cart only/)).not.toBeInTheDocument();
+});
+
+test("a list-only Agent's Store list still says why there is no cart", async () => {
+  renderOrder((f) => {
+    f.store.settings = { ...f.store.settings, agent: "codex", reach: { ...f.store.settings.reach!, agent: "codex", reach: "list_only" } };
+  });
+  await screen.findByRole("region", { name: "Store list" });
+  expect(screen.getByText(/Your Agent can't fill an Instacart cart/)).toBeInTheDocument();
+});
+
+test("the Store list has no water line (#114)", async () => {
+  renderOrder((f) => {
+    f.store.settings = { ...f.store.settings, reach: { ...f.store.settings.reach!, reach: "list_only" } };
+  });
+  const list = within(await screen.findByRole("region", { name: "Store list" }));
+  expect(list.getByText("Garlic")).toBeInTheDocument();
+  expect(list.queryByText(/water/i)).not.toBeInTheDocument();
+});

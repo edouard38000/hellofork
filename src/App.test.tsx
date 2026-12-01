@@ -97,7 +97,7 @@ test("Settings switches from Demo to a real AI and keeps the Plan and Pantry (#9
   );
   expect(await screen.findByText("Demo mode")).toBeInTheDocument();
   expect(await screen.findByRole("link", { name: "Demo" })).toBeInTheDocument();
-  const swap = screen.getByRole("link", { name: "Switch to a real AI" });
+  const swap = screen.getByRole("link", { name: "Switch to a real Agent" });
   expect(swap).toHaveAttribute("href", "#/agent");
   act(() => {
     location.hash = "#/agent";

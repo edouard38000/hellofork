@@ -20,6 +20,18 @@ use fancy_regex::Regex;
 use super::names::{fold_accents, key, named_options, normalise_name};
 use super::units::re;
 
+/// Water in its usual spellings: a Staple, and the one nobody buys, so the Box leaves it out altogether (no
+/// Pantry line, no Order line, no Store list line; ticket #114).
+const WATER_SPELLINGS: &[&str] = &[
+    "water",
+    "cold water",
+    "warm water",
+    "hot water",
+    "boiling water",
+    "ice water",
+    "lukewarm water",
+];
+
 const STAPLE_SPELLINGS: &[&str] = &[
     // salt and pepper
     "salt",
@@ -38,14 +50,6 @@ const STAPLE_SPELLINGS: &[&str] = &[
     "cracked black pepper",
     "white pepper",
     "black peppercorns",
-    // water
-    "water",
-    "cold water",
-    "warm water",
-    "hot water",
-    "boiling water",
-    "ice water",
-    "lukewarm water",
     // oils and fats
     "oil",
     "vegetable oil",
@@ -124,9 +128,24 @@ const STAPLE_SPELLINGS: &[&str] = &[
     "seasoned salt",
 ];
 
-/// Built-in Staples, already normalised. The person extends them with their Pantry staples (Settings).
-pub static DEFAULT_STAPLES: LazyLock<HashSet<String>> =
-    LazyLock::new(|| STAPLE_SPELLINGS.iter().map(|s| normalise_name(s)).collect());
+/// Built-in Staples, already normalised (water included). The person extends them with their Pantry staples
+/// (Settings).
+pub static DEFAULT_STAPLES: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    STAPLE_SPELLINGS
+        .iter()
+        .chain(WATER_SPELLINGS)
+        .map(|s| normalise_name(s))
+        .collect()
+});
+
+/// The water spellings, normalised.
+static WATER: LazyLock<HashSet<String>> =
+    LazyLock::new(|| WATER_SPELLINGS.iter().map(|s| normalise_name(s)).collect());
+
+/// Whether a Staple is water ("water", "boiling water", "a splash of water"): never on the Box.
+pub fn is_water(staple: &Staple) -> bool {
+    WATER.contains(&staple.key)
+}
 
 /// Words that describe a Staple without making it another product: "cold butter" is butter, "fine sea salt" is
 /// salt, "a knob of butter" is butter.
