@@ -6,7 +6,7 @@ import { type FakeStore, createFakeStore } from "../fixtures";
 import { createFakeVideoImportAdapter } from "../video-import/fake";
 
 /** The newest card stored for a Recipe, in any week. */
-function cardOf(store: FakeStore, id: RecipeId): RecipeCard | null {
+export function cardOf(store: FakeStore, id: RecipeId): RecipeCard | null {
   const cards = [...store.menus.values()].reverse().flatMap((m) => m.cards);
   const card = cards.find((c) => c.id === id);
   return card ? { ...card, cooked: false } : null;

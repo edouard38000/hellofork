@@ -18,6 +18,7 @@ pub mod recipes;
 pub mod schema;
 pub mod secret_file;
 pub mod shopping;
+pub mod similar;
 pub mod store;
 pub mod types;
 pub mod video;

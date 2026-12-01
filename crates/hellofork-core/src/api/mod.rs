@@ -14,6 +14,7 @@ mod order;
 mod phone;
 mod recipe;
 mod settings;
+mod similar;
 mod video_import;
 
 pub use methods::{DESKTOP_ONLY, METHOD_NAMES, allowed_on_phone};

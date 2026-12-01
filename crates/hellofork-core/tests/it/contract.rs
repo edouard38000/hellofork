@@ -131,6 +131,7 @@ fn sample_args(method: &str) -> Value {
         "cookbook.get" | "cookbook.save" | "cookbook.unsave" => json!({"recipeId": recipe}),
         "cookbook.putOnWeek" => json!({"recipeId": recipe, "week": "2026-W50", "swapOut": null}),
         "recipe.rate" => json!({"id": recipe, "stars": 5}),
+        "recipe.similar" => json!({"id": recipe}),
         "jobs.get" => json!({"id": "j_menu_w50"}),
         _ => Value::Null,
     }
@@ -191,6 +192,8 @@ const BUILT: &[&str] = &[
     "cookbook.unsave",
     "cookbook.putOnWeek",
     "recipe.rate",
+    // Ticket #110 (Similar recipes): tests/it/similar.rs.
+    "recipe.similar",
     // Ticket #13 (Phone companion): tests/it/companion.rs. phone.start opens a server on the network.
     "phone.start",
     "phone.stop",

@@ -1,0 +1,43 @@
+/* The "Put it on a week" sheet (ticket #108), shared by the Cookbook and the Recipe page's Similar recipes row (#110). */
+.cbput {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.cbput__title {
+  font-size: var(--hf-text-h2);
+}
+.cbput__sub {
+  color: var(--hf-muted);
+}
+.cbput__weeks,
+.cbput__list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.cbput__week {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+}
+.cbput__when {
+  font-weight: 700;
+}
+.cbput__dates {
+  color: var(--hf-muted);
+}
+.cbput__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cbput__error {
+  color: var(--hf-red);
+}

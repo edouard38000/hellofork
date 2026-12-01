@@ -9,5 +9,6 @@ export function createRecipeAdapter(t: Transport): RecipeAdapter {
     markCooked: (id: RecipeId, week: WeekId, cooked: boolean) => t.call("recipe.markCooked", { id, week, cooked }),
     keepAwake: (on: boolean) => t.call("recipe.keepAwake", { on }),
     rate: (id: RecipeId, stars: Stars) => t.call("recipe.rate", { id, stars }),
+    similar: (id: RecipeId) => t.call("recipe.similar", { id }),
   };
 }

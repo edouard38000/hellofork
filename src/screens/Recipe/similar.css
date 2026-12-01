@@ -1,0 +1,73 @@
+/* Similar recipes (ticket #110): a scrolling row of dish cards under the cooking steps. */
+.rx-similar {
+  max-width: 960px;
+  margin: 32px auto 0;
+  display: grid;
+  gap: 8px;
+}
+.rx-similar h2 {
+  font: 800 var(--hf-text-h2) / 1.2 var(--hf-font-display);
+  margin: 0;
+}
+.rx-similar__row {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 4px 2px 12px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 260px);
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.simcard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--hf-surface);
+  border-radius: var(--hf-radius-md);
+  box-shadow: var(--hf-shadow-card);
+  scroll-snap-align: start;
+}
+.simcard__link {
+  display: block;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+.simcard__media {
+  aspect-ratio: 3 / 2;
+  background: var(--hf-sunk);
+}
+.simcard__picture {
+  width: 100%;
+  height: 100%;
+}
+.simcard__body {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 6px;
+}
+.simcard__title {
+  font-size: var(--hf-text-body);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.simcard__sub {
+  color: var(--hf-muted);
+  font-size: var(--hf-text-small);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.simcard__meta {
+  font-size: var(--hf-text-small);
+  color: var(--hf-faint);
+}
+.simcard__foot {
+  padding: 6px 14px 14px;
+}
+.simcard__put {
+  width: 100%;
+}

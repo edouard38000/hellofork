@@ -27,6 +27,7 @@ mod recipes;
 mod scaling;
 mod scaling_cases;
 mod shopping;
+mod similar;
 mod storage;
 mod video_import;
 mod week_box;

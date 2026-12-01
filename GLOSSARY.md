@@ -57,6 +57,10 @@ _Avoid_: review, score, like
 What a Box, a serving or a Recipe probably costs at the Store, worked out by HelloFork from typical prices, never read from Instacart. It is always shown as an estimate; the real total is the one Instacart shows at checkout.
 _Avoid_: price, cost (alone)
 
+**Similar recipes**:
+The Recipe page's row of up to 8 Recipes the person already has (any written Recipe: Menus past, present and coming, the Cookbook, video imports) that share its main ingredients, protein, dish type or cuisine. HelloFork picks them itself, never asks the Agent for new ones, and hides the row when nothing is similar.
+_Avoid_: related recipes, recommendations, you might also like
+
 **Ordered**:
 A week whose Order the person says they placed on Instacart. HelloFork can't see Instacart's checkout, so it asks; an Ordered week moves to Past weeks.
 _Avoid_: delivered, paid, completed

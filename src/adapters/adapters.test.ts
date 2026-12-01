@@ -123,6 +123,7 @@ async function callEverything(t: Transport) {
   await a.cookbook.unsave(r);
   await a.cookbook.putOnWeek(r, "2026-W50", null);
   await a.recipe.rate(r, 5);
+  await a.recipe.similar(r);
   await a.phone.start();
   await a.phone.stop();
   await a.phone.status();
@@ -161,6 +162,7 @@ describe("real adapters", () => {
     expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
     expect(args.get("cookbook.putOnWeek")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W50", swapOut: null });
     expect(args.get("recipe.rate")).toEqual({ id: "r_honey_garlic_chicken", stars: 5 });
+    expect(args.get("recipe.similar")).toEqual({ id: "r_honey_garlic_chicken" });
     expect(args.get("menu.markOrdered")).toEqual({ week: "2026-W49", ordered: true });
     expect(args.get("menu.listWeeks")).toBeUndefined();
   });

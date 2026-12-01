@@ -904,6 +904,12 @@ export interface RecipeAdapter {
   /** recipe.rate: the person's 1-5 stars (Cook's end screen, the Recipe page, Past weeks), replacing an earlier
    *  Rating. New Menus never bring back a dish rated 1-2 (ticket #108). */
   rate(id: RecipeId, stars: Stars): Promise<CookbookStatus>;
+  // ticket #110
+  /** recipe.similar: the Recipe page's "Similar recipes" row: up to 8 written Recipes the person already has (past
+   *  Menus, the Cookbook, this week), most similar first (shared main ingredients without Pantry items, protein,
+   *  dish type, cuisine, tags, cook time). Never the Recipe itself nor a dish rated 1-2; empty when nothing is
+   *  similar. No Agent runs and nothing is written. */
+  similar(id: RecipeId): Promise<RecipeCard[]>;
 }
 
 /** Box/Order: the Box, Pantry moves, checklist, the Order run and the Store list. Tickets #7, #10. */
@@ -1034,6 +1040,8 @@ export const CORE_METHODS = [
   "cookbook.unsave",
   "cookbook.putOnWeek",
   "recipe.rate",
+  // ticket #110
+  "recipe.similar",
   "phone.start",
   "phone.stop",
   "phone.status",

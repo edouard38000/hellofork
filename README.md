@@ -240,6 +240,8 @@ Instacart cart, asking first if the cart already has items. You get the checkout
 
 Save a recipe you like, or import one from a video, and it stays in your Cookbook. Rate what you cooked with 1 to 5
 stars: your Agent writes more like the dishes you loved, and never brings back the ones you rated 1 or 2.
+A recipe's page ends with Similar recipes: dishes you already have that share its main ingredients, protein or
+cuisine, ready to put on any week. HelloFork picks them itself, without asking your Agent.
 
 ![Cookbook](docs/screenshots/cookbook.png)
 
