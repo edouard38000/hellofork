@@ -8,6 +8,7 @@
 
 use std::path::Path;
 use std::str::FromStr;
+use std::time::Duration;
 
 use chrono::{NaiveDate, SecondsFormat, Utc};
 use serde::Serialize;
@@ -197,6 +198,9 @@ pub struct Store {
     pool: SqlitePool,
 }
 
+/// How long a write waits for the database's write lock (ticket #127).
+const BUSY_TIMEOUT: Duration = Duration::from_secs(30);
+
 impl Store {
     /// Opens (creating it and the folder if missing) `<data_dir>/hellofork.db` and runs the migrations.
     pub async fn open(data_dir: &Path) -> Result<Self> {
@@ -211,6 +215,9 @@ impl Store {
             .filename(path)
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
+            // Ticket #127: a write waits this long for another connection's write (a background Recipe, the
+            // phone's request) before "database is locked". sqlx's 5 s default ran out on a loaded machine.
+            .busy_timeout(BUSY_TIMEOUT)
             .foreign_keys(true);
         let pool = SqlitePoolOptions::new()
             .max_connections(4)

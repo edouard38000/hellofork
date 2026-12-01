@@ -5,7 +5,7 @@
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use hellofork_core::agent::{AgentRunner, Finder};
 use hellofork_core::menu::MenuWriter;
@@ -258,15 +258,46 @@ fn card(title: &str, protein: &str) -> Value {
     })
 }
 
+/// A Job that never ends, not a slow one.
+const HANG: Duration = Duration::from_secs(300);
+
+/// Waits for the Job's end, however long a loaded runner takes (ticket #127: a 10 s budget ran out on CI). The
+/// limit only catches a Job that never ends, so a hang fails here instead of at the suite's own timeout.
 async fn finish(store: &Store, id: &str) -> Job {
-    for _ in 0..200 {
+    let start = Instant::now();
+    loop {
         let job = store.job(id).await.unwrap().unwrap();
         if matches!(job.status, JobStatus::Done | JobStatus::Failed) {
             return job;
         }
+        assert!(start.elapsed() < HANG, "job {id} never finished: {job:?}");
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    panic!("job {id} never finished");
+}
+
+/// [`finish`], then waits for the full Recipes the Job set writing in the background (`MenuWriter::write_recipes`)
+/// to be written, so the test's next write doesn't race them (ticket #127: "database is locked" on a loaded runner).
+async fn finish_and_settle(store: &Store, id: &str) -> Job {
+    let job = finish(store, id).await;
+    let week = job.week.clone().unwrap();
+    let start = Instant::now();
+    loop {
+        let menu = store.menu(&week).await.unwrap();
+        let busy: Vec<&str> = menu
+            .cards
+            .iter()
+            .filter(|c| matches!(c.recipe_status, RecipeStatus::Card | RecipeStatus::Writing))
+            .map(|c| c.id.as_str())
+            .collect();
+        if busy.is_empty() {
+            return job;
+        }
+        assert!(
+            start.elapsed() < HANG,
+            "{week}'s Recipes never settled: {busy:?}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
 }
 
 fn titles(menu: &Menu) -> Vec<String> {
@@ -371,7 +402,10 @@ async fn in_demo_a_dish_rated_low_is_left_off_the_next_menu() {
     };
 
     let job = w.start_menu("2031-W24").await.unwrap();
-    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&store, &job.id).await.status,
+        JobStatus::Done
+    );
     let first = store.menu("2031-W24").await.unwrap();
     let disliked = first.cards[0].clone();
     // Rated from the card (Past weeks rates picks whose Recipe may not be written).
@@ -379,7 +413,10 @@ async fn in_demo_a_dish_rated_low_is_left_off_the_next_menu() {
         call(&core, "recipe.rate", json!({"id": disliked.id, "stars": 2})).await;
 
     let job = w.start_menu("2031-W25").await.unwrap();
-    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&store, &job.id).await.status,
+        JobStatus::Done
+    );
     let next = titles(&store.menu("2031-W25").await.unwrap());
     assert!(!next.is_empty());
     assert!(
@@ -410,10 +447,13 @@ async fn in_demo_a_swap_leaves_out_a_dish_rated_low() {
 
     // Week one: a swap brings a dish, which the person then rates 1 star.
     let job = w.start_menu("2031-W30").await.unwrap();
-    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&store, &job.id).await.status,
+        JobStatus::Done
+    );
     let old = store.menu("2031-W30").await.unwrap().cards[0].clone();
     let job = w.start_swap("2031-W30", &old.id).await.unwrap();
-    let job = finish(&store, &job.id).await;
+    let job = finish_and_settle(&store, &job.id).await;
     assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
     let swapped_in = job.recipe_id.unwrap();
     let disliked = store
@@ -429,7 +469,10 @@ async fn in_demo_a_swap_leaves_out_a_dish_rated_low() {
 
     // Week two has the same Demo Menu: the same swap now skips the disliked dish, and only it.
     let job = w.start_menu("2031-W31").await.unwrap();
-    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(
+        finish_and_settle(&store, &job.id).await.status,
+        JobStatus::Done
+    );
     let menu = store.menu("2031-W31").await.unwrap();
     let old = menu
         .cards
@@ -445,7 +488,7 @@ async fn in_demo_a_swap_leaves_out_a_dish_rated_low() {
     let low = std::collections::HashSet::from([hellofork_core::menu::norm(&disliked.title)]);
     let expected = hellofork_core::agent::demo::swap(&plan, &old, &on_menu, &low).cards;
     let job = w.start_swap("2031-W31", &old.id).await.unwrap();
-    let job = finish(&store, &job.id).await;
+    let job = finish_and_settle(&store, &job.id).await;
     assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
     let now = titles(&store.menu("2031-W31").await.unwrap());
     assert!(
