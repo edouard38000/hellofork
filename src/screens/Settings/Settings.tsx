@@ -1,7 +1,8 @@
 // Settings (ticket #5 builds the screen and its "Your AI" and "Your store" sections). Tickets #6 (Pexels key) and
 // #12 (browser cookies) add their own section components to SECTIONS below.
 import type { ReactNode } from "react";
-import type { AgentKind, Settings as SettingsData } from "../../contract";
+import type { Settings as SettingsData } from "../../contract";
+import { AGENT_LABEL } from "../../lib/agents";
 import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
@@ -10,7 +11,6 @@ import { BrowserCookies } from "../../components/BrowserCookies/BrowserCookies";
 import { PantryStaples } from "./PantryStaples";
 import "../../components/OnboardingStep/onboarding.css";
 
-const LABEL: Record<AgentKind, string> = { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" };
 
 function AgentSection({ s }: { s: SettingsData }) {
   return (
@@ -18,11 +18,15 @@ function AgentSection({ s }: { s: SettingsData }) {
       <h2 id="settings-agent">Your AI</h2>
       <div className="settings-row">
         <div className="settings-row__value">
-          <strong>{s.agent ? LABEL[s.agent] : "Not chosen yet"}</strong>
-          <span className="text-14 muted">Writes your recipes and fills your cart.</span>
+          <strong>{s.agent === "demo" ? "Demo mode" : s.agent ? AGENT_LABEL[s.agent] : "Not chosen yet"}</strong>
+          <span className="text-14 muted">
+            {s.agent === "demo"
+              ? "Demo recipes, no AI and no Instacart cart. Switch to a real AI any time: your Plan, Pantry and past weeks stay."
+              : "Writes your recipes and fills your cart."}
+          </span>
         </div>
         <a className="btn btn--secondary" href={href({ screen: "agent" })}>
-          Change AI
+          {s.agent === "demo" ? "Switch to a real AI" : "Change AI"}
         </a>
       </div>
       <div className="settings-row">

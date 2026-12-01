@@ -2,13 +2,13 @@
 // (ticket #5, ADR-004).
 import { useCallback, useEffect, useState } from "react";
 import type { AgentKind, ReachCheck } from "../../contract";
+import { AGENT_LABEL } from "../../lib/agents";
 import { useAdapters } from "../../adapters";
 import { OnboardingStep } from "../../components/OnboardingStep/OnboardingStep";
 import { navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
 
-const LABEL: Record<AgentKind, string> = { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" };
 
 export function ConnectInstacart() {
   const { agent, settings } = useAdapters();
@@ -68,14 +68,20 @@ export function ConnectInstacart() {
     }
   }
 
-  const label = kind ? LABEL[kind] : "your AI";
+  const label = kind ? AGENT_LABEL[kind] : "your AI";
+  // Demo mode never reaches Instacart (ticket #94): Order is the shopping list.
+  const demo = kind === "demo";
   const full = reach?.reach === "full_cart_fill";
   const setup = reach?.reach === "list_only" ? reach.setup : null;
   return (
     <OnboardingStep
       stage="Instacart"
       title={setup ? "Add Instacart to Claude" : "Connect Instacart"}
-      lead={`HelloFork orders through ${label}. Let's check whether it can reach your Instacart cart.`}
+      lead={
+        demo
+          ? "Demo mode doesn't connect to Instacart. Order gives you a shopping list for your Store instead."
+          : `HelloFork orders through ${label}. Let's check whether it can reach your Instacart cart.`
+      }
       onBack={() => navigate({ screen: "agent" })}
       next={{
         label: full || !reach ? "Next" : "Continue with a shopping list",
@@ -84,7 +90,7 @@ export function ConnectInstacart() {
         busy: saving,
       }}
     >
-      {checking ? (
+      {checking && !demo ? (
         <div className="onb-working" role="status">
           <Spinner /> Asking {label} whether it can reach Instacart…
         </div>
@@ -124,7 +130,19 @@ export function ConnectInstacart() {
         </div>
       ) : null}
 
-      {!checking && reach && !full && !setup ? (
+      {!checking && reach && demo ? (
+        <div className="onb-panel">
+          <div className="notice notice--info" role="status">
+            <Icon name="info" />
+            <div className="notice__body">
+              <strong>No Instacart in Demo mode.</strong> {reach.detail}
+            </div>
+          </div>
+          <p>Pick a real AI in Settings whenever you want HelloFork to fill your Instacart cart.</p>
+        </div>
+      ) : null}
+
+      {!checking && reach && !full && !setup && !demo ? (
         <div className="onb-panel">
           <div className="notice notice--warn" role="status">
             <Icon name="info" />

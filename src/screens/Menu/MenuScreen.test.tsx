@@ -147,7 +147,7 @@ test("applyFilters with no filters keeps every card", () => {
 
 /** A coming week's Menu in the fake store. */
 function setMenu(fakes: ReturnType<typeof createFakeAdapters>, week: string, patch: Partial<Menu>) {
-  const base: Menu = { week, status: "ready", cards: [], picks: [], pickLimit: 3, jobId: null, error: null, suggestedPicks: [] };
+  const base: Menu = { week, status: "ready", cards: [], picks: [], pickLimit: 3, jobId: null, error: null, suggestedPicks: [], note: null };
   fakes.store.menus.set(week, { ...base, ...patch });
 }
 
@@ -259,4 +259,11 @@ test("pickForMe keeps the current picks, skips picked and unknown ids, and stops
   const menu = { ...fixtures.menu, picks: ["r_lemon_butter_salmon"], suggestedPicks: ["r_gone", "r_lemon_butter_salmon", "r_steak_fajita_bowls", "r_honey_garlic_chicken", "r_sweet_potato_tacos"] };
   expect(pickForMe(menu)).toEqual(["r_lemon_butter_salmon", "r_steak_fajita_bowls", "r_honey_garlic_chicken"]);
   expect(pickForMe({ ...menu, pickLimit: 1 })).toEqual(["r_lemon_butter_salmon"]);
+});
+
+test("a short Demo Menu shows the core's note instead of offering to write the rest (#94)", async () => {
+  const note = "Only 1 demo recipe fits your Plan's diet and avoid-lists, so this Menu has fewer cards than the 9 a Menu offers.";
+  renderWith("2026-W51", (f) => setMenu(f, "2026-W51", { note, cards: [{ ...fixtures.menu.cards[0], cooked: false }] }));
+  expect(await screen.findByText(note)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Write the rest of this Menu/ })).not.toBeInTheDocument();
 });

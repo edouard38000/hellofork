@@ -45,8 +45,11 @@ function message(e: unknown): string {
 }
 
 export function VideoImportScreen() {
-  const { videoImport, jobs, menu } = useAdapters();
+  const { videoImport, jobs, menu, settings } = useAdapters();
   const weeks = useAsync(() => menu.listWeeks(), [menu]);
+  // Demo mode has no AI to read a video (ticket #94): the screen says so and links to Choose your AI.
+  const current = useAsync(() => settings.get(), [settings]);
+  const demo = current.data?.agent === "demo";
   const history = useAsync(() => videoImport.list(), [videoImport]);
   const [url, setUrl] = useState("");
   const [week, setWeek] = useState<WeekId | null>(null);
@@ -132,6 +135,16 @@ export function VideoImportScreen() {
         </p>
       </div>
 
+      {demo ? (
+        <div className="notice notice--info" role="status">
+          <Icon name="info" />
+          <span className="notice__body">
+            Video import needs a real AI to read the video, and Demo mode has none.{" "}
+            <a href={href({ screen: "agent" })}>Choose an AI</a> to import recipe videos; your Plan and Pantry stay.
+          </span>
+        </div>
+      ) : null}
+
       <form className="card video-import__form" onSubmit={submit}>
         <label className="field">
           <Icon name="link" size={18} />
@@ -144,7 +157,7 @@ export function VideoImportScreen() {
             placeholder="https://www.instagram.com/reel/…"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            disabled={running}
+            disabled={running || demo}
           />
         </label>
         <div className="video-import__row">
@@ -158,7 +171,7 @@ export function VideoImportScreen() {
               ))}
             </select>
           </label>
-          <button className="btn btn--primary" type="submit" disabled={busy || running || !url.trim() || !chosen}>
+          <button className="btn btn--primary" type="submit" disabled={busy || running || demo || !url.trim() || !chosen}>
             {busy ? <Spinner /> : null} Import
           </button>
         </div>

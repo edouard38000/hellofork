@@ -472,6 +472,13 @@ p {
   background: var(--hf-red-soft);
   color: var(--hf-red);
 }
+/* Demo mode in the header (ticket #94): a link to Settings. */
+.badge--demo {
+  background: var(--hf-green-soft);
+  color: var(--hf-green);
+  font-weight: 600;
+  text-decoration: none;
+}
 
 /* ---------- Photo ---------- */
 

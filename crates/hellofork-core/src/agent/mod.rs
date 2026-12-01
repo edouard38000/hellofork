@@ -20,6 +20,7 @@
 //! install and sign-in only run or show each tool's official command or page. The Agent Client Protocol's
 //! Claude adapter is not used (it runs through the Agent SDK, which must not run on a person's subscription).
 
+pub mod demo;
 mod detect;
 mod launch;
 pub mod prompts;
@@ -58,6 +59,8 @@ pub struct AgentSpec {
     pub sign_in_message: &'static str,
 }
 
+/// The real Agents, in the order Choose Agent lists them. Demo mode ([`AgentKind::Demo`]) is not one: it has no CLI
+/// to detect, install or sign in.
 pub const ALL_AGENTS: [AgentKind; 3] = [AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini];
 
 /// The official steps for `kind`, from each tool's own documentation.
@@ -89,6 +92,17 @@ pub fn spec(kind: AgentKind) -> AgentSpec {
             sign_in_message: "Codex opened its sign-in in a terminal window and your browser. Sign in with ChatGPT \
                  there, then come back and press Check again.",
         },
+        // No CLI: never installed, signed in or run ([`AgentRunner::binary`] refuses it).
+        AgentKind::Demo => AgentSpec {
+            kind,
+            label: "Demo",
+            binary: "",
+            install_command: "",
+            install_url: "",
+            sign_in_command: None,
+            sign_in_url: None,
+            sign_in_message: "Demo mode needs no sign-in.",
+        },
         AgentKind::Gemini => AgentSpec {
             kind,
             label: "Gemini CLI",
@@ -107,6 +121,21 @@ impl AgentRunner {
     /// Installed, version and signed in, for one Agent. Never fails: what couldn't be checked stays `null`.
     pub async fn status(&self, kind: AgentKind) -> AgentStatus {
         let s = spec(kind);
+        // Demo mode is always there: nothing to install, nothing to sign in, no process to run.
+        if kind == AgentKind::Demo {
+            return AgentStatus {
+                kind,
+                label: s.label.to_string(),
+                installed: true,
+                version: None,
+                path: None,
+                signed_in: Some(true),
+                install_command: String::new(),
+                install_url: String::new(),
+                sign_in_command: None,
+                sign_in_url: None,
+            };
+        }
         let path = self.binary(kind).ok();
         let mut status = AgentStatus {
             kind,

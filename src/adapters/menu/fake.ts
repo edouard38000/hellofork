@@ -4,7 +4,7 @@ import { CoreError, proteinsFor } from "../../contract";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
-  return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null, error: null, suggestedPicks: [] };
+  return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null, error: null, suggestedPicks: [], note: null };
 }
 
 /** Like the core when it reads a Menu: the "Pick for me" order follows the Plan's preferences, then any card. */

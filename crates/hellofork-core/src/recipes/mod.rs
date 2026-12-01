@@ -290,13 +290,28 @@ pub async fn write_draft(
     plan: Option<&Plan>,
 ) -> Result<RecipeDraft> {
     let prompt = prompt_for(card, plan);
-    let (mut draft, out) = runner
-        .run_json::<RecipeDraft>(agent, &prompt, &[], &[])
-        .await?;
+    // Demo mode answers from its bundled recipe set, through the same checks (ticket #94).
+    let (mut draft, out) = if agent == AgentKind::Demo {
+        crate::agent::demo::answer(&crate::agent::demo::recipe(card)?)?
+    } else {
+        runner
+            .run_json::<RecipeDraft>(agent, &prompt, &[], &[])
+            .await?
+    };
     let problem = match check_draft(&mut draft, card, plan) {
         Ok(()) => return Ok(draft),
         Err(p) => p,
     };
+    if agent == AgentKind::Demo {
+        // The same set gives the same answer again: no retry, say why.
+        return Err(CoreError::new(
+            ErrorCode::AgentFailed,
+            format!(
+                "The demo recipe for {} doesn't fit your Plan: {problem}",
+                card.title
+            ),
+        ));
+    }
     let retry = format!(
         "{prompt}\n\n{}",
         JSON_RETRY.render(&[("error", &problem), ("previous", out.text.trim())])

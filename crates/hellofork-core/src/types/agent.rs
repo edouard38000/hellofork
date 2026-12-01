@@ -13,6 +13,9 @@ pub enum AgentKind {
     Codex,
     /// Gemini CLI (`gemini`).
     Gemini,
+    /// Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app
+    /// (`hellofork_core::agent::demo`); no Instacart, Order is the Store list.
+    Demo,
 }
 
 /// What detection found for one Agent. HelloFork never sees credentials: install and sign-in only run or show

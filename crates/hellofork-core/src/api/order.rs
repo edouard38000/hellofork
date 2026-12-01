@@ -48,6 +48,14 @@ impl Core {
     /// `order.start`: The Order press: starts the Agent's Order run (the only cart write). Full-cart-fill Agents only.
     pub async fn start_order(&self, week: WeekId) -> Result<Job> {
         check_week(&week)?;
+        let settings = self.get_settings().await?;
+        // Demo mode never touches Instacart: its Order is the Store list (ticket #94).
+        if settings.agent == Some(AgentKind::Demo) {
+            return Err(CoreError::new(
+                ErrorCode::Invalid,
+                "Demo mode doesn't fill an Instacart cart: use the Store list instead.",
+            ));
+        }
         let menu = self.get_menu(week.clone()).await?;
         let week_box = self.get_box(week).await?;
         // A pick with no Recipe yet isn't in the Box: ordering now would leave its ingredients out.
@@ -93,7 +101,6 @@ impl Core {
                 ),
             ));
         }
-        let settings = self.get_settings().await?;
         let db = self.store().await?.clone();
         order::run::start(db, self.agent_runner(), &week_box, &settings).await
     }

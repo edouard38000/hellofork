@@ -11,6 +11,7 @@ import { CookScreen } from "./screens/Cook/CookScreen";
 import { RecipeScreen } from "./screens/Recipe/RecipeScreen";
 import { Icon } from "./ui/Icon";
 import { Wordmark } from "./ui/components";
+import { DemoBadge } from "./components/DemoBadge/DemoBadge";
 import { ChooseAgent } from "./screens/ChooseAgent/ChooseAgent";
 import { ConnectInstacart } from "./screens/ConnectInstacart/ConnectInstacart";
 import { MenuScreen } from "./screens/Menu/MenuScreen";
@@ -83,6 +84,7 @@ export function App() {
       <header className="topbar">
         <div className="topbar__inner">
           <Wordmark />
+          <DemoBadge screen={route.screen} />
           <nav className="topnav" aria-label="Main">
             {SCREENS.filter((s) => s.inNav && (!phone || s.onPhone) && (onboarded === true || (onboarded === false && s.id === "settings"))).map((s) => (
               <a key={s.id} href={href({ screen: s.id } as Route)} aria-current={s.id === route.screen ? "page" : undefined}>

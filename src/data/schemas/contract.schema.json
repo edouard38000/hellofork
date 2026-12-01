@@ -25,6 +25,11 @@
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
             "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
           }
         ]
       }
@@ -86,6 +91,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]
@@ -609,6 +619,11 @@
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
             "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
           }
         ]
       },
@@ -957,6 +972,13 @@
           "null"
         ]
       },
+      "note": {
+        "description": "A word about the Menu for the person, shown above the cards, or null: in Demo mode, when fewer demo recipes\nfit the Plan than a Menu offers, how many did and what to do about it. Derived by the core on each read.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "pickLimit": {
         "description": "The Plan's recipes per week.",
         "format": "uint8",
@@ -1142,6 +1164,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]
@@ -1344,6 +1371,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]
@@ -2270,6 +2302,11 @@
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
             "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
           }
         ]
       },
@@ -2363,6 +2400,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]
@@ -2847,6 +2889,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]
@@ -3481,6 +3528,11 @@
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
             "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
           }
         ]
       },
@@ -3978,6 +4030,11 @@
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
             "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
           }
         ]
       },
@@ -4205,6 +4262,11 @@
           {
             "const": "gemini",
             "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
             "type": "string"
           }
         ]

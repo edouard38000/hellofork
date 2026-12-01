@@ -11,6 +11,7 @@ mod agent_runner;
 mod allergens;
 mod companion;
 mod contract;
+mod demo;
 mod edge_states;
 mod fill_list_covers_the_box;
 mod menu;

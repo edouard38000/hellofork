@@ -432,6 +432,7 @@ impl Store {
             // Filled by the Menu service (`crate::menu::annotate`) when it reads the Menu.
             error: None,
             suggested_picks: Vec::new(),
+            note: None,
         })
     }
 

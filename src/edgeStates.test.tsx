@@ -35,7 +35,7 @@ function renderApp(hash: string, fakes: Fakes = createFakeAdapters()) {
 }
 
 function setMenu(fakes: Fakes, patch: Partial<Menu>) {
-  const base: Menu = { week: WEEK, status: "empty", cards: [], picks: [], pickLimit: 3, jobId: null, error: null, suggestedPicks: [] };
+  const base: Menu = { week: WEEK, status: "empty", cards: [], picks: [], pickLimit: 3, jobId: null, error: null, suggestedPicks: [], note: null };
   fakes.store.menus.set(WEEK, { ...base, ...patch });
 }
 

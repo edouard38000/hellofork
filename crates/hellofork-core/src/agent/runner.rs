@@ -200,6 +200,10 @@ impl AgentRunner {
 
     /// The Agent's binary, or `agent_not_installed`.
     pub fn binary(&self, kind: AgentKind) -> Result<PathBuf> {
+        // Demo mode has no CLI: nothing is ever spawned for it (its answers come from `super::demo`).
+        if kind == AgentKind::Demo {
+            return Err(super::demo::needs_real_agent());
+        }
         let s = spec(kind);
         self.finder.find(s.binary).ok_or_else(|| {
             CoreError::new(
@@ -452,6 +456,12 @@ impl AgentRunner {
         let parsed = match kind {
             AgentKind::Claude => parse_claude(&stdout),
             AgentKind::Codex => parse_codex(&stdout, &last),
+            AgentKind::Demo => Parsed {
+                text: String::new(),
+                tools: Vec::new(),
+                mcp_servers: Vec::new(),
+                error: Some("Demo mode runs no Agent CLI".into()),
+            },
             AgentKind::Gemini => Parsed {
                 text: stdout.trim().to_string(),
                 tools: Vec::new(),
@@ -525,6 +535,8 @@ fn agent_args(kind: AgentKind, req: &RunRequest<'_>, last_message: &Path) -> Vec
             a.push("-".into());
             a
         }
+        // Never spawned: `AgentRunner::binary` refuses Demo first.
+        AgentKind::Demo => Vec::new(),
         AgentKind::Gemini => {
             let mut a = vec![
                 "-p".to_string(),
@@ -705,7 +717,7 @@ pub fn extract_json(text: &str) -> std::result::Result<Value, String> {
 }
 
 /// Extracts and validates; the error names what's wrong, for the retry prompt.
-fn check(text: &str, schema: &Value) -> std::result::Result<Value, String> {
+pub(crate) fn check(text: &str, schema: &Value) -> std::result::Result<Value, String> {
     let value = extract_json(text)?;
     let validator = jsonschema::validator_for(schema)
         .map_err(|e| format!("HelloFork's schema is invalid: {e}"))?;

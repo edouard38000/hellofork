@@ -306,7 +306,8 @@ export interface Step {
   timerMinutes: number | null;
 }
 
-export type AgentKind = "claude" | "codex" | "gemini";
+/** "demo" is Demo mode (ticket #94): no CLI, answers from the bundled demo recipe set, never Instacart. */
+export type AgentKind = "claude" | "codex" | "gemini" | "demo";
 
 /** Who wrote a Recipe. */
 export type Origin = { kind: "agent"; agent: AgentKind } | { kind: "video_import"; agent: AgentKind; sourceUrl: string };
@@ -461,6 +462,9 @@ export interface Menu {
   error: string | null;
   /** Every card id in the order "Pick for me" takes them: the Plan's preferences in order, then any card. */
   suggestedPicks: RecipeId[];
+  /** A word about the Menu, shown above the cards, or null: in Demo mode, when fewer demo recipes fit the Plan
+   * than a Menu offers, how many did and what to do about it. */
+  note: string | null;
 }
 
 /** An earlier week: picks (with `cooked`) and its Order. */

@@ -44,6 +44,9 @@ impl Core {
 
     /// `agent.install`: Runs the official install command in a visible terminal, or opens the official page.
     pub async fn install_agent(&self, kind: AgentKind) -> Result<AgentAction> {
+        if kind == AgentKind::Demo {
+            return Err(agent::demo::needs_real_agent());
+        }
         let s = spec(kind);
         if in_terminal(s.install_command.to_string()).await {
             return Ok(AgentAction {

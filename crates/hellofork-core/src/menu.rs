@@ -37,6 +37,9 @@ pub const LIGHT_CALORIES: u32 = 650;
 /// A failed Menu's reason when no failed Menu job of that week says why.
 pub const FAILED_WITHOUT_REASON: &str =
     "Your Agent stopped before this Menu was done. Write it again.";
+/// A Demo Menu's reason when no demo recipe fits the Plan.
+pub const DEMO_NONE_FIT: &str = "None of the demo recipes fit your Plan's diet and avoid-lists. Loosen your Plan, \
+     or pick a real Agent in Settings.";
 /// How many recent Menu jobs [`annotate`] looks through for a failed Menu's reason.
 const REASON_LOOKBACK: u32 = 50;
 
@@ -280,11 +283,16 @@ impl MenuWriter {
             .iter()
             .map(|c| norm(&c.title))
             .collect();
-        let cards = self.draft_cards(&prompt, plan, &kept).await?;
+        let demo = || crate::agent::demo::menu(plan, count, &kept);
+        let cards = self.draft_cards(&prompt, plan, &kept, &demo).await?;
         if cards.is_empty() {
             return Err(CoreError::new(
                 ErrorCode::AgentFailed,
-                "the Agent wrote no cards that fit your Plan",
+                if self.agent == AgentKind::Demo {
+                    DEMO_NONE_FIT
+                } else {
+                    "the Agent wrote no cards that fit your Plan"
+                },
             ));
         }
         let cards: Vec<RecipeCard> = cards.into_iter().take(count).collect();
@@ -338,15 +346,23 @@ impl MenuWriter {
         let prompt = swap_prompt(plan, old, &others);
         // Not the card going out, nor any other card of the week.
         let taken: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
+        let demo = || crate::agent::demo::swap(plan, old, &taken);
         let mut card = self
-            .draft_cards(&prompt, plan, &taken)
+            .draft_cards(&prompt, plan, &taken, &demo)
             .await?
             .into_iter()
             .next()
             .ok_or_else(|| {
                 CoreError::new(
                     ErrorCode::AgentFailed,
-                    "the Agent's new card repeated the Menu or broke your Plan",
+                    if self.agent == AgentKind::Demo && crate::agent::demo::fitting_count(plan) == 0
+                    {
+                        DEMO_NONE_FIT
+                    } else if self.agent == AgentKind::Demo {
+                        "every demo recipe that fits your Plan is already on this Menu"
+                    } else {
+                        "the Agent's new card repeated the Menu or broke your Plan"
+                    },
                 )
             })?;
         // Find the photo first, so the new card arrives complete.
@@ -373,17 +389,16 @@ impl MenuWriter {
     /// Runs the Agent on `prompt` and turns its answer into cards ([`cards_from_draft`]). When a card breaks
     /// the Plan's tastes or diet ([`card_problems`]), the Agent gets one more run with the problems named, as a
     /// Recipe does with an allergen. The first answer's good cards stay, the retry's new cards that fit come
-    /// after them; no card breaking the Plan is kept.
+    /// after them; no card breaking the Plan is kept. In Demo mode `demo` gives the answer instead of a run
+    /// ([`Self::ask`]).
     async fn draft_cards(
         &self,
         prompt: &str,
         plan: &Plan,
         taken: &HashSet<String>,
+        demo: &(dyn Fn() -> MenuDraft + Sync),
     ) -> Result<Vec<RecipeCard>> {
-        let (draft, out) = self
-            .runner
-            .run_json::<MenuDraft>(self.agent, prompt, &[], &[])
-            .await?;
+        let (draft, out) = self.ask(prompt, demo).await?;
         let cards = cards_from_draft(draft, plan, self.agent, taken);
         let problems: Vec<String> = cards.iter().flat_map(|c| card_problems(c, plan)).collect();
         let fits = |c: &RecipeCard| card_problems(c, plan).is_empty();
@@ -399,11 +414,7 @@ impl MenuWriter {
             ])
         );
         // The first answer's good cards stay; the retry's cards fill in after them, no dish twice.
-        if let Ok((draft, _)) = self
-            .runner
-            .run_json::<MenuDraft>(self.agent, &retry, &[], &[])
-            .await
-        {
+        if let Ok((draft, _)) = self.ask(&retry, demo).await {
             let mut seen = taken.clone();
             seen.extend(good.iter().map(|c| norm(&c.title)));
             good.extend(
@@ -413,6 +424,21 @@ impl MenuWriter {
             );
         }
         Ok(good)
+    }
+
+    /// The Agent's answer to a Menu or swap prompt; in Demo mode, `demo`'s answer, validated like a run's
+    /// ([`crate::agent::demo::answer`]) and never a process.
+    async fn ask(
+        &self,
+        prompt: &str,
+        demo: &(dyn Fn() -> MenuDraft + Sync),
+    ) -> Result<(MenuDraft, crate::agent::RunOutput)> {
+        if self.agent == AgentKind::Demo {
+            return crate::agent::demo::answer(&demo());
+        }
+        self.runner
+            .run_json::<MenuDraft>(self.agent, prompt, &[], &[])
+            .await
     }
 
     async fn add_photo(&self, card: &RecipeCard) {
@@ -748,18 +774,66 @@ pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
     for card in &mut menu.cards {
         card.label = card_label(card, cooked_before.contains(&card.id));
     }
-    let prefs = store
-        .plan()
-        .await?
-        .map(|p| p.preferences)
+    let plan = store.plan().await?;
+    let prefs = plan
+        .as_ref()
+        .map(|p| p.preferences.clone())
         .unwrap_or_default();
     menu.suggested_picks = suggested_picks(&menu.cards, &prefs);
+    menu.note = match &plan {
+        Some(plan) if store.settings().await?.agent == Some(AgentKind::Demo) => {
+            demo_note(&menu, plan)
+        }
+        _ => None,
+    };
     menu.error = if menu.status == MenuStatus::Failed {
         Some(failure_reason(store, &menu).await?)
     } else {
         None
     };
     Ok(menu)
+}
+
+/// A Demo Menu's note: when the Menu is short of what a Menu offers ([`card_count`]) because fewer demo recipes fit
+/// the Plan, how many did. Only for a Ready Menu with Demo's cards on it.
+pub fn demo_note(menu: &Menu, plan: &Plan) -> Option<String> {
+    let demo_cards = menu.cards.iter().any(|c| {
+        c.origin
+            == Origin::Agent {
+                agent: AgentKind::Demo,
+            }
+    });
+    if menu.status != MenuStatus::Ready || !demo_cards {
+        return None;
+    }
+    let wanted = card_count(plan);
+    if menu.cards.len() >= wanted {
+        return None;
+    }
+    let fit = crate::agent::demo::fitting_count(plan);
+    if fit >= wanted {
+        return None;
+    }
+    let recipes = |n: usize| {
+        if n == 1 {
+            "1 demo recipe fits".to_string()
+        } else {
+            format!("{n} demo recipes fit")
+        }
+    };
+    let picks = if fit < plan.recipes_per_week as usize {
+        format!(
+            " That's fewer than the {} recipes you cook a week.",
+            plan.recipes_per_week
+        )
+    } else {
+        String::new()
+    };
+    Some(format!(
+        "Only {} your Plan's diet and avoid-lists, so this Menu has fewer cards than the {wanted} a Menu \
+         offers.{picks} Loosen your Plan, or pick a real Agent in Settings for a full Menu.",
+        recipes(fit)
+    ))
 }
 
 /// Why a failed Menu failed: the reason on its Menu job (the one it names, else the newest Menu job of its week,
@@ -877,7 +951,7 @@ fn unique() -> u64 {
 }
 
 /// Lowercase letters and digits, single spaces.
-fn norm(s: &str) -> String {
+pub(crate) fn norm(s: &str) -> String {
     s.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
@@ -886,7 +960,7 @@ fn norm(s: &str) -> String {
 }
 
 /// `phrase` appears in `text` as whole words (plural "s" allowed: "mushroom" matches "mushrooms").
-fn has_word(text: &str, phrase: &str) -> bool {
+pub(crate) fn has_word(text: &str, phrase: &str) -> bool {
     let padded = format!(" {text} ");
     let p = phrase.strip_suffix('s').unwrap_or(phrase);
     !p.is_empty() && (padded.contains(&format!(" {p} ")) || padded.contains(&format!(" {p}s ")))

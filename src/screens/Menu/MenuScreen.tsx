@@ -398,7 +398,15 @@ function MenuView({ week, hasPlan }: { week: WeekSummary; hasPlan: boolean }) {
             </div>
           ) : null}
 
-          {menu.status === "ready" && !past && hasPlan && cards.length < menu.pickLimit ? (
+          {/* Demo mode's word on a short Menu (ticket #94); writing it again would give the same cards. */}
+          {menu.note && !past ? (
+            <div className="menu-note" role="status">
+              <Icon name="info" size={22} />
+              <span>{menu.note}</span>
+            </div>
+          ) : null}
+
+          {menu.status === "ready" && !past && hasPlan && !menu.note && cards.length < menu.pickLimit ? (
             <div className="menu-note">
               <Icon name="fork" size={22} />
               <span>

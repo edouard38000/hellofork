@@ -150,6 +150,9 @@ pub struct Menu {
     /// Every card id in the order "Pick for me" takes them: cards fitting the Plan's first preference, then its
     /// next, then any card, each group in display order.
     pub suggested_picks: Vec<RecipeId>,
+    /// A word about the Menu for the person, shown above the cards, or null: in Demo mode, when fewer demo recipes
+    /// fit the Plan than a Menu offers, how many did and what to do about it. Derived by the core on each read.
+    pub note: Option<String>,
 }
 
 /// One earlier week in Past weeks: what was picked, what was cooked (`RecipeCard.cooked`) and the Order.

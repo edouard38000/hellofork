@@ -1,0 +1,4588 @@
+[
+ {
+  "title": "Crispy Chickpea Grain Bowl",
+  "subtitle": "with Roasted Carrots & Lemon Tahini",
+  "description": "Oven-crisped chickpeas and sweet roasted carrots over fluffy quinoa, finished with a bright lemon tahini drizzle.",
+  "totalMinutes": 35,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "Under 650 Calories"
+  ],
+  "preferences": [
+   "veggie",
+   "fit_and_wholesome",
+   "calorie_smart"
+  ],
+  "mainProtein": "chickpeas",
+  "allergens": [
+   "sesame"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Small pot",
+   "Small bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Chickpeas",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": "drained and patted dry",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Carrots",
+    "amount": 3,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into sticks",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Quinoa",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Baby spinach",
+    "amount": 2,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Tahini",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "sesame"
+    ]
+   },
+   {
+    "id": "i6",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 1,
+    "unit": "clove",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Ground cumin",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 590,
+   "fatG": 24,
+   "saturatedFatG": 3,
+   "carbohydrateG": 74,
+   "sugarG": 12,
+   "dietaryFiberG": 16,
+   "proteinG": 21,
+   "cholesterolMg": 0,
+   "sodiumMg": 720
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the chickpeas",
+    "text": "Heat the oven to 425°F. Toss the chickpeas and carrots with the olive oil, ground cumin, salt and black pepper on a baking sheet. Roast until the chickpeas are crisp, about 22 minutes.",
+    "ingredientIds": [
+     "i1",
+     "i2",
+     "i8",
+     "i9",
+     "i10",
+     "i11"
+    ],
+    "timerMinutes": 22
+   },
+   {
+    "index": 2,
+    "title": "Cook the quinoa",
+    "text": "Rinse the quinoa, then simmer it in a small pot with 1½ cups water and a pinch of salt, covered, until the water is absorbed, about 15 minutes.",
+    "ingredientIds": [
+     "i3",
+     "i10"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 3,
+    "title": "Make the tahini drizzle",
+    "text": "In a small bowl, stir the tahini with the juice of half the lemon, the garlic and 2 tbsp water until smooth. Season with salt.",
+    "ingredientIds": [
+     "i5",
+     "i6",
+     "i7",
+     "i10"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Build the bowls",
+    "text": "Fold the baby spinach into the warm quinoa so it wilts. Top with the chickpeas and carrots, drizzle with the tahini and serve with the remaining lemon in wedges.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i1",
+     "i2",
+     "i5",
+     "i6"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "chickpea quinoa bowl with roasted carrots"
+ },
+ {
+  "title": "Smoky Red Lentil Soup",
+  "subtitle": "with Garlic Toast",
+  "description": "A thick, smoky soup of red lentils, carrots and tomatoes that comes together in one pot, with crunchy garlic toast for dipping.",
+  "totalMinutes": 35,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "One Pot"
+  ],
+  "preferences": [
+   "veggie",
+   "family_friendly",
+   "fit_and_wholesome"
+  ],
+  "mainProtein": "lentils",
+  "allergens": [
+   "wheat"
+  ],
+  "utensils": [
+   "Large pot",
+   "Baking sheet"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Red lentils",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": "rinsed",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Yellow onion",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Carrots",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Garlic",
+    "amount": 3,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Diced tomatoes",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Vegetable broth",
+    "amount": 3,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Smoked paprika",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Sourdough bread",
+    "amount": 4,
+    "unit": "oz",
+    "pantry": false,
+    "note": "2 thick slices",
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i9",
+    "name": "Lemon",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i12",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 610,
+   "fatG": 16,
+   "saturatedFatG": 3,
+   "carbohydrateG": 88,
+   "sugarG": 11,
+   "dietaryFiberG": 18,
+   "proteinG": 27,
+   "cholesterolMg": 0,
+   "sodiumMg": 980
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Soften the vegetables",
+    "text": "Heat 1 tbsp olive oil in a large pot over medium heat. Cook the onion and carrots until soft, about 6 minutes. Stir in two thirds of the garlic and the smoked paprika for 1 minute.",
+    "ingredientIds": [
+     "i10",
+     "i2",
+     "i3",
+     "i4",
+     "i7"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 2,
+    "title": "Simmer the soup",
+    "text": "Add the red lentils, diced tomatoes and vegetable broth. Bring to a boil, then simmer until the lentils fall apart, about 18 minutes. Season with salt, black pepper and a squeeze of lemon.",
+    "ingredientIds": [
+     "i1",
+     "i5",
+     "i6",
+     "i11",
+     "i12",
+     "i9"
+    ],
+    "timerMinutes": 18
+   },
+   {
+    "index": 3,
+    "title": "Make the garlic toast",
+    "text": "Rub the sourdough bread with the remaining garlic, brush with the remaining olive oil and toast under the broiler until golden, 2 to 3 minutes a side.",
+    "ingredientIds": [
+     "i8",
+     "i4",
+     "i10"
+    ],
+    "timerMinutes": 3
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Ladle the soup into bowls and serve with the garlic toast.",
+    "ingredientIds": [
+     "i8"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "red lentil soup with garlic toast"
+ },
+ {
+  "title": "Black Bean Sweet Potato Tacos",
+  "subtitle": "with Lime Crema & Pickled Onion",
+  "description": "Roasted sweet potato and spiced black beans in warm corn tortillas, with a quick pickled onion and a cooling lime crema.",
+  "totalMinutes": 35,
+  "prepMinutes": 15,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "veggie",
+   "family_friendly"
+  ],
+  "mainProtein": "black beans",
+  "allergens": [
+   "milk"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Small pan",
+   "Small bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Sweet potato",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into ½-inch cubes",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Black beans",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": "drained",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Corn tortillas",
+    "amount": 6,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Red onion",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "thinly sliced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Sour cream",
+    "amount": 3,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Chili powder",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Cilantro",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": "leaves",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Apple cider vinegar",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 640,
+   "fatG": 20,
+   "saturatedFatG": 6,
+   "carbohydrateG": 98,
+   "sugarG": 14,
+   "dietaryFiberG": 20,
+   "proteinG": 20,
+   "cholesterolMg": 15,
+   "sodiumMg": 820
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the sweet potato",
+    "text": "Heat the oven to 425°F. Toss the sweet potato with the olive oil, half the chili powder and salt, and roast until tender and browned, about 20 minutes.",
+    "ingredientIds": [
+     "i1",
+     "i10",
+     "i7",
+     "i11"
+    ],
+    "timerMinutes": 20
+   },
+   {
+    "index": 2,
+    "title": "Pickle the onion",
+    "text": "Cover the red onion with the apple cider vinegar and a pinch of salt in a small bowl. Set aside.",
+    "ingredientIds": [
+     "i4",
+     "i9",
+     "i11"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 3,
+    "title": "Warm the beans",
+    "text": "Warm the black beans in a small pan with the rest of the chili powder and 2 tbsp water, mashing a few, about 5 minutes. Stir the sour cream with the juice of half the lime.",
+    "ingredientIds": [
+     "i2",
+     "i7",
+     "i6",
+     "i5"
+    ],
+    "timerMinutes": 5
+   },
+   {
+    "index": 4,
+    "title": "Fill the tacos",
+    "text": "Warm the corn tortillas in a dry pan. Fill with the beans and sweet potato, then top with pickled onion, lime crema and cilantro.",
+    "ingredientIds": [
+     "i3",
+     "i2",
+     "i1",
+     "i4",
+     "i6",
+     "i8"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "black bean sweet potato tacos"
+ },
+ {
+  "title": "Ginger Tofu Stir Fry",
+  "subtitle": "with Snap Peas & Jasmine Rice",
+  "description": "Golden tofu and crisp snap peas tossed in a glossy ginger-soy glaze, over jasmine rice. On the table in under half an hour.",
+  "totalMinutes": 25,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "Quick"
+  ],
+  "preferences": [
+   "veggie",
+   "quick_and_easy",
+   "high_protein"
+  ],
+  "mainProtein": "tofu",
+  "allergens": [
+   "soy",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Extra-firm tofu",
+    "amount": 14,
+    "unit": "oz",
+    "pantry": false,
+    "note": "pressed and cubed",
+    "contains": [
+     "soy"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Snap peas",
+    "amount": 6,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Jasmine rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Fresh ginger",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Soy sauce",
+    "amount": 3,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "soy",
+     "wheat"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Honey",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Cornstarch",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Scallions",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Vegetable oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 620,
+   "fatG": 22,
+   "saturatedFatG": 3,
+   "carbohydrateG": 78,
+   "sugarG": 9,
+   "dietaryFiberG": 5,
+   "proteinG": 28,
+   "cholesterolMg": 0,
+   "sodiumMg": 1180
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the jasmine rice and simmer it with 1¼ cups water, covered, until tender, about 15 minutes.",
+    "ingredientIds": [
+     "i3"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Crisp the tofu",
+    "text": "Toss the tofu with the cornstarch. Heat the vegetable oil in a large pan over medium-high heat and cook the tofu, turning, until golden on all sides, about 8 minutes.",
+    "ingredientIds": [
+     "i1",
+     "i8",
+     "i10"
+    ],
+    "timerMinutes": 8
+   },
+   {
+    "index": 3,
+    "title": "Add the snap peas",
+    "text": "Add the snap peas, fresh ginger and garlic to the pan and stir-fry for 2 minutes.",
+    "ingredientIds": [
+     "i2",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": 2
+   },
+   {
+    "index": 4,
+    "title": "Glaze and serve",
+    "text": "Stir the soy sauce with the honey and 2 tbsp water, pour it into the pan and toss until glossy. Serve over the rice with the scallions on top.",
+    "ingredientIds": [
+     "i6",
+     "i7",
+     "i3",
+     "i9"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "tofu stir fry with snap peas"
+ },
+ {
+  "title": "Lemony Spinach Orzo",
+  "subtitle": "with Feta & Peas",
+  "description": "Creamy one-pan orzo with garden peas and wilted spinach, brightened with lemon and finished with crumbled feta.",
+  "totalMinutes": 25,
+  "prepMinutes": 5,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "Quick",
+   "One Pot"
+  ],
+  "preferences": [
+   "veggie",
+   "quick_and_easy",
+   "mediterranean"
+  ],
+  "mainProtein": "feta",
+  "allergens": [
+   "milk",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Orzo",
+    "amount": 1,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Baby spinach",
+    "amount": 4,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Frozen peas",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Feta",
+    "amount": 2,
+    "unit": "oz",
+    "pantry": false,
+    "note": "crumbled",
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i5",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Vegetable broth",
+    "amount": 2.5,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 630,
+   "fatG": 20,
+   "saturatedFatG": 8,
+   "carbohydrateG": 88,
+   "sugarG": 7,
+   "dietaryFiberG": 8,
+   "proteinG": 24,
+   "cholesterolMg": 35,
+   "sodiumMg": 960
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Toast the orzo",
+    "text": "Heat the olive oil in a large pan over medium heat. Add the orzo and garlic and stir until the orzo smells nutty, about 2 minutes.",
+    "ingredientIds": [
+     "i8",
+     "i1",
+     "i6"
+    ],
+    "timerMinutes": 2
+   },
+   {
+    "index": 2,
+    "title": "Simmer",
+    "text": "Pour in the vegetable broth and simmer, stirring often, until the orzo is tender and creamy, about 10 minutes.",
+    "ingredientIds": [
+     "i7",
+     "i1"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 3,
+    "title": "Add the greens",
+    "text": "Stir in the frozen peas and baby spinach until the spinach wilts. Add the zest and juice of the lemon, salt and black pepper.",
+    "ingredientIds": [
+     "i3",
+     "i2",
+     "i5",
+     "i9",
+     "i10"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Spoon into bowls and top with the feta.",
+    "ingredientIds": [
+     "i4"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "lemon spinach orzo with feta"
+ },
+ {
+  "title": "Sheet Pan Halloumi",
+  "subtitle": "with Peppers & Herbed Couscous",
+  "description": "Squeaky, golden halloumi roasted with sweet peppers and red onion, over herby couscous with a squeeze of lemon.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie"
+  ],
+  "preferences": [
+   "veggie",
+   "mediterranean"
+  ],
+  "mainProtein": "halloumi",
+  "allergens": [
+   "milk",
+   "wheat"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Medium bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Halloumi",
+    "amount": 8,
+    "unit": "oz",
+    "pantry": false,
+    "note": "sliced",
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Red bell pepper",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Yellow bell pepper",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Red onion",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into wedges",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Couscous",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i6",
+    "name": "Fresh parsley",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Dried oregano",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 720,
+   "fatG": 38,
+   "saturatedFatG": 17,
+   "carbohydrateG": 66,
+   "sugarG": 10,
+   "dietaryFiberG": 6,
+   "proteinG": 30,
+   "cholesterolMg": 70,
+   "sodiumMg": 1350
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the vegetables",
+    "text": "Heat the oven to 425°F. Toss the bell peppers and red onion with the olive oil, dried oregano, salt and black pepper on a baking sheet. Roast for 15 minutes.",
+    "ingredientIds": [
+     "i2",
+     "i3",
+     "i4",
+     "i9",
+     "i8",
+     "i10",
+     "i11"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Add the halloumi",
+    "text": "Lay the halloumi among the vegetables and roast until golden at the edges, about 10 minutes more.",
+    "ingredientIds": [
+     "i1"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 3,
+    "title": "Make the couscous",
+    "text": "Pour ¾ cup boiling water over the couscous in a medium bowl, cover and leave 5 minutes. Fluff with a fork and stir in the parsley and the juice of half the lemon.",
+    "ingredientIds": [
+     "i5",
+     "i6",
+     "i7"
+    ],
+    "timerMinutes": 5
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Pile the vegetables and halloumi on the couscous and serve with the remaining lemon in wedges.",
+    "ingredientIds": [
+     "i1",
+     "i2",
+     "i3",
+     "i4",
+     "i7"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "roasted halloumi with peppers and couscous"
+ },
+ {
+  "title": "Sticky Tempeh Rice Bowl",
+  "subtitle": "with Peanut Lime Sauce & Cucumber",
+  "description": "Caramelized tempeh over rice with crunchy cucumber and carrot, all tied together with a punchy peanut lime sauce.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "medium",
+  "tags": [
+   "Veggie",
+   "High Protein"
+  ],
+  "preferences": [
+   "veggie",
+   "high_protein"
+  ],
+  "mainProtein": "tempeh",
+  "allergens": [
+   "peanuts",
+   "soy",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot",
+   "Small bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Tempeh",
+    "amount": 8,
+    "unit": "oz",
+    "pantry": false,
+    "note": "cut into strips",
+    "contains": [
+     "soy"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Jasmine rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Peanut butter",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "peanuts"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Soy sauce",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "soy",
+     "wheat"
+    ]
+   },
+   {
+    "id": "i5",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Maple syrup",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Cucumber",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Carrots",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Scallions",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Vegetable oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 760,
+   "fatG": 34,
+   "saturatedFatG": 6,
+   "carbohydrateG": 80,
+   "sugarG": 14,
+   "dietaryFiberG": 9,
+   "proteinG": 36,
+   "cholesterolMg": 0,
+   "sodiumMg": 1100
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the jasmine rice and simmer it with 1¼ cups water, covered, until tender, about 15 minutes.",
+    "ingredientIds": [
+     "i2"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Make the sauce",
+    "text": "In a small bowl, whisk the peanut butter, 1 tbsp soy sauce, the juice of the lime and 2 tbsp warm water until smooth.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 3,
+    "title": "Glaze the tempeh",
+    "text": "Heat the vegetable oil in a large pan and brown the tempeh, about 6 minutes. Add the remaining soy sauce and the maple syrup and toss until sticky, 1 minute.",
+    "ingredientIds": [
+     "i10",
+     "i1",
+     "i4",
+     "i6"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 4,
+    "title": "Build the bowls",
+    "text": "Top the rice with the tempeh, cucumber and carrots. Drizzle with the peanut sauce and scatter the scallions over.",
+    "ingredientIds": [
+     "i2",
+     "i1",
+     "i7",
+     "i8",
+     "i3",
+     "i9"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "tempeh rice bowl with peanut sauce"
+ },
+ {
+  "title": "White Bean & Mushroom Skillet",
+  "subtitle": "with Rosemary & Crusty Bread",
+  "description": "Earthy mushrooms and creamy white beans simmered with rosemary and a splash of broth, scooped up with toasted bread.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "One Pot"
+  ],
+  "preferences": [
+   "veggie",
+   "fit_and_wholesome"
+  ],
+  "mainProtein": "white beans",
+  "allergens": [
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Cannellini beans",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": "drained",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Cremini mushrooms",
+    "amount": 8,
+    "unit": "oz",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Shallot",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Fresh rosemary",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Vegetable broth",
+    "amount": 0.5,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Kale",
+    "amount": 3,
+    "unit": "oz",
+    "pantry": false,
+    "note": "stems removed, chopped",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Sourdough bread",
+    "amount": 4,
+    "unit": "oz",
+    "pantry": false,
+    "note": "2 thick slices",
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 580,
+   "fatG": 18,
+   "saturatedFatG": 3,
+   "carbohydrateG": 82,
+   "sugarG": 6,
+   "dietaryFiberG": 17,
+   "proteinG": 26,
+   "cholesterolMg": 0,
+   "sodiumMg": 890
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Brown the mushrooms",
+    "text": "Heat 1 tbsp olive oil in a large pan over medium-high heat. Cook the mushrooms without stirring for 3 minutes, then stir until browned all over, 3 minutes more.",
+    "ingredientIds": [
+     "i9",
+     "i2"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 2,
+    "title": "Add the aromatics",
+    "text": "Lower the heat, add the shallot, garlic and rosemary and cook until soft, about 2 minutes.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": 2
+   },
+   {
+    "index": 3,
+    "title": "Simmer the beans",
+    "text": "Add the cannellini beans, kale and vegetable broth. Simmer until the kale is tender and the liquid has thickened, about 6 minutes. Season with salt and black pepper.",
+    "ingredientIds": [
+     "i1",
+     "i7",
+     "i6",
+     "i10",
+     "i11"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 4,
+    "title": "Toast and serve",
+    "text": "Brush the sourdough bread with the remaining olive oil and toast it. Serve alongside the skillet.",
+    "ingredientIds": [
+     "i8",
+     "i9"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "white bean mushroom skillet"
+ },
+ {
+  "title": "Spiced Tomato Baked Eggs",
+  "subtitle": "with Warm Pita & Herbs",
+  "description": "Eggs gently baked in a cumin-scented tomato and pepper sauce, ready to scoop up with warm pita.",
+  "totalMinutes": 25,
+  "prepMinutes": 5,
+  "difficulty": "easy",
+  "tags": [
+   "Veggie",
+   "Quick"
+  ],
+  "preferences": [
+   "veggie",
+   "quick_and_easy",
+   "mediterranean",
+   "calorie_smart"
+  ],
+  "mainProtein": "eggs",
+  "allergens": [
+   "eggs",
+   "wheat"
+  ],
+  "utensils": [
+   "Oven-safe pan"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Eggs",
+    "amount": 4,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Crushed tomatoes",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Red bell pepper",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Yellow onion",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Ground cumin",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Smoked paprika",
+    "amount": 0.5,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Pita bread",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i9",
+    "name": "Fresh parsley",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i12",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 540,
+   "fatG": 22,
+   "saturatedFatG": 5,
+   "carbohydrateG": 62,
+   "sugarG": 14,
+   "dietaryFiberG": 9,
+   "proteinG": 24,
+   "cholesterolMg": 370,
+   "sodiumMg": 1020
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Make the sauce",
+    "text": "Heat the olive oil in an oven-safe pan over medium heat. Cook the onion and bell pepper until soft, about 6 minutes. Add the garlic, ground cumin and smoked paprika for 1 minute, then the crushed tomatoes. Simmer 5 minutes and season.",
+    "ingredientIds": [
+     "i10",
+     "i4",
+     "i3",
+     "i5",
+     "i6",
+     "i7",
+     "i2",
+     "i11",
+     "i12"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 2,
+    "title": "Add the eggs",
+    "text": "Make 4 wells in the sauce and crack an egg into each. Cover and cook on low until the whites are set but the yolks still soft, 6 to 8 minutes.",
+    "ingredientIds": [
+     "i1"
+    ],
+    "timerMinutes": 7
+   },
+   {
+    "index": 3,
+    "title": "Warm the pita",
+    "text": "Warm the pita bread in a dry pan or the oven for 1 to 2 minutes.",
+    "ingredientIds": [
+     "i8"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Scatter the parsley over the eggs and serve from the pan with the warm pita.",
+    "ingredientIds": [
+     "i9",
+     "i8"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "baked eggs in spiced tomato sauce"
+ },
+ {
+  "title": "Cauliflower Chickpea Curry",
+  "subtitle": "with Basmati Rice & Yogurt",
+  "description": "A gently spiced tomato curry packed with cauliflower and chickpeas, mellowed with a spoonful of yogurt.",
+  "totalMinutes": 40,
+  "prepMinutes": 10,
+  "difficulty": "medium",
+  "tags": [
+   "Veggie",
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "veggie",
+   "family_friendly",
+   "fit_and_wholesome"
+  ],
+  "mainProtein": "chickpeas",
+  "allergens": [
+   "milk"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Cauliflower",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into small florets",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Chickpeas",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": "drained",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Basmati rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Yellow onion",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Fresh ginger",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Curry powder",
+    "amount": 2,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Diced tomatoes",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Plain yogurt",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i10",
+    "name": "Vegetable oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 650,
+   "fatG": 16,
+   "saturatedFatG": 4,
+   "carbohydrateG": 104,
+   "sugarG": 16,
+   "dietaryFiberG": 17,
+   "proteinG": 23,
+   "cholesterolMg": 10,
+   "sodiumMg": 940
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the basmati rice and simmer it with 1¼ cups water, covered, until tender, about 15 minutes.",
+    "ingredientIds": [
+     "i3"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Start the curry",
+    "text": "Heat the vegetable oil in a large pan. Cook the onion until golden, about 6 minutes, then add the garlic, fresh ginger and curry powder for 1 minute.",
+    "ingredientIds": [
+     "i10",
+     "i4",
+     "i5",
+     "i6",
+     "i7"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 3,
+    "title": "Simmer",
+    "text": "Add the cauliflower, chickpeas, diced tomatoes and ½ cup water. Cover and simmer until the cauliflower is tender, about 15 minutes. Season with salt.",
+    "ingredientIds": [
+     "i1",
+     "i2",
+     "i8",
+     "i11"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 4,
+    "title": "Finish and serve",
+    "text": "Take the pan off the heat and swirl in half the yogurt. Serve over the rice with the rest of the yogurt on top.",
+    "ingredientIds": [
+     "i9",
+     "i3"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "cauliflower chickpea curry with rice"
+ },
+ {
+  "title": "Honey Miso Salmon",
+  "subtitle": "with Sesame Green Beans & Rice",
+  "description": "Salmon glazed with sweet-savory honey miso and roasted until flaky, with crisp-tender green beans tossed in toasted sesame.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "High Protein"
+  ],
+  "preferences": [
+   "pescatarian",
+   "high_protein",
+   "fit_and_wholesome"
+  ],
+  "mainProtein": "salmon",
+  "allergens": [
+   "fish",
+   "sesame",
+   "soy"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Small pot",
+   "Small bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Salmon fillets",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": "2 fillets",
+    "contains": [
+     "fish"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "White miso",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "soy"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Honey",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Green beans",
+    "amount": 6,
+    "unit": "oz",
+    "pantry": false,
+    "note": "trimmed",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Jasmine rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Sesame seeds",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "sesame"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Lime",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Vegetable oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 690,
+   "fatG": 26,
+   "saturatedFatG": 5,
+   "carbohydrateG": 66,
+   "sugarG": 14,
+   "dietaryFiberG": 5,
+   "proteinG": 44,
+   "cholesterolMg": 95,
+   "sodiumMg": 1050
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the jasmine rice and simmer it with 1¼ cups water, covered, until tender, about 15 minutes.",
+    "ingredientIds": [
+     "i5"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Glaze the salmon",
+    "text": "Heat the oven to 425°F. Stir the white miso with the honey and 1 tsp water. Set the salmon fillets on one side of a baking sheet and brush them with the glaze.",
+    "ingredientIds": [
+     "i2",
+     "i3",
+     "i1"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 3,
+    "title": "Roast",
+    "text": "Toss the green beans with the vegetable oil and salt on the other side of the sheet. Roast until the salmon flakes easily, 10 to 12 minutes.",
+    "ingredientIds": [
+     "i4",
+     "i8",
+     "i9",
+     "i1"
+    ],
+    "timerMinutes": 12
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Toss the green beans with the sesame seeds. Serve the salmon and beans over the rice with a squeeze of lime.",
+    "ingredientIds": [
+     "i4",
+     "i6",
+     "i1",
+     "i5",
+     "i7"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "miso glazed salmon with green beans"
+ },
+ {
+  "title": "Garlic Butter Shrimp",
+  "subtitle": "with Lemon Orzo & Zucchini",
+  "description": "Juicy shrimp seared in garlic butter, served over lemony orzo with tender zucchini. A weeknight treat in 20 minutes.",
+  "totalMinutes": 20,
+  "prepMinutes": 5,
+  "difficulty": "easy",
+  "tags": [
+   "Quick"
+  ],
+  "preferences": [
+   "pescatarian",
+   "quick_and_easy",
+   "high_protein"
+  ],
+  "mainProtein": "shrimp",
+  "allergens": [
+   "milk",
+   "shellfish",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Medium pot"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Shrimp",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": "peeled and deveined",
+    "contains": [
+     "shellfish"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Orzo",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Zucchini",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Butter",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 3,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Fresh parsley",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Red pepper flakes",
+    "amount": 0.25,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 660,
+   "fatG": 20,
+   "saturatedFatG": 10,
+   "carbohydrateG": 74,
+   "sugarG": 5,
+   "dietaryFiberG": 4,
+   "proteinG": 42,
+   "cholesterolMg": 300,
+   "sodiumMg": 1080
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the orzo",
+    "text": "Boil the orzo in salted water until tender, about 9 minutes. Drain and toss with the zest of the lemon.",
+    "ingredientIds": [
+     "i2",
+     "i6",
+     "i10"
+    ],
+    "timerMinutes": 9
+   },
+   {
+    "index": 2,
+    "title": "Cook the zucchini",
+    "text": "Heat the olive oil in a large pan over medium-high heat. Cook the zucchini until lightly browned, about 4 minutes, then stir it into the orzo.",
+    "ingredientIds": [
+     "i9",
+     "i3",
+     "i2"
+    ],
+    "timerMinutes": 4
+   },
+   {
+    "index": 3,
+    "title": "Sear the shrimp",
+    "text": "Melt the butter in the same pan. Add the garlic and red pepper flakes for 30 seconds, then the shrimp, salt and black pepper. Cook until pink, 2 to 3 minutes a side.",
+    "ingredientIds": [
+     "i4",
+     "i5",
+     "i8",
+     "i1",
+     "i10",
+     "i11"
+    ],
+    "timerMinutes": 3
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Squeeze the juice of half the lemon over the shrimp and spoon them and their butter over the orzo. Top with the parsley.",
+    "ingredientIds": [
+     "i6",
+     "i1",
+     "i2",
+     "i7"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "garlic butter shrimp with orzo"
+ },
+ {
+  "title": "Crispy Cod Tacos",
+  "subtitle": "with Cabbage Slaw & Chipotle Mayo",
+  "description": "Panko-crusted cod baked until crunchy, tucked into corn tortillas with a tangy cabbage slaw and smoky chipotle mayo.",
+  "totalMinutes": 30,
+  "prepMinutes": 15,
+  "difficulty": "medium",
+  "tags": [
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "pescatarian",
+   "family_friendly"
+  ],
+  "mainProtein": "cod",
+  "allergens": [
+   "eggs",
+   "fish",
+   "wheat"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Two shallow bowls",
+   "Medium bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Cod fillets",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": "cut into strips",
+    "contains": [
+     "fish"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Panko breadcrumbs",
+    "amount": 0.5,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Mayonnaise",
+    "amount": 3,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Chipotle in adobo",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Corn tortillas",
+    "amount": 6,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Green cabbage",
+    "amount": 3,
+    "unit": "cup",
+    "pantry": false,
+    "note": "finely shredded",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Cilantro",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": "leaves",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 680,
+   "fatG": 26,
+   "saturatedFatG": 4,
+   "carbohydrateG": 70,
+   "sugarG": 6,
+   "dietaryFiberG": 8,
+   "proteinG": 38,
+   "cholesterolMg": 120,
+   "sodiumMg": 860
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Coat the cod",
+    "text": "Heat the oven to 450°F. Brush the cod with 1 tbsp of the mayonnaise, season with salt and press into the panko breadcrumbs. Lay on an oiled baking sheet.",
+    "ingredientIds": [
+     "i1",
+     "i3",
+     "i2",
+     "i9",
+     "i10"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 2,
+    "title": "Bake",
+    "text": "Bake until golden and the fish flakes, 10 to 12 minutes.",
+    "ingredientIds": [
+     "i1"
+    ],
+    "timerMinutes": 12
+   },
+   {
+    "index": 3,
+    "title": "Make the slaw and sauce",
+    "text": "Toss the green cabbage with the juice of half the lime and a pinch of salt. Stir the remaining mayonnaise with the chipotle in adobo.",
+    "ingredientIds": [
+     "i6",
+     "i7",
+     "i10",
+     "i3",
+     "i4"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Fill the tacos",
+    "text": "Warm the corn tortillas in a dry pan. Fill with the slaw and cod, drizzle with the chipotle mayo and top with the cilantro and lime wedges.",
+    "ingredientIds": [
+     "i5",
+     "i6",
+     "i1",
+     "i3",
+     "i8",
+     "i7"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "crispy fish tacos with slaw"
+ },
+ {
+  "title": "Lemon Herb Cod",
+  "subtitle": "with Roasted Zucchini & Olives",
+  "description": "Tender cod roasted on a bed of zucchini, cherry tomatoes and olives with lemon and oregano. Light, fresh and low in carbs.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Under 650 Calories",
+   "Carb Smart"
+  ],
+  "preferences": [
+   "pescatarian",
+   "carb_smart",
+   "calorie_smart",
+   "mediterranean"
+  ],
+  "mainProtein": "cod",
+  "allergens": [
+   "fish"
+  ],
+  "utensils": [
+   "Baking dish"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Cod fillets",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": "2 fillets",
+    "contains": [
+     "fish"
+    ]
+   },
+   {
+    "id": "i2",
+    "name": "Zucchini",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced into half moons",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Cherry tomatoes",
+    "amount": 1,
+    "unit": "cup",
+    "pantry": false,
+    "note": "halved",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Kalamata olives",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": "halved",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Dried oregano",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Fresh parsley",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 390,
+   "fatG": 18,
+   "saturatedFatG": 3,
+   "carbohydrateG": 16,
+   "sugarG": 9,
+   "dietaryFiberG": 5,
+   "proteinG": 42,
+   "cholesterolMg": 95,
+   "sodiumMg": 780
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the vegetables",
+    "text": "Heat the oven to 425°F. Toss the zucchini, cherry tomatoes, kalamata olives and garlic with 1 tbsp olive oil, salt and black pepper in a baking dish. Roast for 12 minutes.",
+    "ingredientIds": [
+     "i2",
+     "i3",
+     "i4",
+     "i7",
+     "i9",
+     "i10",
+     "i11"
+    ],
+    "timerMinutes": 12
+   },
+   {
+    "index": 2,
+    "title": "Add the cod",
+    "text": "Nestle the cod fillets into the vegetables. Drizzle with the remaining olive oil, sprinkle with the dried oregano and lay lemon slices on top.",
+    "ingredientIds": [
+     "i1",
+     "i9",
+     "i6",
+     "i5"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 3,
+    "title": "Roast the fish",
+    "text": "Roast until the cod flakes easily, 10 to 12 minutes.",
+    "ingredientIds": [
+     "i1"
+    ],
+    "timerMinutes": 12
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Scatter the parsley over and serve with any juices from the dish.",
+    "ingredientIds": [
+     "i8"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "lemon herb cod with zucchini and olives"
+ },
+ {
+  "title": "Chicken Fajita Rice Bowl",
+  "subtitle": "with Charred Peppers & Lime Sour Cream",
+  "description": "Smoky fajita-spiced chicken and charred peppers over cilantro-lime rice, topped with a cool lime sour cream.",
+  "totalMinutes": 30,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "meat_and_veggies",
+   "family_friendly",
+   "high_protein"
+  ],
+  "mainProtein": "chicken",
+  "allergens": [
+   "milk"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Chicken breasts",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": "sliced into strips",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Red bell pepper",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Green bell pepper",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Yellow onion",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Long-grain white rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Fajita seasoning",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Sour cream",
+    "amount": 3,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i9",
+    "name": "Cilantro",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Vegetable oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 720,
+   "fatG": 22,
+   "saturatedFatG": 7,
+   "carbohydrateG": 76,
+   "sugarG": 8,
+   "dietaryFiberG": 5,
+   "proteinG": 50,
+   "cholesterolMg": 140,
+   "sodiumMg": 980
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the long-grain white rice and simmer it with 1½ cups water, covered, until tender, about 15 minutes. Stir in the cilantro and the zest of the lime.",
+    "ingredientIds": [
+     "i5",
+     "i9",
+     "i7"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Char the vegetables",
+    "text": "Heat half the vegetable oil in a large pan over high heat. Cook the bell peppers and onion until charred at the edges, about 5 minutes. Set aside.",
+    "ingredientIds": [
+     "i10",
+     "i2",
+     "i3",
+     "i4"
+    ],
+    "timerMinutes": 5
+   },
+   {
+    "index": 3,
+    "title": "Cook the chicken",
+    "text": "Toss the chicken with the fajita seasoning and salt. Cook it in the remaining oil until cooked through, 6 to 7 minutes, then return the vegetables to the pan.",
+    "ingredientIds": [
+     "i1",
+     "i6",
+     "i11",
+     "i10",
+     "i2",
+     "i3",
+     "i4"
+    ],
+    "timerMinutes": 7
+   },
+   {
+    "index": 4,
+    "title": "Build the bowls",
+    "text": "Stir the sour cream with the juice of half the lime. Spoon the chicken and vegetables over the rice and top with the lime sour cream.",
+    "ingredientIds": [
+     "i8",
+     "i7",
+     "i1",
+     "i5"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "chicken fajita rice bowl"
+ },
+ {
+  "title": "Lemon Thyme Chicken",
+  "subtitle": "with Crispy Potatoes & Green Beans",
+  "description": "Golden pan-roasted chicken thighs with a lemon-thyme butter sauce, crispy roast potatoes and buttery green beans.",
+  "totalMinutes": 45,
+  "prepMinutes": 10,
+  "difficulty": "medium",
+  "tags": [
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "meat_and_veggies",
+   "family_friendly"
+  ],
+  "mainProtein": "chicken",
+  "allergens": [
+   "milk"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Large oven-safe pan"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Boneless chicken thighs",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Yukon Gold potatoes",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": "cut into wedges",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Green beans",
+    "amount": 6,
+    "unit": "oz",
+    "pantry": false,
+    "note": "trimmed",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Fresh thyme",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": "leaves",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Butter",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 760,
+   "fatG": 38,
+   "saturatedFatG": 12,
+   "carbohydrateG": 52,
+   "sugarG": 5,
+   "dietaryFiberG": 7,
+   "proteinG": 48,
+   "cholesterolMg": 230,
+   "sodiumMg": 820
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the potatoes",
+    "text": "Heat the oven to 425°F. Toss the potatoes with 1 tbsp olive oil, salt and black pepper and roast until crisp, about 30 minutes.",
+    "ingredientIds": [
+     "i2",
+     "i8",
+     "i9",
+     "i10"
+    ],
+    "timerMinutes": 30
+   },
+   {
+    "index": 2,
+    "title": "Sear the chicken",
+    "text": "Season the chicken thighs with salt, black pepper and the fresh thyme. Sear them in the remaining olive oil in a large oven-safe pan, skin side down, until golden, about 5 minutes a side.",
+    "ingredientIds": [
+     "i1",
+     "i9",
+     "i10",
+     "i5",
+     "i8"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 3,
+    "title": "Add the green beans",
+    "text": "Add the green beans to the potatoes for their last 10 minutes.",
+    "ingredientIds": [
+     "i3",
+     "i2"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 4,
+    "title": "Make the pan sauce",
+    "text": "Lower the heat, add the butter, garlic and the juice of the lemon to the chicken pan and spoon it over the chicken for 1 minute. Serve with the potatoes and beans.",
+    "ingredientIds": [
+     "i6",
+     "i7",
+     "i4",
+     "i1",
+     "i2",
+     "i3"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "lemon thyme chicken with potatoes"
+ },
+ {
+  "title": "Thai Basil Chicken Stir Fry",
+  "subtitle": "with Jasmine Rice & Fried Egg",
+  "description": "A fragrant, peppery stir fry of minced chicken and fresh basil, served over rice with a crispy-edged fried egg.",
+  "totalMinutes": 25,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Quick"
+  ],
+  "preferences": [
+   "meat_and_veggies",
+   "quick_and_easy",
+   "high_protein"
+  ],
+  "mainProtein": "chicken",
+  "allergens": [
+   "eggs",
+   "fish",
+   "soy",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Ground chicken",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Jasmine rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Eggs",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Fresh basil",
+    "amount": 1,
+    "unit": "cup",
+    "pantry": false,
+    "note": "leaves",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 3,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Red chili",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Soy sauce",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "soy",
+     "wheat"
+    ]
+   },
+   {
+    "id": "i8",
+    "name": "Fish sauce",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "fish"
+    ]
+   },
+   {
+    "id": "i9",
+    "name": "Brown sugar",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Green beans",
+    "amount": 4,
+    "unit": "oz",
+    "pantry": false,
+    "note": "cut short",
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Vegetable oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 700,
+   "fatG": 24,
+   "saturatedFatG": 6,
+   "carbohydrateG": 70,
+   "sugarG": 8,
+   "dietaryFiberG": 3,
+   "proteinG": 46,
+   "cholesterolMg": 300,
+   "sodiumMg": 1240
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Cook the rice",
+    "text": "Rinse the jasmine rice and simmer it with 1¼ cups water, covered, until tender, about 15 minutes.",
+    "ingredientIds": [
+     "i2"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Stir-fry the chicken",
+    "text": "Heat 1 tbsp vegetable oil in a large pan over high heat. Stir-fry the garlic and red chili for 30 seconds, then the ground chicken and green beans until the chicken is cooked through, about 6 minutes.",
+    "ingredientIds": [
+     "i11",
+     "i5",
+     "i6",
+     "i1",
+     "i10"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 3,
+    "title": "Season",
+    "text": "Add the soy sauce, fish sauce and brown sugar and toss for 1 minute. Take off the heat and stir in the fresh basil until it wilts.",
+    "ingredientIds": [
+     "i7",
+     "i8",
+     "i9",
+     "i4"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Fry the eggs and serve",
+    "text": "Fry the eggs in the remaining oil until the edges are crisp. Serve the chicken over the rice with an egg on top.",
+    "ingredientIds": [
+     "i3",
+     "i11",
+     "i1",
+     "i2"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "thai basil chicken with fried egg"
+ },
+ {
+  "title": "Turkey Taco Lettuce Cups",
+  "subtitle": "with Pico de Gallo & Cheddar",
+  "description": "Spiced ground turkey spooned into crisp lettuce cups with fresh pico de gallo and a little cheddar. Light and high in protein.",
+  "totalMinutes": 20,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Under 650 Calories",
+   "Carb Smart",
+   "High Protein"
+  ],
+  "preferences": [
+   "calorie_smart",
+   "carb_smart",
+   "high_protein",
+   "quick_and_easy"
+  ],
+  "mainProtein": "turkey",
+  "allergens": [
+   "milk"
+  ],
+  "utensils": [
+   "Large pan",
+   "Medium bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Ground turkey",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Romaine hearts",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "leaves separated",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Roma tomatoes",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Red onion",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "finely diced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Jalapeño",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "seeded and minced",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Cheddar",
+    "amount": 1,
+    "unit": "oz",
+    "pantry": false,
+    "note": "shredded",
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i8",
+    "name": "Chili powder",
+    "amount": 2,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Ground cumin",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 460,
+   "fatG": 24,
+   "saturatedFatG": 8,
+   "carbohydrateG": 14,
+   "sugarG": 6,
+   "dietaryFiberG": 4,
+   "proteinG": 46,
+   "cholesterolMg": 140,
+   "sodiumMg": 760
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Make the pico de gallo",
+    "text": "Toss the tomatoes, red onion and jalapeño with the juice of half the lime and a pinch of salt in a medium bowl.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i5",
+     "i6",
+     "i11"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 2,
+    "title": "Cook the turkey",
+    "text": "Heat the olive oil in a large pan over medium-high heat. Cook the ground turkey with the chili powder, ground cumin and salt, breaking it up, until browned, about 8 minutes.",
+    "ingredientIds": [
+     "i10",
+     "i1",
+     "i8",
+     "i9",
+     "i11"
+    ],
+    "timerMinutes": 8
+   },
+   {
+    "index": 3,
+    "title": "Fill the cups",
+    "text": "Spoon the turkey into the romaine leaves and top with the pico de gallo and cheddar. Serve with the remaining lime.",
+    "ingredientIds": [
+     "i2",
+     "i1",
+     "i3",
+     "i7",
+     "i6"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "turkey taco lettuce cups"
+ },
+ {
+  "title": "Italian Turkey Meatballs",
+  "subtitle": "with Marinara & Spaghetti",
+  "description": "Tender oven-baked turkey meatballs simmered in a quick garlicky marinara and tossed with spaghetti. A family favourite.",
+  "totalMinutes": 40,
+  "prepMinutes": 15,
+  "difficulty": "medium",
+  "tags": [
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "family_friendly",
+   "meat_and_veggies"
+  ],
+  "mainProtein": "turkey",
+  "allergens": [
+   "eggs",
+   "milk",
+   "wheat"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Large pot",
+   "Medium pan",
+   "Large bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Ground turkey",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Spaghetti",
+    "amount": 6,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Panko breadcrumbs",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Eggs",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "i5",
+    "name": "Parmesan",
+    "amount": 1,
+    "unit": "oz",
+    "pantry": false,
+    "note": "grated",
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i6",
+    "name": "Crushed tomatoes",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 3,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Dried oregano",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Fresh basil",
+    "amount": 0.25,
+    "unit": "cup",
+    "pantry": false,
+    "note": "leaves",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i12",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 780,
+   "fatG": 24,
+   "saturatedFatG": 8,
+   "carbohydrateG": 88,
+   "sugarG": 12,
+   "dietaryFiberG": 7,
+   "proteinG": 52,
+   "cholesterolMg": 170,
+   "sodiumMg": 1100
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Shape the meatballs",
+    "text": "Heat the oven to 425°F. In a large bowl, mix the ground turkey, panko breadcrumbs, egg, half the parmesan, one clove of garlic, salt and black pepper. Roll into 12 meatballs and bake on a baking sheet for 15 minutes.",
+    "ingredientIds": [
+     "i1",
+     "i3",
+     "i4",
+     "i5",
+     "i7",
+     "i11",
+     "i12"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 2,
+    "title": "Make the marinara",
+    "text": "Heat the olive oil in a medium pan. Cook the remaining garlic and dried oregano for 1 minute, add the crushed tomatoes and simmer 10 minutes. Add the meatballs and simmer 5 minutes more.",
+    "ingredientIds": [
+     "i10",
+     "i7",
+     "i8",
+     "i6",
+     "i1"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 3,
+    "title": "Cook the spaghetti",
+    "text": "Boil the spaghetti in salted water until al dente, about 10 minutes. Drain.",
+    "ingredientIds": [
+     "i2",
+     "i11"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Toss the spaghetti with some of the sauce, top with the meatballs and the rest of the sauce, then the remaining parmesan and torn fresh basil.",
+    "ingredientIds": [
+     "i2",
+     "i6",
+     "i1",
+     "i5",
+     "i9"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "turkey meatballs with spaghetti"
+ },
+ {
+  "title": "Korean-Style Beef Bulgogi Bowl",
+  "subtitle": "with Quick Cucumber Pickles",
+  "description": "Thinly sliced beef in a sweet soy, garlic and pear marinade, seared hot and served over rice with quick-pickled cucumber.",
+  "totalMinutes": 30,
+  "prepMinutes": 15,
+  "difficulty": "medium",
+  "tags": [
+   "High Protein"
+  ],
+  "preferences": [
+   "meat_and_veggies",
+   "high_protein"
+  ],
+  "mainProtein": "beef",
+  "allergens": [
+   "sesame",
+   "soy",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Small pot",
+   "Medium bowl",
+   "Small bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Sirloin steak",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": "very thinly sliced",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Jasmine rice",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Soy sauce",
+    "amount": 3,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "soy",
+     "wheat"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Asian pear",
+    "amount": 0.5,
+    "unit": "count",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Toasted sesame oil",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "sesame"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Brown sugar",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Cucumber",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "thinly sliced",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Rice vinegar",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Scallions",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": "sliced",
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Vegetable oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 740,
+   "fatG": 26,
+   "saturatedFatG": 8,
+   "carbohydrateG": 76,
+   "sugarG": 18,
+   "dietaryFiberG": 3,
+   "proteinG": 44,
+   "cholesterolMg": 110,
+   "sodiumMg": 1320
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Marinate the beef",
+    "text": "In a medium bowl, stir the soy sauce, Asian pear, garlic, toasted sesame oil and brown sugar. Add the sirloin steak and leave for 10 minutes.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i5",
+     "i6",
+     "i7",
+     "i1"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 2,
+    "title": "Cook the rice and pickles",
+    "text": "Rinse the jasmine rice and simmer it with 1¼ cups water, covered, for 15 minutes. Toss the cucumber with the rice vinegar in a small bowl.",
+    "ingredientIds": [
+     "i2",
+     "i8",
+     "i9"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 3,
+    "title": "Sear the beef",
+    "text": "Heat the vegetable oil in a large pan over high heat. Sear the beef in one layer until caramelized, 2 to 3 minutes, then add the rest of the marinade and let it bubble for 1 minute.",
+    "ingredientIds": [
+     "i11",
+     "i1"
+    ],
+    "timerMinutes": 3
+   },
+   {
+    "index": 4,
+    "title": "Build the bowls",
+    "text": "Spoon the beef over the rice with the pickled cucumber and scallions.",
+    "ingredientIds": [
+     "i1",
+     "i2",
+     "i8",
+     "i10"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "beef bulgogi rice bowl"
+ },
+ {
+  "title": "Cheesy Smash Burgers",
+  "subtitle": "with Oven Fries & Quick Slaw",
+  "description": "Crispy-edged smashed beef patties with melted cheddar on toasted buns, with oven fries and a crunchy slaw.",
+  "totalMinutes": 40,
+  "prepMinutes": 15,
+  "difficulty": "easy",
+  "tags": [
+   "Kid Friendly"
+  ],
+  "preferences": [
+   "family_friendly",
+   "meat_and_veggies"
+  ],
+  "mainProtein": "beef",
+  "allergens": [
+   "eggs",
+   "milk",
+   "wheat"
+  ],
+  "utensils": [
+   "Baking sheet",
+   "Large pan",
+   "Medium bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Ground beef",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": "80/20",
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Burger buns",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Cheddar",
+    "amount": 2,
+    "unit": "oz",
+    "pantry": false,
+    "note": "2 slices",
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Russet potatoes",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": "cut into fries",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Green cabbage",
+    "amount": 2,
+    "unit": "cup",
+    "pantry": false,
+    "note": "shredded",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Mayonnaise",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "i7",
+    "name": "Apple cider vinegar",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Dill pickles",
+    "amount": 4,
+    "unit": "count",
+    "pantry": false,
+    "note": "slices",
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 920,
+   "fatG": 46,
+   "saturatedFatG": 17,
+   "carbohydrateG": 78,
+   "sugarG": 9,
+   "dietaryFiberG": 7,
+   "proteinG": 46,
+   "cholesterolMg": 140,
+   "sodiumMg": 1240
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Bake the fries",
+    "text": "Heat the oven to 450°F. Toss the potatoes with the olive oil and salt and bake until golden, about 25 minutes, turning once.",
+    "ingredientIds": [
+     "i4",
+     "i9",
+     "i10"
+    ],
+    "timerMinutes": 25
+   },
+   {
+    "index": 2,
+    "title": "Make the slaw",
+    "text": "Toss the green cabbage with the mayonnaise, apple cider vinegar and a pinch of salt in a medium bowl.",
+    "ingredientIds": [
+     "i5",
+     "i6",
+     "i7",
+     "i10"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 3,
+    "title": "Smash the burgers",
+    "text": "Divide the ground beef into 2 balls. Heat a large pan over high heat, add the balls and press each flat. Season with salt and black pepper, cook 3 minutes, flip, top with cheddar and cook 1 minute more.",
+    "ingredientIds": [
+     "i1",
+     "i10",
+     "i11",
+     "i3"
+    ],
+    "timerMinutes": 4
+   },
+   {
+    "index": 4,
+    "title": "Assemble",
+    "text": "Toast the burger buns in the pan. Build the burgers with the dill pickles and serve with the fries and slaw.",
+    "ingredientIds": [
+     "i2",
+     "i1",
+     "i8",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "smash burgers with oven fries"
+ },
+ {
+  "title": "Maple Mustard Pork Tenderloin",
+  "subtitle": "with Apple Slaw & Roasted Sweet Potato",
+  "description": "Juicy pork tenderloin glazed with maple and grainy mustard, with roasted sweet potato and a crisp apple slaw.",
+  "totalMinutes": 40,
+  "prepMinutes": 10,
+  "difficulty": "medium",
+  "tags": [],
+  "preferences": [
+   "meat_and_veggies",
+   "fit_and_wholesome"
+  ],
+  "mainProtein": "pork",
+  "allergens": [],
+  "utensils": [
+   "Baking sheet",
+   "Large oven-safe pan",
+   "Medium bowl"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Pork tenderloin",
+    "amount": 12,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Sweet potato",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into wedges",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Maple syrup",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Whole grain mustard",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Green apple",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into matchsticks",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Green cabbage",
+    "amount": 2,
+    "unit": "cup",
+    "pantry": false,
+    "note": "shredded",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Apple cider vinegar",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Black pepper",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 640,
+   "fatG": 20,
+   "saturatedFatG": 4,
+   "carbohydrateG": 62,
+   "sugarG": 26,
+   "dietaryFiberG": 9,
+   "proteinG": 48,
+   "cholesterolMg": 120,
+   "sodiumMg": 690
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Roast the sweet potato",
+    "text": "Heat the oven to 425°F. Toss the sweet potato with 1 tbsp olive oil and salt and roast until tender, about 25 minutes.",
+    "ingredientIds": [
+     "i2",
+     "i8",
+     "i9"
+    ],
+    "timerMinutes": 25
+   },
+   {
+    "index": 2,
+    "title": "Sear the pork",
+    "text": "Season the pork tenderloin with salt and black pepper and sear it in the remaining olive oil in a large oven-safe pan until browned all over, about 6 minutes.",
+    "ingredientIds": [
+     "i1",
+     "i9",
+     "i10",
+     "i8"
+    ],
+    "timerMinutes": 6
+   },
+   {
+    "index": 3,
+    "title": "Glaze and roast",
+    "text": "Stir the maple syrup with the whole grain mustard, brush it over the pork and roast until 145°F inside, about 15 minutes. Rest 5 minutes, then slice.",
+    "ingredientIds": [
+     "i3",
+     "i4",
+     "i1"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 4,
+    "title": "Make the slaw and serve",
+    "text": "Toss the green apple and green cabbage with the apple cider vinegar and a pinch of salt. Serve with the pork and sweet potato.",
+    "ingredientIds": [
+     "i5",
+     "i6",
+     "i7",
+     "i9",
+     "i1",
+     "i2"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "maple mustard pork tenderloin"
+ },
+ {
+  "title": "Lamb Kofta",
+  "subtitle": "with Herbed Yogurt & Cucumber Tomato Salad",
+  "description": "Warmly spiced lamb kofta, charred in a hot pan, with garlicky herbed yogurt, a chopped cucumber tomato salad and warm pita.",
+  "totalMinutes": 35,
+  "prepMinutes": 15,
+  "difficulty": "medium",
+  "tags": [
+   "High Protein"
+  ],
+  "preferences": [
+   "mediterranean",
+   "high_protein",
+   "meat_and_veggies"
+  ],
+  "mainProtein": "lamb",
+  "allergens": [
+   "milk",
+   "wheat"
+  ],
+  "utensils": [
+   "Large pan",
+   "Two medium bowls"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Ground lamb",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Pita bread",
+    "amount": 2,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "wheat"
+    ]
+   },
+   {
+    "id": "i3",
+    "name": "Greek yogurt",
+    "amount": 0.5,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": [
+     "milk"
+    ]
+   },
+   {
+    "id": "i4",
+    "name": "Cucumber",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Cherry tomatoes",
+    "amount": 1,
+    "unit": "cup",
+    "pantry": false,
+    "note": "quartered",
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Fresh mint",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": false,
+    "note": "chopped",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "grated",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Ground cumin",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Ground coriander",
+    "amount": 1,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Lemon",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Olive oil",
+    "amount": 1,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i12",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 790,
+   "fatG": 44,
+   "saturatedFatG": 18,
+   "carbohydrateG": 50,
+   "sugarG": 9,
+   "dietaryFiberG": 5,
+   "proteinG": 44,
+   "cholesterolMg": 140,
+   "sodiumMg": 920
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Shape the kofta",
+    "text": "Mix the ground lamb with one clove of garlic, the ground cumin, ground coriander and salt. Shape into 6 small logs.",
+    "ingredientIds": [
+     "i1",
+     "i7",
+     "i8",
+     "i9",
+     "i12"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 2,
+    "title": "Cook the kofta",
+    "text": "Heat the olive oil in a large pan over medium-high heat and cook the kofta, turning, until browned and cooked through, about 10 minutes.",
+    "ingredientIds": [
+     "i11",
+     "i1"
+    ],
+    "timerMinutes": 10
+   },
+   {
+    "index": 3,
+    "title": "Make the yogurt and salad",
+    "text": "Stir the Greek yogurt with the remaining garlic, half the fresh mint, a squeeze of lemon and salt. In another bowl, toss the cucumber and cherry tomatoes with the rest of the mint and lemon.",
+    "ingredientIds": [
+     "i3",
+     "i7",
+     "i6",
+     "i10",
+     "i12",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": null
+   },
+   {
+    "index": 4,
+    "title": "Serve",
+    "text": "Warm the pita bread. Serve the kofta with the herbed yogurt, the salad and the pita.",
+    "ingredientIds": [
+     "i2",
+     "i1",
+     "i3",
+     "i4",
+     "i5"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "lamb kofta with yogurt sauce"
+ },
+ {
+  "title": "Chicken Tortilla Soup",
+  "subtitle": "with Avocado & Crispy Tortilla Strips",
+  "description": "A brothy, gently spicy chicken soup with black beans, corn and tomatoes, topped with avocado and crunchy tortilla strips.",
+  "totalMinutes": 35,
+  "prepMinutes": 10,
+  "difficulty": "easy",
+  "tags": [
+   "Under 650 Calories",
+   "One Pot"
+  ],
+  "preferences": [
+   "calorie_smart",
+   "family_friendly",
+   "meat_and_veggies"
+  ],
+  "mainProtein": "chicken",
+  "allergens": [],
+  "utensils": [
+   "Large pot",
+   "Baking sheet"
+  ],
+  "baseServings": 2,
+  "ingredients": [
+   {
+    "id": "i1",
+    "name": "Chicken breasts",
+    "amount": 10,
+    "unit": "oz",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i2",
+    "name": "Black beans",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": "drained",
+    "contains": []
+   },
+   {
+    "id": "i3",
+    "name": "Frozen corn",
+    "amount": 0.75,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i4",
+    "name": "Diced tomatoes",
+    "amount": 1,
+    "unit": "can",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i5",
+    "name": "Chicken broth",
+    "amount": 3,
+    "unit": "cup",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i6",
+    "name": "Yellow onion",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i7",
+    "name": "Garlic",
+    "amount": 2,
+    "unit": "clove",
+    "pantry": false,
+    "note": "minced",
+    "contains": []
+   },
+   {
+    "id": "i8",
+    "name": "Chili powder",
+    "amount": 2,
+    "unit": "tsp",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i9",
+    "name": "Corn tortillas",
+    "amount": 3,
+    "unit": "count",
+    "pantry": false,
+    "note": "cut into strips",
+    "contains": []
+   },
+   {
+    "id": "i10",
+    "name": "Avocado",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": "diced",
+    "contains": []
+   },
+   {
+    "id": "i11",
+    "name": "Lime",
+    "amount": 1,
+    "unit": "count",
+    "pantry": false,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i12",
+    "name": "Olive oil",
+    "amount": 2,
+    "unit": "tbsp",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   },
+   {
+    "id": "i13",
+    "name": "Salt",
+    "amount": null,
+    "unit": "to_taste",
+    "pantry": true,
+    "note": null,
+    "contains": []
+   }
+  ],
+  "nutrition": {
+   "energyKcal": 560,
+   "fatG": 18,
+   "saturatedFatG": 3,
+   "carbohydrateG": 54,
+   "sugarG": 8,
+   "dietaryFiberG": 15,
+   "proteinG": 46,
+   "cholesterolMg": 110,
+   "sodiumMg": 1180
+  },
+  "steps": [
+   {
+    "index": 1,
+    "title": "Start the soup",
+    "text": "Heat 1 tbsp olive oil in a large pot. Cook the onion until soft, about 5 minutes, then the garlic and chili powder for 1 minute.",
+    "ingredientIds": [
+     "i12",
+     "i6",
+     "i7",
+     "i8"
+    ],
+    "timerMinutes": 5
+   },
+   {
+    "index": 2,
+    "title": "Poach the chicken",
+    "text": "Add the chicken broth, diced tomatoes and the whole chicken breasts. Simmer until the chicken is cooked through, about 15 minutes. Lift the chicken out and shred it with two forks.",
+    "ingredientIds": [
+     "i5",
+     "i4",
+     "i1"
+    ],
+    "timerMinutes": 15
+   },
+   {
+    "index": 3,
+    "title": "Crisp the tortilla strips",
+    "text": "Meanwhile, toss the tortilla strips with the remaining olive oil and salt and bake at 400°F until crisp, about 8 minutes.",
+    "ingredientIds": [
+     "i9",
+     "i12",
+     "i13"
+    ],
+    "timerMinutes": 8
+   },
+   {
+    "index": 4,
+    "title": "Finish and serve",
+    "text": "Return the chicken to the pot with the black beans and frozen corn and heat through. Add the juice of half the lime and salt. Serve topped with the avocado and tortilla strips.",
+    "ingredientIds": [
+     "i1",
+     "i2",
+     "i3",
+     "i11",
+     "i13",
+     "i10",
+     "i9"
+    ],
+    "timerMinutes": null
+   }
+  ],
+  "photoQuery": "chicken tortilla soup with avocado"
+ }
+]

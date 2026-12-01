@@ -9,6 +9,7 @@ import { ChoiceCard, OnboardingStep } from "../../components/OnboardingStep/Onbo
 import { navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
+import { AGENT_LABEL } from "../../lib/agents";
 
 const ZIP = /^\d{5}$/;
 
@@ -94,7 +95,7 @@ export function PickStore() {
   }, [settings]);
 
   const canList = saved?.reach?.reach === "full_cart_fill" && !!saved.agent;
-  const agentLabel = saved?.agent ? { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" }[saved.agent] : "your AI";
+  const agentLabel = saved?.agent ? AGENT_LABEL[saved.agent] : "your AI";
   const zipOk = ZIP.test(zip);
 
   /** The grocers delivering to the ZIP code, listed once per ZIP code. Never runs the Agent for a bad ZIP code. */

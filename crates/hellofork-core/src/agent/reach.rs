@@ -259,6 +259,9 @@ pub fn slug(name: &str) -> String {
 impl AgentRunner {
     /// Whether `kind` can reach Instacart: full cart fill or list only.
     pub async fn check_instacart(&self, kind: AgentKind) -> Result<ReachCheck> {
+        if kind == AgentKind::Demo {
+            return Ok(super::demo::reach());
+        }
         if kind == AgentKind::Claude {
             let mut out = self.signed_in_check(kind).await?;
             // On a cold start the init event can list the connector as `pending`, before its tools: look once more.
@@ -331,6 +334,12 @@ impl AgentRunner {
             return Err(CoreError::new(
                 ErrorCode::Invalid,
                 format!("\"{postal_code}\" is not a US ZIP code (5 digits)."),
+            ));
+        }
+        if kind == AgentKind::Demo {
+            return Err(CoreError::new(
+                ErrorCode::Invalid,
+                "Demo mode doesn't use Instacart: type your store's name instead.",
             ));
         }
         let prompt = INSTACART_RETAILERS.render(&[("postal_code", zip)]);

@@ -15,7 +15,7 @@ fn recipes() -> Vec<Recipe> {
     serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("recipes")
 }
 
-fn assert_covers(b: &WeekBox, case: &str) {
+pub(crate) fn assert_covers(b: &WeekBox, case: &str) {
     let order: BTreeSet<&str> = b
         .lines
         .iter()

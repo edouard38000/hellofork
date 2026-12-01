@@ -60,8 +60,9 @@ and message the orchestrator instead of editing it.
 
 - A clock seam in `CoreConfig`, so tests can roll weeks into Past weeks without waiting for a real week.
 - A pinch with no amount reads "a pinch", so no line is ever blank. Kept on purpose for now; a stated pinch amount may read better.
-- No in-app demo mode without an Agent. Without one, onboarding stops at "Which AI do you use?"; the offline tests are
-  the way to try the flow.
+- Demo mode (#94): "Try it without an Agent" on Choose your AI. The core's Demo Agent answers Menus, swaps and
+  Recipes from `crates/hellofork-core/demo/recipes.json` (24 original 2-serving recipes) through the same checks as
+  an Agent's answers; no Instacart (Store list only), no Video import; a Demo badge in the header.
 
 ## Shared facts (latest wins)
 

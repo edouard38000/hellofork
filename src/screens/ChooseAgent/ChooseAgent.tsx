@@ -2,12 +2,14 @@
 import { useEffect, useState } from "react";
 import type { AgentAction, AgentKind, AgentStatus } from "../../contract";
 import { useAdapters } from "../../adapters";
+import { AGENT_LABEL } from "../../lib/agents";
 import { ChoiceCard, CommandBox, OnboardingStep } from "../../components/OnboardingStep/OnboardingStep";
 import { navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
 
-const MAKER: Record<AgentKind, string> = { claude: "by Anthropic", codex: "by OpenAI", gemini: "by Google" };
+const MAKER: Record<AgentKind, string> = { claude: "by Anthropic", codex: "by OpenAI", gemini: "by Google", demo: "No AI needed" };
+/** The real Agents, checked on this computer. Demo is offered below them and needs no check (ticket #94). */
 const ORDER: AgentKind[] = ["claude", "codex", "gemini"];
 
 /** Ready to use: installed and not known to be signed out. */
@@ -93,6 +95,7 @@ export function ChooseAgent() {
     if (checking.size === 0) setChosen((c) => c ?? "claude");
   }, [checking]);
 
+  const demo = chosen === "demo";
   const current = chosen ? statuses[chosen] : undefined;
 
   async function recheck(kind: AgentKind) {
@@ -137,13 +140,14 @@ export function ChooseAgent() {
 
   const label = current?.label ?? "your AI";
   const chosenChecking = chosen !== null && checking.has(chosen);
+  const ready = demo || isReady(current);
   return (
     <OnboardingStep
       stage="Your AI"
       title="Which AI do you use?"
       lead="HelloFork runs on the AI you already pay for. Pick the one installed on this computer."
       onBack={() => navigate({ screen: "welcome" })}
-      next={{ label: "Next", onClick: next, disabled: chosenChecking || !isReady(current), busy: saving }}
+      next={{ label: "Next", onClick: next, disabled: chosenChecking || !ready, busy: saving }}
     >
       <div className="choices" role="radiogroup" aria-label="Your AI">
         {ORDER.map((kind) => {
@@ -157,18 +161,43 @@ export function ChooseAgent() {
                 setChosen(kind);
                 setAction(null);
               }}
-              title={s?.label ?? { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" }[kind]}
+              title={s?.label ?? AGENT_LABEL[kind]}
               subtitle={MAKER[kind]}
               status={<StatusLine s={s} checking={checking.has(kind)} />}
               media={<Icon name="decide" size={28} />}
             />
           );
         })}
+        <ChoiceCard
+          name="agent"
+          selected={demo}
+          onSelect={() => {
+            setChosen("demo");
+            setAction(null);
+          }}
+          title="Try it without an Agent"
+          subtitle="Demo mode: HelloFork's own demo recipes"
+          status={<span className="badge">No install or sign-in</span>}
+          media={<Icon name="fork" size={28} />}
+        />
       </div>
 
       {error ? <ErrorState message={error} onRetry={chosen ? () => void recheck(chosen) : undefined} /> : null}
 
-      {!chosenChecking && chosen && current ? (
+      {demo ? (
+        <div className="onb-panel" aria-live="polite">
+          <div className="notice notice--info" role="status">
+            <Icon name="info" />
+            <div className="notice__body">
+              <strong>Demo mode needs no AI.</strong> Your Menus and recipes come from a set of demo recipes picked to
+              fit your Plan. Order gives you a shopping list with Instacart search links, never a cart, and Video
+              import needs a real AI. Switch to a real AI any time in Settings: your Plan and Pantry stay.
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {!demo && !chosenChecking && chosen && current ? (
         <div className="onb-panel" aria-live="polite">
           {!current.installed ? (
             <>

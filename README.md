@@ -181,8 +181,13 @@ pass (CI runs there), but the desktop app isn't supported.
    HELLOFORK_DATA_DIR="$HOME/hellofork-demo" pnpm tauri dev
    ```
 
-Onboarding needs a signed-in Agent: with none, the "Which AI do you use?" step keeps Next off and offers to install
-or sign in to one. To try HelloFork without an Agent, run the offline check below.
+**Try it without an Agent (Demo mode).** No AI installed or signed in? On the "Which AI do you use?" step, pick
+**Try it without an Agent**, below the three AIs, then Next. Demo mode needs no install, sign-in or key: your Menus
+and recipes come from a set of demo recipes bundled with the app, picked to fit your Plan (the same Plan always gives
+the same Menu, and a swap brings the next one). Its Order is the shopping list for your Store, with one Instacart
+search link per item; it never touches an Instacart cart, and Video import needs a real AI. A **Demo** badge sits in
+the header while it's on. Switch to a real AI any time in Settings ("Switch to a real AI"): your Plan, Pantry and past
+weeks stay.
 
 **Check your setup offline** (no Agent, no Instacart, no keys; works on Linux too):
 
@@ -203,7 +208,7 @@ the Agent and Instacart setup, and how the pieces fit.
 ## Usage
 
 **1. Pick your Agent.** Onboarding finds Claude Code, Codex CLI or Gemini CLI on your computer, checks that it's
-signed in, and checks whether it can reach Instacart.
+signed in, and checks whether it can reach Instacart. No Agent yet? Pick "Try it without an Agent" for Demo mode.
 
 ![Which AI do you use?](docs/screenshots/choose-agent.png)
 

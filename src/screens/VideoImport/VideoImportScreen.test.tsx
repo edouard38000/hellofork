@@ -96,3 +96,17 @@ test("a refused link shows the core's message alone, without an error-state pref
   expect(alert).toHaveTextContent(/^Paste a link to a video\.$/);
   expect(screen.queryByText(/Something went wrong/)).not.toBeInTheDocument();
 });
+
+test("in Demo mode it says a real AI is needed, links to Choose your AI and keeps the form off (#94)", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.settings = { ...fakes.store.settings, agent: "demo", reach: null };
+  render(
+    <AdaptersProvider value={fakes}>
+      <VideoImportScreen />
+    </AdaptersProvider>,
+  );
+  expect(await screen.findByText(/Video import needs a real AI/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Choose an AI" })).toHaveAttribute("href", "#/agent");
+  expect(screen.getByLabelText("Video link")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+});
