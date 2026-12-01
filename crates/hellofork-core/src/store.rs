@@ -1001,19 +1001,44 @@ impl Store {
 
     // ---------------------------------------------------------------- Cookbook and Ratings (ticket #108)
 
-    /// Puts a Recipe in the Cookbook. One already there keeps how and when it first got there.
-    pub async fn save_to_cookbook(&self, recipe_id: &str, source: CookbookSource) -> Result<()> {
+    /// Puts a Recipe in the Cookbook. One already there keeps how and when it first got there. `card` is the
+    /// copy of its card kept with the save (ticket #122): a newer copy replaces an older one, `None` keeps it.
+    pub async fn save_to_cookbook(
+        &self,
+        recipe_id: &str,
+        source: CookbookSource,
+        card: Option<&RecipeCard>,
+    ) -> Result<()> {
+        let card = card.map(|c| to_json(&card_body(c))).transpose()?;
         sqlx::query(
-            "INSERT INTO saved_recipes (recipe_id, source, saved_at) VALUES (?, ?, ?)
-             ON CONFLICT(recipe_id) DO NOTHING",
+            "INSERT INTO saved_recipes (recipe_id, source, saved_at, card) VALUES (?, ?, ?, ?)
+             ON CONFLICT(recipe_id) DO UPDATE SET card = COALESCE(excluded.card, saved_recipes.card)",
         )
         .bind(recipe_id)
         .bind(enum_str(&source)?)
         .bind(now())
+        .bind(card)
         .execute(&self.pool)
         .await
         .map_err(db)?;
         Ok(())
+    }
+
+    /// The copy of a Cookbook Recipe's card kept with its save (ticket #122), its picture drawn now; `None` when
+    /// the Recipe isn't in the Cookbook or was saved without a card.
+    pub async fn saved_card(&self, recipe_id: &str) -> Result<Option<RecipeCard>> {
+        let text: Option<Option<String>> =
+            sqlx::query_scalar("SELECT card FROM saved_recipes WHERE recipe_id = ?")
+                .bind(recipe_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(db)?;
+        let Some(text) = text.flatten() else {
+            return Ok(None);
+        };
+        let mut card: RecipeCard = from_json(&text)?;
+        crate::pictures::dress_card(&mut card);
+        Ok(Some(card))
     }
 
     /// Takes a Recipe out of the Cookbook (saved or imported); its Rating stays.

@@ -276,7 +276,7 @@ async fn steps(
     store.save_recipe(&recipe).await?;
     // Ticket #108: every Video import lands in the Cookbook.
     store
-        .save_to_cookbook(&id, CookbookSource::Imported)
+        .save_to_cookbook(&id, CookbookSource::Imported, Some(&card))
         .await?;
     add_to_menu(store, &week, &card).await?;
     Ok(Ended::Done {

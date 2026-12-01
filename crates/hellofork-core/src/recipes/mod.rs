@@ -158,10 +158,16 @@ async fn prepare(store: &Store, id: &str) -> Result<std::result::Result<Prepared
             "Pick your AI in Settings first: it writes the recipes.",
         )
     })?;
-    let (week, card) = store
-        .find_card(id)
-        .await?
-        .ok_or_else(|| CoreError::new(ErrorCode::NotFound, format!("no card {id} on any Menu")))?;
+    // Ticket #122: a Cookbook card no Menu holds any more is written from the copy kept with its save.
+    let (week, card) = match store.find_card(id).await? {
+        Some((week, card)) => (Some(week), card),
+        None => (
+            None,
+            store.saved_card(id).await?.ok_or_else(|| {
+                CoreError::new(ErrorCode::NotFound, format!("no card {id} on any Menu"))
+            })?,
+        ),
+    };
     let plan = store.plan().await?;
 
     let at = now();
@@ -171,7 +177,7 @@ async fn prepare(store: &Store, id: &str) -> Result<std::result::Result<Prepared
         status: JobStatus::Queued,
         step_label: format!("Writing {}", card.title),
         progress: None,
-        week: Some(week),
+        week,
         recipe_id: Some(id.to_string()),
         order_id: None,
         source_url: None,

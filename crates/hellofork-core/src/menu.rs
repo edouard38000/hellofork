@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, OnceLock};
 
-use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, SWAP_CARD};
+use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, MENU_MORE, SWAP_CARD};
 use crate::agent::{AgentRunner, slug};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{CardSource, Store, now};
@@ -305,11 +305,55 @@ impl MenuWriter {
                 },
             ));
         }
+        // Ticket #122: a dropped rated-low dish doesn't leave the Menu short.
+        let cards = self
+            .fill_short(week, cards, plan, count, &ratings, &kept, &demo)
+            .await;
         let cards: Vec<RecipeCard> = cards.into_iter().take(count).collect();
         for card in &cards {
             self.store.add_card(week, card).await?;
         }
         Ok(cards.len())
+    }
+
+    /// Ticket #122: a Menu that comes up short once the person rated something 1-2 stars (the Agent wrote exactly
+    /// the cards asked for and the core dropped a disliked one) asks the Agent once more for the missing cards,
+    /// naming every card the Menu already has ([`MENU_MORE`]). Without a low Rating a short Menu costs no extra
+    /// run; a failed ask keeps the short Menu. Demo leaves rated-low dishes out up front.
+    #[allow(clippy::too_many_arguments)]
+    async fn fill_short(
+        &self,
+        week: &str,
+        mut cards: Vec<RecipeCard>,
+        plan: &Plan,
+        count: usize,
+        ratings: &crate::cookbook::Ratings,
+        kept: &HashSet<String>,
+        demo: &(dyn Fn() -> MenuDraft + Sync),
+    ) -> Vec<RecipeCard> {
+        if cards.len() >= count || ratings.low.is_empty() || self.agent == AgentKind::Demo {
+            return cards;
+        }
+        // The cards kept on the Menu (brought or saved) and this run's.
+        let Ok(on_menu) = self.store.cards(week).await else {
+            return cards;
+        };
+        let have: Vec<String> = on_menu
+            .iter()
+            .chain(&cards)
+            .map(|c| format!("- {}", c.title))
+            .collect();
+        let prompt = format!(
+            "{}\n\n{}",
+            ratings.add_to(menu_prompt(plan, count - cards.len())),
+            MENU_MORE.render(&[("have", &have.join("\n"))])
+        );
+        let mut taken = kept.clone();
+        taken.extend(cards.iter().map(|c| norm(&c.title)));
+        if let Ok(more) = self.draft_cards(&prompt, plan, &taken, demo).await {
+            cards.extend(more);
+        }
+        cards
     }
 
     async fn run_swap(&self, job: Job, plan: Plan, old: RecipeCard) {

@@ -459,3 +459,238 @@ async fn in_demo_a_swap_leaves_out_a_dish_rated_low() {
         expected[0].title
     );
 }
+
+// ---------------------------------------------------------------- Ticket #122
+
+#[tokio::test]
+async fn a_saved_card_stays_in_the_cookbook_after_its_menu_is_rewritten() {
+    let (_dir, core) = core().await;
+    let store = core.store().await.unwrap().clone();
+    let mut plan: Plan = fixture("plan.json");
+    plan.recipes_per_week = 2;
+    store.save_plan(&plan).await.unwrap();
+    let fake = Fake::new();
+    fake.answer(
+        1,
+        &json!({"cards": [
+            card("Seared Salmon Rice Bowl", "salmon"),
+            card("Black Bean Tacos", "black beans"),
+            card("Beef & Broccoli Stir-Fry", "beef"),
+            card("Shrimp Scampi Linguine", "shrimp"),
+            card("Turkey Chili", "turkey"),
+            card("Chicken Fajita Bowls", "chicken"),
+        ]})
+        .to_string(),
+    );
+    fake.answer(
+        2,
+        &json!({"cards": [
+            card("Pork Carnitas Bowls", "pork"),
+            card("Tofu Pad Thai", "tofu"),
+            card("Cod Fish Tacos", "cod"),
+            card("Chicken Tikka Masala", "chicken"),
+            card("Beef & Broccoli Stir-Fry", "beef"),
+            card("Shrimp Scampi Linguine", "shrimp"),
+        ]})
+        .to_string(),
+    );
+    let w = MenuWriter {
+        store: store.clone(),
+        runner: fake.runner(),
+        agent: AgentKind::Claude,
+    };
+    let week = "2031-W30";
+    let job = w.start_menu(week).await.unwrap();
+    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    let first = store.menu(week).await.unwrap();
+    let saved = first
+        .cards
+        .iter()
+        .find(|c| c.title == "Turkey Chili")
+        .unwrap()
+        .clone();
+    assert_eq!(saved.recipe_status, RecipeStatus::Card, "not written yet");
+    let _: CookbookStatus = call(&core, "cookbook.save", json!({"recipeId": saved.id})).await;
+
+    // "Write a new Menu" works exactly as before: every Agent card goes, the saved one too.
+    let job = w.start_menu(week).await.unwrap();
+    let done = finish(&store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+    let on = titles(&store.menu(week).await.unwrap());
+    assert!(!on.contains(&"Turkey Chili".to_string()), "{on:?}");
+    assert!(!on.contains(&"Black Bean Tacos".to_string()), "{on:?}");
+    assert_eq!(on.len(), 6, "{on:?}");
+
+    // The Cookbook still lists it, from the copy kept with the save.
+    let list: Vec<CookbookEntry> = call(&core, "cookbook.list", Value::Null).await;
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert_eq!(list[0].card.id, saved.id);
+    assert_eq!(list[0].card.title, "Turkey Chili");
+    assert_eq!(list[0].card.recipe_status, RecipeStatus::Card);
+    assert!(!list[0].card.picture.icons.is_empty(), "its dish picture");
+    // It can still be rated from the Cookbook.
+    let rated: CookbookStatus =
+        call(&core, "recipe.rate", json!({"id": saved.id, "stars": 5})).await;
+    assert_eq!(rated.rating, Some(5));
+}
+
+/// The fixture honey garlic chicken as the Agent would answer it (a RecipeDraft).
+fn draft_json() -> Value {
+    let mut r: Value = fixture::<Vec<Value>>("recipes.json").remove(0);
+    let o = r.as_object_mut().unwrap();
+    for k in ["id", "picture", "ingredientIcons", "origin", "createdAt"] {
+        o.remove(k);
+    }
+    r
+}
+
+#[tokio::test]
+async fn a_saved_card_swapped_out_stays_in_the_cookbook_and_its_recipe_can_still_be_written() {
+    let store = Store::in_memory().await.unwrap();
+    store
+        .save_plan(&fixture::<Plan>("plan.json"))
+        .await
+        .unwrap();
+    store
+        .update_settings(SettingsPatch {
+            agent: Some(Some(AgentKind::Claude)),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let week = "2031-W36";
+    let menu: Menu = fixture("menu.json");
+    let chicken = menu.cards.iter().find(|c| c.id == CHICKEN).unwrap().clone();
+    let other = menu.cards.iter().find(|c| c.id != CHICKEN).unwrap().clone();
+    store
+        .add_card(
+            week,
+            &RecipeCard {
+                recipe_status: RecipeStatus::Card,
+                cooked: false,
+                ..chicken.clone()
+            },
+        )
+        .await
+        .unwrap();
+    hellofork_core::cookbook::save(&store, CHICKEN)
+        .await
+        .unwrap();
+    // Saving leaves the Menu as it was.
+    assert_eq!(store.menu(week).await.unwrap().cards.len(), 1);
+
+    // Swapped out before its Recipe was written: no week holds the card any more.
+    store.replace_card(week, CHICKEN, &other).await.unwrap();
+    assert!(store.find_card(CHICKEN).await.unwrap().is_none());
+    let list = hellofork_core::cookbook::list(&store).await.unwrap();
+    assert_eq!(list.len(), 1, "{list:?}");
+    assert_eq!(list[0].card.title, chicken.title);
+    assert_eq!(list[0].card.recipe_status, RecipeStatus::Card);
+
+    // Opening it from the Cookbook writes its Recipe from the kept copy.
+    let fake = Fake::new();
+    fake.answer(1, &draft_json().to_string());
+    let job = hellofork_core::recipes::write_now(&store, &fake.runner(), CHICKEN)
+        .await
+        .unwrap();
+    assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
+    assert_eq!(job.week, None);
+    assert!(fake.prompt(1).contains(&chicken.title));
+    assert!(store.recipe(CHICKEN).await.unwrap().is_some());
+    let list = hellofork_core::cookbook::list(&store).await.unwrap();
+    assert_eq!(list[0].card.recipe_status, RecipeStatus::Ready);
+    // The Menu didn't change.
+    let on = store.menu(week).await.unwrap();
+    assert_eq!(on.cards.len(), 1);
+    assert_eq!(on.cards[0].id, other.id);
+}
+
+#[tokio::test]
+async fn a_dropped_low_rated_dish_is_replaced_so_the_menu_stays_full() {
+    let (_dir, core) = core().await;
+    let store = core.store().await.unwrap().clone();
+    let mut plan: Plan = fixture("plan.json");
+    plan.recipes_per_week = 2;
+    store.save_plan(&plan).await.unwrap();
+    let _: CookbookStatus = call(&core, "recipe.rate", json!({"id": CHICKEN, "stars": 2})).await;
+
+    let fake = Fake::new();
+    // Exactly the 6 cards asked for, one of them disliked: the core drops it and asks once more.
+    fake.answer(
+        1,
+        &json!({"cards": [
+            card("Honey Garlic Chicken", "chicken"),
+            card("Seared Salmon Rice Bowl", "salmon"),
+            card("Black Bean Tacos", "black beans"),
+            card("Beef & Broccoli Stir-Fry", "beef"),
+            card("Shrimp Scampi Linguine", "shrimp"),
+            card("Turkey Chili", "turkey"),
+        ]})
+        .to_string(),
+    );
+    // The second answer repeats a card already on the Menu and the disliked dish: both are dropped too.
+    fake.answer(
+        2,
+        &json!({"cards": [
+            card("Turkey Chili", "turkey"),
+            card("Honey Garlic Chicken", "chicken"),
+            card("Pork Carnitas Bowls", "pork"),
+        ]})
+        .to_string(),
+    );
+    let w = MenuWriter {
+        store: store.clone(),
+        runner: fake.runner(),
+        agent: AgentKind::Claude,
+    };
+    let week = "2031-W32";
+    let job = w.start_menu(week).await.unwrap();
+    let done = finish(&store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+
+    let on = titles(&store.menu(week).await.unwrap());
+    assert_eq!(on.len(), 6, "{on:?}");
+    assert!(!on.contains(&"Honey Garlic Chicken".to_string()), "{on:?}");
+    assert_eq!(on.last().map(String::as_str), Some("Pork Carnitas Bowls"));
+
+    let more = fake.prompt(2);
+    assert!(more.contains("Write 1 recipe card"), "{more}");
+    assert!(more.contains("Write only new ones"), "{more}");
+    assert!(more.contains("- Turkey Chili"), "{more}");
+    assert!(
+        more.contains("Disliked (1 or 2 stars): Honey Garlic Chicken."),
+        "{more}"
+    );
+}
+
+#[tokio::test]
+async fn a_full_menu_with_low_ratings_asks_the_agent_only_once() {
+    let (_dir, core) = core().await;
+    let store = core.store().await.unwrap().clone();
+    let mut plan: Plan = fixture("plan.json");
+    plan.recipes_per_week = 2;
+    store.save_plan(&plan).await.unwrap();
+    let _: CookbookStatus = call(&core, "recipe.rate", json!({"id": CHICKEN, "stars": 1})).await;
+    let fake = Fake::new();
+    fake.answer(
+        1,
+        &json!({"cards": [
+            card("Seared Salmon Rice Bowl", "salmon"),
+            card("Black Bean Tacos", "black beans"),
+            card("Beef & Broccoli Stir-Fry", "beef"),
+            card("Shrimp Scampi Linguine", "shrimp"),
+            card("Turkey Chili", "turkey"),
+            card("Chicken Fajita Bowls", "chicken"),
+        ]})
+        .to_string(),
+    );
+    let w = MenuWriter {
+        store: store.clone(),
+        runner: fake.runner(),
+        agent: AgentKind::Claude,
+    };
+    let job = w.start_menu("2031-W34").await.unwrap();
+    assert_eq!(finish(&store, &job.id).await.status, JobStatus::Done);
+    assert_eq!(store.menu("2031-W34").await.unwrap().cards.len(), 6);
+    assert!(!fake.path().join("prompt.2").exists(), "no second run");
+}

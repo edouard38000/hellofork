@@ -1,0 +1,2 @@
+This Menu already has these cards. Write only new ones, different from all of them:
+{{have}}

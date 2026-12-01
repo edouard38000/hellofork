@@ -40,7 +40,8 @@ pub async fn list(store: &Store) -> Result<Vec<CookbookEntry>> {
 }
 
 /// The card the Cookbook shows for a Recipe: its newest card, cooked mark cleared and `ready` once the Recipe is
-/// written, else one built from the written Recipe; `None` when there is neither.
+/// written, else one built from the written Recipe, else the copy kept with the save (ticket #122: its Menu was
+/// written anew or the card swapped out before its Recipe was written); `None` when there is none of those.
 async fn card_of(store: &Store, recipe_id: &str) -> Result<Option<RecipeCard>> {
     let recipe = store.recipe(recipe_id).await?;
     let mut card = match (store.find_card(recipe_id).await?, &recipe) {
@@ -49,7 +50,15 @@ async fn card_of(store: &Store, recipe_id: &str) -> Result<Option<RecipeCard>> {
             ..card
         },
         (None, Some(recipe)) => card_for(&recipe.id, &recipe.draft, recipe.origin.clone()),
-        (None, None) => return Ok(None),
+        (None, None) => match store.saved_card(recipe_id).await? {
+            // No Menu holds it, so no Recipe write is under way that its status could show.
+            Some(card) => RecipeCard {
+                cooked: false,
+                recipe_status: RecipeStatus::Card,
+                ..card
+            },
+            None => return Ok(None),
+        },
     };
     if recipe.is_some() {
         card.recipe_status = RecipeStatus::Ready;
@@ -58,11 +67,13 @@ async fn card_of(store: &Store, recipe_id: &str) -> Result<Option<RecipeCard>> {
     Ok(Some(card))
 }
 
-/// Saves a Recipe (or a card whose Recipe isn't written yet) to the Cookbook.
+/// Saves a Recipe (or a card whose Recipe isn't written yet) to the Cookbook, with a copy of its card (ticket
+/// #122) so it stays listed whatever later happens to its Menu.
 pub async fn save(store: &Store, recipe_id: &str) -> Result<CookbookStatus> {
     exists(store, recipe_id).await?;
+    let card = store.find_card(recipe_id).await?.map(|(_, card)| card);
     store
-        .save_to_cookbook(recipe_id, CookbookSource::Saved)
+        .save_to_cookbook(recipe_id, CookbookSource::Saved, card.as_ref())
         .await?;
     store.cookbook_status(recipe_id).await
 }
@@ -74,9 +85,12 @@ pub async fn rate(store: &Store, recipe_id: &str, stars: u8) -> Result<CookbookS
     store.cookbook_status(recipe_id).await
 }
 
-/// A Recipe the person can save or rate: written, or at least on some week's Menu.
+/// A Recipe the person can save or rate: written, on some week's Menu, or kept in the Cookbook as a card.
 async fn exists(store: &Store, recipe_id: &str) -> Result<()> {
-    if store.recipe(recipe_id).await?.is_some() || store.find_card(recipe_id).await?.is_some() {
+    if store.recipe(recipe_id).await?.is_some()
+        || store.find_card(recipe_id).await?.is_some()
+        || store.saved_card(recipe_id).await?.is_some()
+    {
         return Ok(());
     }
     Err(CoreError::new(

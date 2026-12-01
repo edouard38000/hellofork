@@ -46,7 +46,7 @@ Turning a recipe video link (Reel, TikTok, Short) into a recipe on the person's 
 _Avoid_: ingest, scrape
 
 **Cookbook**:
-The recipes the person keeps, on this computer only: the ones they saved from a Menu and every recipe they imported from a video. A kept recipe can be rated and put on any later week.
+The recipes the person keeps, on this computer only: the ones they saved from a Menu and every recipe they imported from a video. A kept recipe can be rated and put on any later week. A card saved from a Menu stays in the Cookbook when its Menu is written anew or the card is swapped out.
 _Avoid_: favourites, saved recipes, library
 
 **Rating**:

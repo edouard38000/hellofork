@@ -54,6 +54,8 @@ pub const RECIPE: Prompt = prompt!("recipe", 5);
 pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 2);
 /// The person's Ratings (ticket #108), added after the Menu and swap prompts once they rated a dish.
 pub const RATINGS: Prompt = prompt!("ratings", 1);
+/// Ticket #122: added after a Menu prompt asking for the cards a dropped rated-low dish left missing.
+pub const MENU_MORE: Prompt = prompt!("menu_more", 1);
 
 /// Every prompt this module ships (tests check each renders cleanly).
 pub const ALL: &[Prompt] = &[
@@ -71,6 +73,7 @@ pub const ALL: &[Prompt] = &[
     VIDEO_IMPORT,
     RECIPE,
     RATINGS,
+    MENU_MORE,
 ];
 
 impl Prompt {

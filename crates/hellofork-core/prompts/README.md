@@ -34,5 +34,6 @@ run can always say which prompt it used. `{{name}}` marks a value the core fills
 | `video_import.v1.txt` | (superseded by v2) | One video's recipe from its caption, a page the caption links to, the creator's comments, then its subtitles and keyframes (frames passed as files), US units; `no_recipe` with the reason when the video cooks no dish, never an invented one; the frame showing the finished dish |
 | `video_import.v2.txt` | `videoImport.start` (`crate::video`) | As v1, without the photo phrase and the dish frame (ticket #104: the card's picture is drawn by the core, not taken from the video) |
 | `ratings.v1.txt` | `menu.writeMenu`, `menu.swapCard` (`crate::cookbook`) | Added after the Menu or swap prompt once the person rated a dish (ticket #108): the titles they rated 4-5 stars, to write more like them, and 1-2 stars, never to write again (the core also drops those from new Menus) |
+| `menu_more.v1.txt` | `menu.writeMenu` (ticket #122) | Added after a Menu prompt for the missing cards when the core dropped a dish rated 1-2 stars and the Menu came up short: the cards already on it, so the Agent writes different ones |
 
 Other tickets add theirs next to these (Menu cards, full Recipe, swap, Video import, Order, Store list).
