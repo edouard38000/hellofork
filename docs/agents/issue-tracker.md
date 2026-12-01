@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this episode live as GitHub issues on `edouard38000/hellofork` (the episode's own repo; `scripts/new-episode.sh` fills this in). Use the `gh` CLI for all operations.
+Issues and specs for this episode live as GitHub issues on `edouard38000/hellofork` (the episode's own repo). Use the `gh` CLI for all operations.
 
 ## Conventions
 
