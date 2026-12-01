@@ -1,4 +1,5 @@
 //! Past weeks (ticket #11): bring a Recipe the person already has back onto a coming week's Menu.
+//! "Add to my Box" (ticket #111) does the same and also picks it, within the Plan's recipes per week.
 //!
 //! Listing Past weeks is storage (`Store::past_weeks`); this module holds the re-add, which copies the
 //! existing Recipe's card onto the week's Menu. No Agent runs: the full Recipe is already stored under the
@@ -34,11 +35,16 @@ pub async fn add_to_week(
     }
     // The Menu writer's lock: "Write my Menu" can't start between the reads below and the card landing.
     let _lock = start_lock().lock().await;
+    add_to_week_locked(store, recipe_id, &week).await
+}
+
+/// [`add_to_week`] for a caller that already checked the week and holds [`start_lock`].
+async fn add_to_week_locked(store: &Store, recipe_id: &str, week: &str) -> Result<Menu> {
     let recipe = store.recipe(recipe_id).await?.ok_or_else(|| {
         CoreError::new(ErrorCode::NotFound, format!("recipe {recipe_id} not found"))
     })?;
-    if store.card(&week, recipe_id).await?.is_some() {
-        return store.menu(&week).await;
+    if store.card(week, recipe_id).await?.is_some() {
+        return store.menu(week).await;
     }
     let card = match store.find_card(recipe_id).await? {
         Some((_, card)) => RecipeCard {
@@ -57,8 +63,62 @@ pub async fn add_to_week(
             )
         },
     };
-    add_card_locked(store, &week, &card, CardSource::Person).await?;
-    store.menu(&week).await
+    add_card_locked(store, week, &card, CardSource::Person).await?;
+    store.menu(week).await
+}
+
+/// "Add to my Box": puts the Recipe `recipe_id` on `week`'s Menu ([`add_to_week`]) and picks it, within the
+/// Plan's recipes per week like the Menu ([`Store::set_picks`]). A Recipe already picked there changes nothing.
+/// When the week's picks are already full, it answers [`AddToBoxOutcome::Full`] and changes nothing, unless
+/// `swap_out` names one of those picks: that pick then gives its place to this Recipe (its card stays on the
+/// Menu). No Agent runs.
+pub async fn add_to_box(
+    store: &Store,
+    recipe_id: &str,
+    week: &str,
+    swap_out: Option<&str>,
+    today: NaiveDate,
+) -> Result<AddToBox> {
+    let week = weeks::parse(week)?;
+    if weeks::kind(&week, today)? == WeekKind::Past {
+        return Err(CoreError::new(
+            ErrorCode::Invalid,
+            "a past week's Box can't change: pick this week or a coming one",
+        ));
+    }
+    // Held to the end: "Write my Menu" and a swap's start can't land between the reads and the picks.
+    let _lock = start_lock().lock().await;
+    let mut picks = store.picks(&week).await?;
+    if picks.iter().any(|p| p == recipe_id) {
+        let menu = store.menu(&week).await?;
+        return Ok(AddToBox {
+            outcome: AddToBoxOutcome::Picked,
+            menu,
+        });
+    }
+    if let Some(out) = swap_out {
+        let at = picks.iter().position(|p| p == out).ok_or_else(|| {
+            CoreError::new(ErrorCode::Invalid, format!("{out} isn't picked in {week}"))
+        })?;
+        picks.remove(at);
+    }
+    if picks.len() >= store.pick_limit().await? as usize {
+        let menu = store.menu(&week).await?;
+        return Ok(AddToBox {
+            outcome: AddToBoxOutcome::Full,
+            menu,
+        });
+    }
+    store.recipe(recipe_id).await?.ok_or_else(|| {
+        CoreError::new(ErrorCode::NotFound, format!("recipe {recipe_id} not found"))
+    })?;
+    add_to_week_locked(store, recipe_id, &week).await?;
+    picks.push(recipe_id.to_string());
+    let menu = store.set_picks(&week, &picks, today).await?;
+    Ok(AddToBox {
+        outcome: AddToBoxOutcome::Picked,
+        menu,
+    })
 }
 
 #[cfg(test)]

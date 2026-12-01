@@ -155,6 +155,24 @@ pub struct Menu {
     pub note: Option<String>,
 }
 
+/// What "Add to my Box" did (`videoImport.addToBox`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AddToBoxOutcome {
+    /// The recipe is on the week's Menu and picked into its Box (also when it already was).
+    Picked,
+    /// The week's Box already holds the Plan's recipes per week: nothing changed. Ask again with one pick to swap out.
+    Full,
+}
+
+/// The answer to "Add to my Box": what happened and the week's Menu after it (unchanged when `full`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AddToBox {
+    pub outcome: AddToBoxOutcome,
+    pub menu: Menu,
+}
+
 /// One earlier week in Past weeks: what was picked, what was cooked (`RecipeCard.cooked`) and the Order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

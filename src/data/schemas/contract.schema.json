@@ -1,4 +1,453 @@
 {
+  "AddToBox": {
+    "$defs": {
+      "AddToBoxOutcome": {
+        "description": "What \"Add to my Box\" did (`videoImport.addToBox`).",
+        "oneOf": [
+          {
+            "const": "picked",
+            "description": "The recipe is on the week's Menu and picked into its Box (also when it already was).",
+            "type": "string"
+          },
+          {
+            "const": "full",
+            "description": "The week's Box already holds the Plan's recipes per week: nothing changed. Ask again with one pick to swap out.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentKind": {
+        "description": "The AI command line the person already uses.",
+        "oneOf": [
+          {
+            "const": "claude",
+            "description": "Claude Code (`claude`).",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "Codex CLI (`codex`).",
+            "type": "string"
+          },
+          {
+            "const": "gemini",
+            "description": "Gemini CLI (`gemini`).",
+            "type": "string"
+          },
+          {
+            "const": "demo",
+            "description": "Demo mode: no Agent CLI. The core answers from the demo recipe set bundled with the app\n(`hellofork_core::agent::demo`); no Instacart, Order is the Store list.",
+            "type": "string"
+          }
+        ]
+      },
+      "CardLabel": {
+        "description": "A card's label: HelloFork's own small set, derived by the core from the card's data each time a Menu is read\n(see `hellofork_core::menu::card_label`), at most one per card. The screens hold the words and the one-line\nexplanation for each.",
+        "oneOf": [
+          {
+            "const": "cooked_before",
+            "description": "Marked as cooked in an earlier week (a Past weeks re-add).",
+            "type": "string"
+          },
+          {
+            "const": "from_video",
+            "description": "Written from a recipe video (Video import).",
+            "type": "string"
+          },
+          {
+            "const": "quick",
+            "description": "25 minutes or less from start to plate.",
+            "type": "string"
+          },
+          {
+            "const": "high_protein",
+            "description": "Fits the High Protein preference.",
+            "type": "string"
+          },
+          {
+            "const": "light",
+            "description": "650 calories or less per serving.",
+            "type": "string"
+          }
+        ]
+      },
+      "Difficulty": {
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "type": "string"
+      },
+      "Menu": {
+        "description": "One week's Menu: the cards on offer and the person's picks.",
+        "properties": {
+          "cards": {
+            "description": "In display order; grows while `status` is `writing`.",
+            "items": {
+              "$ref": "#/$defs/RecipeCard"
+            },
+            "type": "array"
+          },
+          "error": {
+            "description": "Why the Menu failed, in words for the person (status `failed` only): the failed Menu job's reason, kept\nacross reloads and set even when the job failed before the screen first asked (Agent not installed).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "jobId": {
+            "description": "The job writing this Menu, while it runs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "description": "A word about the Menu for the person, shown above the cards, or null: in Demo mode, when fewer demo recipes\nfit the Plan than a Menu offers, how many did and what to do about it. Derived by the core on each read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickLimit": {
+            "description": "The Plan's recipes per week.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "picks": {
+            "description": "Picked card ids, at most `pickLimit`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/$defs/MenuStatus"
+          },
+          "suggestedPicks": {
+            "description": "Every card id in the order \"Pick for me\" takes them: cards fitting the Plan's first preference, then its\nnext, then any card, each group in display order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "week": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "status",
+          "cards",
+          "picks",
+          "pickLimit",
+          "suggestedPicks"
+        ],
+        "type": "object"
+      },
+      "MenuStatus": {
+        "description": "Where a week's Menu stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "empty",
+            "description": "No Menu yet: `menu.writeMenu` starts one.",
+            "type": "string"
+          },
+          {
+            "const": "writing",
+            "description": "The Agent is writing cards; `cards` fills as they arrive.",
+            "type": "string"
+          },
+          {
+            "const": "ready",
+            "description": "Every card is in (full Recipes may still be writing: see `RecipeCard.recipeStatus`).",
+            "type": "string"
+          }
+        ]
+      },
+      "Origin": {
+        "description": "Who wrote a Recipe.",
+        "oneOf": [
+          {
+            "description": "Written by the person's Agent to fit their Plan.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "agent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Read from a recipe video (Video import) by the person's Agent.",
+            "properties": {
+              "agent": {
+                "$ref": "#/$defs/AgentKind"
+              },
+              "kind": {
+                "const": "video_import",
+                "type": "string"
+              },
+              "sourceUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "agent",
+              "sourceUrl"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Photo": {
+        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
+        "properties": {
+          "credit": {
+            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
+            "type": "string"
+          },
+          "creditUrl": {
+            "description": "The photographer's or the work's page, when there is one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "height": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "license": {
+            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/$defs/PhotoSource"
+          },
+          "sourceUrl": {
+            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "PhotoSource": {
+        "description": "Where a dish photo came from.",
+        "oneOf": [
+          {
+            "enum": [
+              "pexels",
+              "openverse"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "video_frame",
+            "description": "A frame of the imported video (Video import).",
+            "type": "string"
+          }
+        ]
+      },
+      "Preference": {
+        "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
+        "enum": [
+          "meat_and_veggies",
+          "veggie",
+          "family_friendly",
+          "fit_and_wholesome",
+          "quick_and_easy",
+          "pescatarian",
+          "calorie_smart",
+          "high_protein",
+          "carb_smart",
+          "mediterranean"
+        ],
+        "type": "string"
+      },
+      "RecipeCard": {
+        "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
+        "properties": {
+          "calories": {
+            "description": "Per serving.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cooked": {
+            "description": "Marked as cooked in this card's week.",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "$ref": "#/$defs/Difficulty"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CardLabel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The card's label, or none. Derived by the core when the Menu is read."
+          },
+          "mainProtein": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/Origin"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` until the Photos service resolved `photoQuery`."
+          },
+          "photoQuery": {
+            "type": "string"
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/$defs/Preference"
+            },
+            "type": "array"
+          },
+          "recipeStatus": {
+            "$ref": "#/$defs/RecipeStatus"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "totalMinutes",
+          "calories",
+          "difficulty",
+          "tags",
+          "preferences",
+          "mainProtein",
+          "photoQuery",
+          "recipeStatus",
+          "origin",
+          "cooked"
+        ],
+        "type": "object"
+      },
+      "RecipeStatus": {
+        "description": "Where a card's full Recipe stands.",
+        "oneOf": [
+          {
+            "enum": [
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "card",
+            "description": "Only the card exists; the full Recipe is queued.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The answer to \"Add to my Box\": what happened and the week's Menu after it (unchanged when `full`).",
+    "properties": {
+      "menu": {
+        "$ref": "#/$defs/Menu"
+      },
+      "outcome": {
+        "$ref": "#/$defs/AddToBoxOutcome"
+      }
+    },
+    "required": [
+      "outcome",
+      "menu"
+    ],
+    "title": "AddToBox",
+    "type": "object"
+  },
   "AgentAction": {
     "$defs": {
       "AgentActionKind": {

@@ -1,8 +1,10 @@
 // Video import (ticket #12): paste a Reel, TikTok or YouTube link, watch the import's steps, get a Recipe on the
 // week's Menu. The progress rows are adapted from the earlier recipe-video project's Ingest screen. videoImport.start returns a Job; the
-// screen polls jobs.get about once a second until it is final (done, no_recipe, failed).
+// screen polls jobs.get about once a second until it is final (done, no_recipe, failed). Once done, "Add to my Box"
+// (ticket #111, videoImport.addToBox) also picks the recipe into that week's Box; a full Box offers a swap, as the
+// Menu's Plan size does. "See the Menu" stays next to it.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CoreError, FINAL_JOB_STATUSES, type Job, type JobStatus, type WeekId, type WeekSummary } from "../../contract";
+import { CoreError, FINAL_JOB_STATUSES, type AddToBox, type Job, type JobStatus, type RecipeId, type WeekId, type WeekSummary } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -59,6 +61,9 @@ export function VideoImportScreen() {
   // videoImport.start's refusal ("Paste a link to a video."): a plain message, not an error state.
   const [refused, setRefused] = useState<string | null>(null);
   const [pollErrors, setPollErrors] = useState(0);
+  // "Add to my Box": the core's last answer (picked, or full with the week's picks to swap from).
+  const [boxed, setBoxed] = useState<AddToBox | null>(null);
+  const [adding, setAdding] = useState(false);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -106,6 +111,7 @@ export function VideoImportScreen() {
       const started = await videoImport.start(link, chosen);
       if (!alive.current) return;
       setJob(started);
+      setBoxed(null);
       setUrl("");
       history.reload();
     } catch (err) {
@@ -115,6 +121,19 @@ export function VideoImportScreen() {
       else setError(message(err));
     } finally {
       if (alive.current) setBusy(false);
+    }
+  }
+
+  async function addToBox(recipeId: RecipeId, forWeek: WeekId, swapOut: RecipeId | null) {
+    setAdding(true);
+    setError(null);
+    try {
+      const answer = await videoImport.addToBox(recipeId, forWeek, swapOut);
+      if (alive.current) setBoxed(answer);
+    } catch (err) {
+      if (alive.current) setError(`Couldn't add it to your Box: ${message(err)}`);
+    } finally {
+      if (alive.current) setAdding(false);
     }
   }
 
@@ -233,18 +252,38 @@ export function VideoImportScreen() {
           )}
 
           {done && job.recipeId ? (
-            <div className="notice notice--ok" role="status">
+            <div className="notice notice--ok">
               <Icon name="check" />
-              <span className="notice__body">{job.stepLabel}.</span>
-              <span className="notice__actions">
-                <a className="btn btn--primary" href={href({ screen: "recipe", id: job.recipeId, week: job.week ?? undefined })}>
-                  Open the recipe
-                </a>
-                <a className="btn btn--secondary" href={href({ screen: "menu", week: job.week ?? undefined })}>
-                  See the Menu
-                </a>
+              <span className="notice__body">
+                <span role="status">{boxed?.outcome === "picked" ? "It's in your Box." : sentence(job.stepLabel)}</span>
+                <span className="notice__actions video-import__actions">
+                  {boxed?.outcome === "picked" ? (
+                    <a className="btn btn--primary" href={href({ screen: "box", week: boxed.menu.week })}>
+                      See your box
+                    </a>
+                  ) : job.week ? (
+                    <button
+                      className="btn btn--primary"
+                      type="button"
+                      disabled={adding || boxed?.outcome === "full"}
+                      onClick={() => void addToBox(job.recipeId!, job.week!, null)}
+                    >
+                      {adding && !boxed ? <Spinner /> : null} Add to my Box
+                    </button>
+                  ) : null}
+                  <a className="btn btn--secondary" href={href({ screen: "menu", week: job.week ?? undefined })}>
+                    See the Menu
+                  </a>
+                  <a className="btn btn--ghost" href={href({ screen: "recipe", id: job.recipeId, week: job.week ?? undefined })}>
+                    Open the recipe
+                  </a>
+                </span>
               </span>
             </div>
+          ) : null}
+
+          {done && job.recipeId && boxed?.outcome === "full" ? (
+            <SwapChoice answer={boxed} busy={adding} onSwap={(out) => void addToBox(job.recipeId!, boxed.menu.week, out)} onKeep={() => setBoxed(null)} />
           ) : null}
         </section>
       ) : null}
@@ -274,6 +313,36 @@ export function VideoImportScreen() {
         ) : null}
       </section>
     </div>
+  );
+}
+
+/** A full Box for the week: say so and offer to swap one picked recipe out, as the Menu's Plan size does. */
+function SwapChoice({ answer, busy, onSwap, onKeep }: { answer: AddToBox; busy: boolean; onSwap: (out: RecipeId) => void; onKeep: () => void }) {
+  const { menu } = answer;
+  const picked = menu.picks.map((id) => menu.cards.find((c) => c.id === id)).filter((c) => c !== undefined);
+  return (
+    <section className="card video-import__swap" aria-labelledby="video-import-swap">
+      <h3 id="video-import-swap">Your Box is full</h3>
+      <p className="muted">
+        Your plan has {menu.pickLimit} recipes a week and this week's Box already holds them. Swap one out to make room; it stays on the
+        Menu.
+      </p>
+      <ul className="video-import__swap-list" aria-label="Recipes in your Box">
+        {picked.map((card) => (
+          <li key={card.id} className="settings-row">
+            <span className="settings-row__value">
+              <strong>{card.title}</strong>
+            </span>
+            <button className="btn btn--secondary" type="button" disabled={busy} onClick={() => onSwap(card.id)} aria-label={`Swap out ${card.title}`}>
+              Swap out
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className="btn btn--ghost" type="button" disabled={busy} onClick={onKeep}>
+        Keep my Box as it is
+      </button>
+    </section>
   );
 }
 

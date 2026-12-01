@@ -106,3 +106,29 @@
 .video-import__history strong {
   overflow-wrap: anywhere;
 }
+.video-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.video-import__swap {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.video-import__swap h3 {
+  font-family: var(--hf-font-display);
+  font-size: var(--hf-text-h3);
+  margin: 0;
+}
+.video-import__swap p {
+  margin: 0;
+}
+.video-import__swap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.video-import__swap > .btn {
+  justify-self: start;
+}

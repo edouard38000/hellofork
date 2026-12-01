@@ -126,6 +126,9 @@ fn sample_args(method: &str) -> Value {
         "videoImport.start" => {
             json!({"url": "https://www.youtube.com/shorts/sample00001", "week": "2026-W49"})
         }
+        "videoImport.addToBox" => {
+            json!({"recipeId": recipe, "week": "2026-W50", "swapOut": null})
+        }
         "jobs.get" => json!({"id": "j_menu_w50"}),
         _ => Value::Null,
     }
@@ -175,6 +178,8 @@ const BUILT: &[&str] = &[
     // Ticket #12 (Video import): tests/it/video_import.rs. They run yt-dlp, ffmpeg and the Agent.
     "videoImport.start",
     "videoImport.list",
+    // Ticket #111 (Video import, "Add to my Box"): tests/it/add_to_box.rs.
+    "videoImport.addToBox",
     // Ticket #11 (Past weeks re-add): tests/it/past_weeks.rs.
     "menu.addToWeek",
     // Ticket #13 (Phone companion): tests/it/companion.rs. phone.start opens a server on the network.

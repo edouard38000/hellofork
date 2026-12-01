@@ -85,6 +85,7 @@ core_methods! {
     // Video import (ticket #12)
     "videoImport.start" => start_video_import(url: String, week: WeekId);
     "videoImport.list" => list_video_imports();
+    "videoImport.addToBox" => add_imported_to_box(recipe_id: RecipeId, week: WeekId, swap_out: Option<RecipeId>);
     // Phone companion (ticket #13)
     "phone.start" => start_phone(address: Option<String>);
     "phone.stop" => stop_phone();

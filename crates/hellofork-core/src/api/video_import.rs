@@ -29,6 +29,28 @@ impl Core {
         video::start(store, self.video_importer(), &url, &week).await
     }
 
+    /// `videoImport.addToBox`: "Add to my Box" after an import: puts the Recipe on `week`'s Menu and picks it,
+    /// within the Plan's recipes per week. A full week answers `full` and changes nothing; `swap_out` (one of the
+    /// week's picks) makes room. No Agent runs, so it works in Demo too.
+    pub async fn add_imported_to_box(
+        &self,
+        recipe_id: RecipeId,
+        week: WeekId,
+        swap_out: Option<RecipeId>,
+    ) -> Result<AddToBox> {
+        let store = self.store().await?;
+        let mut added = crate::past_weeks::add_to_box(
+            store,
+            &recipe_id,
+            &week,
+            swap_out.as_deref(),
+            crate::weeks::today(),
+        )
+        .await?;
+        added.menu = crate::menu::annotate(store, added.menu).await?;
+        Ok(added)
+    }
+
     /// `videoImport.list`: Video imports, newest first.
     pub async fn list_video_imports(&self) -> Result<Vec<Job>> {
         video::list(self.store().await?).await

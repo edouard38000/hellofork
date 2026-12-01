@@ -467,6 +467,16 @@ export interface Menu {
   note: string | null;
 }
 
+/** What "Add to my Box" did: `picked` (also when it already was) or `full` (the week's Box already holds the
+ * Plan's recipes per week; nothing changed). */
+export type AddToBoxOutcome = "picked" | "full";
+
+/** The answer to videoImport.addToBox: what happened and the week's Menu after it (unchanged when `full`). */
+export interface AddToBox {
+  outcome: AddToBoxOutcome;
+  menu: Menu;
+}
+
 /** An earlier week: picks (with `cooked`) and its Order. */
 export interface PastWeek {
   week: WeekSummary;
@@ -829,6 +839,10 @@ export interface VideoImportAdapter {
   start(url: string, week: WeekId): Promise<Job>;
   /** videoImport.list: newest first. */
   list(): Promise<Job[]>;
+  /** videoImport.addToBox: "Add to my Box" after an import. Puts the Recipe on the week's Menu and picks it, within
+   *  the Plan's recipes per week. A full week answers `outcome: "full"` and changes nothing; ask again with
+   *  `swapOut` (one of the week's picks) to swap it out. No Agent run, so it works in Demo too. */
+  addToBox(recipeId: RecipeId, week: WeekId, swapOut: RecipeId | null): Promise<AddToBox>;
 }
 
 /** Phone companion: LAN server with pairing token and QR code. Ticket #13. */
@@ -910,6 +924,7 @@ export const CORE_METHODS = [
   "photos.find",
   "videoImport.start",
   "videoImport.list",
+  "videoImport.addToBox",
   "phone.start",
   "phone.stop",
   "phone.status",

@@ -34,6 +34,7 @@
     "photos.find",
     "videoImport.start",
     "videoImport.list",
+    "videoImport.addToBox",
     "phone.start",
     "phone.stop",
     "phone.status",

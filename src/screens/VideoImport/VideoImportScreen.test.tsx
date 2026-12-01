@@ -110,3 +110,58 @@ test("in Demo mode it says a real AI is needed, links to Choose your AI and keep
   expect(screen.getByLabelText("Video link")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
 });
+
+/** Imports a link on this week (2026-W49) and ends the job done with `recipeId`. */
+async function importDone(fakes: ReturnType<typeof createFakeAdapters>, recipeId: string, title: string) {
+  fireEvent.change(await screen.findByLabelText("Video link"), { target: { value: "https://www.youtube.com/shorts/fajita" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Import" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Import" }));
+  await screen.findByRole("list", { name: "Progress" });
+  const job = [...fakes.store.jobs.values()].find((j) => j.sourceUrl === "https://www.youtube.com/shorts/fajita")!;
+  advanceJob(fakes.store, job.id, { status: "done", stepLabel: `${title} is on your Menu`, recipeId });
+  await screen.findByRole("heading", { name: "Recipe added" }, { timeout: 3000 });
+}
+
+test("Add to my Box picks the import into the week's Box, with See the Menu next to it", async () => {
+  const fakes = renderScreen();
+  const w49 = fakes.store.menus.get("2026-W49")!;
+  fakes.store.menus.set("2026-W49", { ...w49, picks: ["r_honey_garlic_chicken"] });
+  await importDone(fakes, "r_steak_fajita_bowls", "Steak Fajita Bowls");
+
+  const see = screen.getByRole("link", { name: "See the Menu" });
+  expect(see).toHaveAttribute("href", expect.stringContaining("2026-W49"));
+  fireEvent.click(screen.getByRole("button", { name: "Add to my Box" }));
+
+  expect(await screen.findByText("It's in your Box.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "See your box" })).toHaveAttribute("href", expect.stringContaining("2026-W49"));
+  expect(screen.getByRole("link", { name: "See the Menu" })).toBeInTheDocument();
+  expect(fakes.store.menus.get("2026-W49")!.picks).toEqual(["r_honey_garlic_chicken", "r_steak_fajita_bowls"]);
+  expect(screen.queryByRole("heading", { name: "Your Box is full" })).not.toBeInTheDocument();
+});
+
+test("a full Box says so and offers to swap one picked recipe out", async () => {
+  const fakes = renderScreen();
+  // The fixture week already holds its 3 picks (the Plan's recipes per week).
+  const before = fakes.store.menus.get("2026-W49")!.picks;
+  expect(before).toHaveLength(3);
+  await importDone(fakes, "r_steak_fajita_bowls", "Steak Fajita Bowls");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add to my Box" }));
+  expect(await screen.findByRole("heading", { name: "Your Box is full" })).toBeInTheDocument();
+  expect(fakes.store.menus.get("2026-W49")!.picks).toEqual(before);
+  const choices = within(screen.getByRole("list", { name: "Recipes in your Box" })).getAllByRole("listitem");
+  expect(choices.map((li) => li.querySelector("strong")?.textContent)).toEqual(["Honey Garlic Chicken", "Black Bean & Sweet Potato Tacos", "Lemon Butter Salmon"]);
+  expect(screen.getByRole("link", { name: "See the Menu" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Add to my Box" })).toBeDisabled();
+
+  // "Keep my Box as it is" closes the choice and changes nothing.
+  fireEvent.click(screen.getByRole("button", { name: "Keep my Box as it is" }));
+  expect(screen.queryByRole("heading", { name: "Your Box is full" })).not.toBeInTheDocument();
+  expect(fakes.store.menus.get("2026-W49")!.picks).toEqual(before);
+
+  fireEvent.click(screen.getByRole("button", { name: "Add to my Box" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Swap out Lemon Butter Salmon" }));
+  expect(await screen.findByText("It's in your Box.")).toBeInTheDocument();
+  expect(fakes.store.menus.get("2026-W49")!.picks).toEqual(["r_honey_garlic_chicken", "r_sweet_potato_tacos", "r_steak_fajita_bowls"]);
+  expect(screen.queryByRole("heading", { name: "Your Box is full" })).not.toBeInTheDocument();
+});

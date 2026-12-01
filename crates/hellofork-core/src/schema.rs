@@ -74,6 +74,7 @@ pub fn contract() -> Value {
     add("Menu", schema::<Menu>());
     add("WeekSummary", schema::<WeekSummary>());
     add("PastWeek", schema::<PastWeek>());
+    add("AddToBox", schema::<AddToBox>());
     add("Box", schema::<WeekBox>());
     add("OrderResult", schema::<OrderResult>());
     add("StoreList", schema::<StoreList>());

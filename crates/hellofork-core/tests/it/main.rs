@@ -7,6 +7,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod add_to_box;
 mod agent_runner;
 mod allergens;
 mod companion;

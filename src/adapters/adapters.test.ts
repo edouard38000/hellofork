@@ -117,6 +117,7 @@ async function callEverything(t: Transport) {
   await a.photos.find("honey garlic chicken");
   await a.videoImport.start("https://www.youtube.com/shorts/sample00001", w);
   await a.videoImport.list();
+  await a.videoImport.addToBox(r, w, null);
   await a.phone.start();
   await a.phone.stop();
   await a.phone.status();
@@ -153,6 +154,7 @@ describe("real adapters", () => {
     expect(args.get("order.setPantry")).toEqual({ week: "2026-W49", lineId: "honey|tbsp", pantry: false });
     expect(args.get("order.answer")).toEqual({ jobId: "j_order_w49", answer: "keep_items" });
     expect(args.get("settings.setPexelsKey")).toEqual({ key: null });
+    expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
     expect(args.get("menu.listWeeks")).toBeUndefined();
   });
 
