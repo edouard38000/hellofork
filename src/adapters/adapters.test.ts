@@ -21,7 +21,6 @@ import { createJobsAdapter } from "./jobs";
 import { createMenuAdapter } from "./menu";
 import { createOrderAdapter } from "./order";
 import { createPhoneAdapter } from "./phone";
-import { createPhotosAdapter } from "./photos";
 import { createRecipeAdapter } from "./recipe";
 import { createSettingsAdapter } from "./settings";
 import { createHttpTransport, createTauriTransport, toCoreError } from "./transport";
@@ -61,7 +60,7 @@ describe("fixtures match the Rust JSON Schema", () => {
 
   it("rejects a Recipe the Agent got wrong", () => {
     const validate = ajv.compile(all.RecipeDraft);
-    const { id: _id, photo: _photo, origin: _origin, createdAt: _createdAt, ...draft } = recipesJson[0];
+    const { id: _id, picture: _picture, ingredientIcons: _icons, origin: _origin, createdAt: _createdAt, ...draft } = recipesJson[0];
     expect(validate(draft)).toBe(true);
     expect(validate({ ...draft, difficulty: "spicy" })).toBe(false);
     expect(validate({ ...draft, steps: undefined })).toBe(false);
@@ -75,7 +74,6 @@ async function callEverything(t: Transport) {
     menu: createMenuAdapter(t),
     recipe: createRecipeAdapter(t),
     order: createOrderAdapter(t),
-    photos: createPhotosAdapter(t),
     videoImport: createVideoImportAdapter(t),
     phone: createPhoneAdapter(t),
     settings: createSettingsAdapter(t),
@@ -91,7 +89,6 @@ async function callEverything(t: Transport) {
   await a.agent.listStores("claude", "94110");
   await a.settings.get();
   await a.settings.update({ postalCode: "94110" });
-  await a.settings.setPexelsKey(null);
   await a.settings.openExternal("https://example.com");
   await a.menu.getPlan();
   await a.menu.savePlan(planJson as never);
@@ -115,7 +112,6 @@ async function callEverything(t: Transport) {
   await a.order.answer("j_order_w49", "keep_items");
   await a.order.getResult(w);
   await a.order.storeList(w);
-  await a.photos.find("honey garlic chicken");
   await a.videoImport.start("https://www.youtube.com/shorts/sample00001", w);
   await a.videoImport.list();
   await a.videoImport.addToBox(r, w, null);
@@ -154,18 +150,11 @@ describe("real adapters", () => {
     expect(args.get("menu.swapCard")).toEqual({ week: "2026-W49", recipeId: "r_honey_garlic_chicken" });
     expect(args.get("order.setPantry")).toEqual({ week: "2026-W49", lineId: "honey|tbsp", pantry: false });
     expect(args.get("order.answer")).toEqual({ jobId: "j_order_w49", answer: "keep_items" });
-    expect(args.get("settings.setPexelsKey")).toEqual({ key: null });
     expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
     expect(args.get("menu.markOrdered")).toEqual({ week: "2026-W49", ordered: true });
     expect(args.get("menu.listWeeks")).toBeUndefined();
   });
 
-  it("resolve photo sources: remote url, or a data-folder file through the transport", () => {
-    const p = createPhotosAdapter({ call: async () => null as never, fileUrl: (path) => `file-route/${path}` });
-    const [remote, , frame] = recipesJson;
-    expect(p.src(remote.photo as never)).toBe(remote.photo.url);
-    expect(p.src(frame.photo as never)).toBe("file-route/photos/r_lemon_butter_salmon.jpg");
-  });
 });
 
 describe("transports", () => {
@@ -241,12 +230,6 @@ describe("test-only fakes", () => {
     expect((await f.order.storeList("2026-W49")).items.every((i) => i.searchUrl.startsWith("https://www.instacart.com/"))).toBe(true);
   });
 
-  it("keep the Pexels key write-only", async () => {
-    const f = createFakeAdapters();
-    const s = await f.settings.setPexelsKey("secret");
-    expect(s.pexelsKeySet).toBe(true);
-    expect(JSON.stringify(s)).not.toContain("secret");
-  });
 
   it("stream Menu cards through a writing job", async () => {
     const f = createFakeAdapters();

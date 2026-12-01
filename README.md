@@ -73,8 +73,9 @@ click away on Instacart. HelloFork ties the two together, for free.
 
 - **Your Plan:** preferences (Meat & Veggies, Veggie, Quick & Easy...), people (2, 3, 4 or 6), recipes per week
   (2–6) and anything to avoid.
-- **A weekly Menu** for this week and the next two, written by your own Agent to fit your Plan, with dish photos from
-  Pexels (your own free key) or Openverse.
+- **A weekly Menu** for this week and the next two, written by your own Agent to fit your Plan. Every dish gets a picture
+  drawn from its own main ingredients, and every ingredient an icon, all bundled with the app: no photo search, no
+  network call.
 - **Recipe pages and cook mode:** amounts for 2, 3, 4 or 6 people in US units, nutrition, allergens, utensils,
   numbered steps, timers, and a screen that stays awake.
 - **Your Box:** every ingredient for the week's picks, merged and scaled, with Pantry items (salt, oil...) shown but
@@ -128,8 +129,6 @@ To **use** HelloFork you need:
   HelloFork's onboarding finds the one you have and can open these official install and sign-in steps for you.
 * For the full cart fill: Claude Code with the **Instacart connector** added to your claude.ai account (onboarding
   walks you through it). Other Agents get the Store list instead.
-* Optional: a free [Pexels API key](https://www.pexels.com/api/) for nicer dish photos. Without one, photos come from
-  Openverse.
 
 To **run it from source** you also need Node 22+ with pnpm 12 (`corepack enable`; on Node 25+, `npm i -g corepack` first), Rust 1.94+ and
 [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your system. If a Node version manager (mise,
@@ -244,7 +243,8 @@ and the Box checklist over your Wi-Fi.
 
 <img src="docs/screenshots/phone-cook.png" alt="Cook mode on the phone" width="300">
 
-The screenshots show sample recipes; the dish photos are from Openverse (see [Acknowledgments](#acknowledgments)).
+The screenshots show sample recipes; the dish pictures and ingredient icons are drawn from the bundled Noto Emoji
+icons (see [Acknowledgments](#acknowledgments)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -314,16 +314,13 @@ Project Link: [https://github.com/edouard38000/hellofork](https://github.com/edo
 
 * The maintainer's earlier recipe-video project: HelloFork's recipe model, scaling, video pipeline and
   screens started from its code
-* [Openverse](https://openverse.org/), openly licensed dish photos when you haven't added a Pexels key
-* [Pexels](https://www.pexels.com/), free dish photos with your own API key
+* [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0):
+  the ingredient icons and the food on every dish picture, 73 of its SVGs, cleaned and bundled in
+  `src/assets/icons/` with their licence and a list of the source files
 * [USDA FoodData Central](https://fdc.nal.usda.gov/) (U.S. Department of Agriculture, Agricultural Research
   Service), SR Legacy and Foundation Foods, public domain (CC0): the nutrition table HelloFork works out each
   recipe's Nutrition Values from (`crates/hellofork-core/data/USDA.md`)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the shape of this README
-* Dish photos in the screenshots, all [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), found on Openverse:
-  [baked wings with a soy/honey glaze](https://www.flickr.com/photos/7927684@N03/10890372824) by jeffreyw,
-  [smoked sweet potato tacos](https://www.flickr.com/photos/68147320@N02/27872040352) by T.Tseng and
-  [Salmon + Veggies](https://www.flickr.com/photos/155807330@N05/44493005854) by ella.o
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

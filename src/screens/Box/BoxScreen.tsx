@@ -1,7 +1,7 @@
 // The Box (ticket #7): every ingredient of the week's picks, merged and scaled in the Rust core (order.getBox),
 // Order lines first, Pantry items apart. A tick marks a line on the checklist (order.setChecked); "Have it" moves
 // a line to the Pantry and "Add to order" moves it back (order.setPantry). Laid out like a meal-kit service's ingredient
-// list: a big round tick, the name, the amount on the right.
+// list: a big round tick, the ingredient's icon and name (ticket #104), the amount on the right.
 import { useRef, useState } from "react";
 import type { Box, BoxLine, WeekId } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
@@ -9,6 +9,7 @@ import { formatAmount } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import { FoodIcon } from "../../ui/pictures";
 import { PickHoldNotice, usePickHold } from "./pickHold";
 import "./box.css";
 
@@ -24,7 +25,10 @@ function Row({ line, recipes, onCheck, onPantry, busy }: { line: BoxLine; recipe
         {line.checked ? <Icon name="check" size={22} /> : null}
       </button>
       <div className="box-row__body">
-        <span className="box-row__name">{line.name}</span>
+        <span className="box-row__name">
+          <FoodIcon name={line.icon} size={30} />
+          {line.name}
+        </span>
         <span className="box-row__meta">
           {recipes}
           {!line.pantry && line.needs ? <span className="box-row__needs"> · check {line.needs} on Instacart</span> : null}

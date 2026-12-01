@@ -10,13 +10,13 @@ import "./styles.css";
 
 async function boot() {
   // The desktop app: the shell (src-tauri) tells the tauri transport where the core's data folder is, so
-  // `fileUrl` can load data-folder files (dish photos) through Tauri's asset protocol.
+  // `fileUrl` can load data-folder files (video frames saved before ticket #104) through Tauri's asset protocol.
   if (isTauri()) {
     let dataDir = "";
     try {
       dataDir = await invoke<string>("data_dir");
     } catch {
-      // Calls still work without it; only data-folder files (photos) won't load.
+      // Calls still work without it; only data-folder files won't load.
     }
     setTransport(createTauriTransport({ dataDir }));
   }

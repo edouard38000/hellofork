@@ -9,6 +9,7 @@ import { useAdapters } from "../../adapters";
 import { highlight } from "../../lib/cook";
 import { formatAmount, minutesLabel, num } from "../../lib/format";
 import { Icon } from "../../ui/Icon";
+import { FoodIcon } from "../../ui/pictures";
 
 const PEOPLE_KEY = (id: RecipeId) => `hellofork.people.${id}`;
 
@@ -201,9 +202,10 @@ export function RecipeMeta({ recipe }: { recipe: Pick<Recipe, "totalMinutes" | "
   );
 }
 
-function IngredientRow({ ing }: { ing: Ingredient }) {
+function IngredientRow({ ing, icon }: { ing: Ingredient; icon: string | undefined }) {
   return (
     <li className="rx-ing">
+      <FoodIcon name={icon} size={32} className="rx-ing__icon" />
       <span className="rx-ing__amount num">{formatAmount(ing.amount, ing.unit)}</span>
       <span className="rx-ing__name">
         {ing.name}
@@ -214,15 +216,16 @@ function IngredientRow({ ing }: { ing: Ingredient }) {
   );
 }
 
-/** The ingredients in the box, then the Pantry items under "Not included in your delivery" (an `h3`, or `Sub`). */
-export function IngredientLists({ ingredients, Sub = "h3" }: { ingredients: Ingredient[]; Sub?: "h3" | "h4" }) {
+/** The ingredients in the box, then the Pantry items under "Not included in your delivery" (an `h3`, or `Sub`),
+ *  each with its icon from `icons` (`Recipe.ingredientIcons`, by ingredient id; the generic jar when missing). */
+export function IngredientLists({ ingredients, icons, Sub = "h3" }: { ingredients: Ingredient[]; icons: Record<string, string>; Sub?: "h3" | "h4" }) {
   const inBox = ingredients.filter((i) => !i.pantry);
   const pantry = ingredients.filter((i) => i.pantry);
   return (
     <>
       <ul className="rx-ing-list" aria-label="In your box">
         {inBox.map((i) => (
-          <IngredientRow key={i.id} ing={i} />
+          <IngredientRow key={i.id} ing={i} icon={icons[i.id]} />
         ))}
       </ul>
       {pantry.length ? (
@@ -230,7 +233,7 @@ export function IngredientLists({ ingredients, Sub = "h3" }: { ingredients: Ingr
           <Sub className="rx-sub">Not included in your delivery</Sub>
           <ul className="rx-ing-list rx-ing-list--pantry" aria-label="Not included in your delivery">
             {pantry.map((i) => (
-              <IngredientRow key={i.id} ing={i} />
+              <IngredientRow key={i.id} ing={i} icon={icons[i.id]} />
             ))}
           </ul>
         </>

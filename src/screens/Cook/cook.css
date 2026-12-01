@@ -134,6 +134,9 @@
   border-bottom: 1px solid var(--hf-line);
   font-size: var(--hf-text-h2);
 }
+.cook-uses__icon {
+  margin-right: 10px;
+}
 .cook-uses li:last-child {
   border-bottom: 0;
 }

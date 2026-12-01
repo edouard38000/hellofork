@@ -3,7 +3,7 @@
 //! migrations under `migrations/`): contract types are stored as their JSON, ids and weeks are columns.
 //!
 //! [`Store`] is the storage API every service uses: the core API methods in `api/` read and write through
-//! it, and feature tickets (Menu writing, swaps, photos, Box, Order, Video import) call its typed methods.
+//! it, and feature tickets (Menu writing, swaps, Box, Order, Video import) call its typed methods.
 //! Cheap to clone (a pool handle).
 
 use std::path::Path;
@@ -64,14 +64,33 @@ fn body<T: DeserializeOwned>(row: &SqliteRow) -> Result<T> {
     from_json(row.get::<&str, _>("body"))
 }
 
-/// A stored Recipe with its allergens decided now by [`crate::allergens::derive`] (ticket #93) and its nutrition
-/// worked out now by [`crate::nutrition::derive`] (ticket #105), so Recipes saved before those tickets, or before
-/// a table change, load with the core's answers.
+/// A stored Recipe with its allergens decided now by [`crate::allergens::derive`] (ticket #93), its nutrition
+/// worked out now by [`crate::nutrition::derive`] (ticket #105) and its pictures drawn now by
+/// [`crate::pictures::dress_recipe`] (ticket #104), so Recipes saved before those tickets, or before a table
+/// change, load with the core's answers.
 fn recipe_body(row: &SqliteRow) -> Result<Recipe> {
     let mut recipe: Recipe = body(row)?;
     crate::allergens::derive(&mut recipe.draft);
     crate::nutrition::derive(&mut recipe.draft);
+    crate::pictures::dress_recipe(&mut recipe);
     Ok(recipe)
+}
+
+/// A stored card with its `cooked` mark from its column and its picture drawn now: its written Recipe's picture
+/// when the row carries one (`recipe_body`, so the two always match), else from the card's own words
+/// ([`crate::pictures::dress_card`]).
+fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
+    let mut card: RecipeCard = body(row)?;
+    card.cooked = row.get::<i64, _>("cooked") != 0;
+    // A Recipe body that doesn't read fails its own page, never the Menu: the card then draws from its words.
+    match row
+        .get::<Option<&str>, _>("recipe_body")
+        .and_then(|text| from_json::<Recipe>(text).ok())
+    {
+        Some(recipe) => card.picture = crate::pictures::recipe_picture(&recipe.draft),
+        None => crate::pictures::dress_card(&mut card),
+    }
+    Ok(card)
 }
 
 /// [`DEFAULT_STAPLES`] as Settings carry them.
@@ -88,12 +107,11 @@ fn settings_body(row: &SqliteRow) -> Result<Settings> {
     Ok(serde_json::from_value(stored)?)
 }
 
-/// Settings as stored: without `defaultStaples` (the core's list) and with `pexelsKeySet` off (it follows the key).
+/// Settings as stored: without `defaultStaples` (the core's list).
 fn settings_json(settings: &Settings) -> Result<String> {
     let mut stored = serde_json::to_value(settings)?;
     if let Some(fields) = stored.as_object_mut() {
         fields.remove("defaultStaples");
-        fields.insert("pexelsKeySet".into(), serde_json::Value::Bool(false));
     }
     to_json(&stored)
 }
@@ -124,7 +142,6 @@ pub fn default_settings() -> Settings {
         reach: None,
         store: None,
         postal_code: None,
-        pexels_key_set: false,
         cookie_browser: None,
         staples: default_staples(),
         default_staples: default_staples(),
@@ -244,25 +261,19 @@ impl Store {
 
     // ---------------------------------------------------------------- Settings
 
-    /// The saved Settings ([`default_settings`] before onboarding). `pexelsKeySet` reflects the stored key;
-    /// `defaultStaples` is [`DEFAULT_STAPLES`].
+    /// The saved Settings ([`default_settings`] before onboarding). `defaultStaples` is [`DEFAULT_STAPLES`].
     pub async fn settings(&self) -> Result<Settings> {
-        let row = sqlx::query("SELECT body, pexels_key FROM settings WHERE id = 1")
+        let row = sqlx::query("SELECT body FROM settings WHERE id = 1")
             .fetch_optional(&self.pool)
             .await
             .map_err(db)?;
         let Some(row) = row else {
             return Ok(default_settings());
         };
-        let mut settings = settings_body(&row)?;
-        settings.pexels_key_set = row
-            .get::<Option<String>, _>("pexels_key")
-            .is_some_and(|k| !k.is_empty());
-        Ok(settings)
+        settings_body(&row)
     }
 
-    /// Saves Settings as given (except `pexelsKeySet`, which always follows the stored key, and `defaultStaples`,
-    /// which always follows [`DEFAULT_STAPLES`]).
+    /// Saves Settings as given (except `defaultStaples`, which always follows [`DEFAULT_STAPLES`]).
     pub async fn save_settings(&self, settings: &Settings) -> Result<Settings> {
         sqlx::query(
             "INSERT INTO settings (id, body) VALUES (1, ?)
@@ -326,32 +337,6 @@ impl Store {
             .await
             .map_err(db)?;
         tx.commit().await.map_err(db)?;
-        self.settings().await
-    }
-
-    /// The person's Pexels key, for the Photos service only. Never sent to the front end.
-    pub async fn pexels_key(&self) -> Result<Option<String>> {
-        let row = sqlx::query("SELECT pexels_key FROM settings WHERE id = 1")
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(db)?;
-        Ok(row
-            .and_then(|r| r.get::<Option<String>, _>("pexels_key"))
-            .filter(|k| !k.is_empty()))
-    }
-
-    /// Saves (or clears, with `None`) the Pexels key and returns the Settings.
-    pub async fn set_pexels_key(&self, key: Option<&str>) -> Result<Settings> {
-        let key = key.map(str::trim).filter(|k| !k.is_empty());
-        sqlx::query(
-            "INSERT INTO settings (id, body, pexels_key) VALUES (1, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET pexels_key = excluded.pexels_key",
-        )
-        .bind(settings_json(&default_settings())?)
-        .bind(key)
-        .execute(&self.pool)
-        .await
-        .map_err(db)?;
         self.settings().await
     }
 
@@ -446,36 +431,28 @@ impl Store {
     /// A week's cards, in display order, with their cooked marks.
     pub async fn cards(&self, week: &str) -> Result<Vec<RecipeCard>> {
         let rows = sqlx::query(
-            "SELECT body, cooked FROM menu_cards WHERE week = ? ORDER BY position, rowid",
+            "SELECT c.body, c.cooked, r.body AS recipe_body FROM menu_cards c \
+             LEFT JOIN recipes r ON r.id = c.recipe_id WHERE c.week = ? ORDER BY c.position, c.rowid",
         )
         .bind(week)
         .fetch_all(&self.pool)
         .await
         .map_err(db)?;
-        rows.iter()
-            .map(|r| {
-                let mut card: RecipeCard = body(r)?;
-                card.cooked = r.get::<i64, _>("cooked") != 0;
-                Ok(card)
-            })
-            .collect()
+        rows.iter().map(card_row).collect()
     }
 
     /// One card of a week's Menu.
     pub async fn card(&self, week: &str, recipe_id: &str) -> Result<Option<RecipeCard>> {
-        let row =
-            sqlx::query("SELECT body, cooked FROM menu_cards WHERE week = ? AND recipe_id = ?")
-                .bind(week)
-                .bind(recipe_id)
-                .fetch_optional(&self.pool)
-                .await
-                .map_err(db)?;
-        row.map(|r| {
-            let mut card: RecipeCard = body(&r)?;
-            card.cooked = r.get::<i64, _>("cooked") != 0;
-            Ok(card)
-        })
-        .transpose()
+        let row = sqlx::query(
+            "SELECT c.body, c.cooked, r.body AS recipe_body FROM menu_cards c \
+                LEFT JOIN recipes r ON r.id = c.recipe_id WHERE c.week = ? AND c.recipe_id = ?",
+        )
+        .bind(week)
+        .bind(recipe_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db)?;
+        row.as_ref().map(card_row).transpose()
     }
 
     /// The newest week's card with this Recipe id, with its week (ticket #9: the Recipe writer reads the card).
@@ -661,25 +638,6 @@ impl Store {
         .execute(&self.pool)
         .await
         .map_err(db)?;
-        Ok(())
-    }
-
-    /// Sets the dish photo on every card with this id and on its full Recipe, if written.
-    pub async fn set_photo(&self, recipe_id: &str, photo: Option<&Photo>) -> Result<()> {
-        let photo = to_json(&photo)?;
-        let mut tx = self.pool.begin().await.map_err(db)?;
-        for sql in [
-            "UPDATE menu_cards SET body = json_set(body, '$.photo', json(?)) WHERE recipe_id = ?",
-            "UPDATE recipes SET body = json_set(body, '$.photo', json(?)) WHERE id = ?",
-        ] {
-            sqlx::query(sql)
-                .bind(&photo)
-                .bind(recipe_id)
-                .execute(&mut *tx)
-                .await
-                .map_err(db)?;
-        }
-        tx.commit().await.map_err(db)?;
         Ok(())
     }
 
@@ -873,14 +831,18 @@ impl Store {
         Ok(())
     }
 
-    /// A week's saved Box, if one was built.
+    /// A week's saved Box, if one was built, each line with its icon drawn now ([`crate::pictures::icon`]).
     pub async fn week_box(&self, week: &str) -> Result<Option<WeekBox>> {
         let row = sqlx::query("SELECT body FROM boxes WHERE week = ?")
             .bind(week)
             .fetch_optional(&self.pool)
             .await
             .map_err(db)?;
-        row.as_ref().map(body).transpose()
+        let mut week_box: Option<WeekBox> = row.as_ref().map(body).transpose()?;
+        for line in week_box.iter_mut().flat_map(|b| b.lines.iter_mut()) {
+            line.icon = crate::pictures::icon(&line.name).to_string();
+        }
+        Ok(week_box)
     }
 
     // ---------------------------------------------------------------- Orders

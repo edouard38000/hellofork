@@ -9,23 +9,8 @@
 .rx-hero {
   margin: 0 calc(-1 * var(--hf-gutter));
 }
-.rx-hero__photo {
-  display: block;
-  width: 100%;
+.rx-hero__picture {
   height: clamp(260px, 42vw, 520px);
-  margin: 0;
-  background: var(--hf-sunk);
-}
-.rx-hero__photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.rx-hero__photo.photo--empty {
-  display: grid;
-  place-items: center;
-  color: var(--hf-faint);
 }
 
 .rx-head {
@@ -183,7 +168,8 @@
 }
 .rx-ing {
   display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
+  grid-template-columns: 32px 7.5em minmax(0, 1fr);
+  align-items: center;
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--hf-line);
@@ -201,6 +187,9 @@
 }
 .rx-ing-list--pantry .rx-ing {
   color: var(--hf-muted);
+}
+.rx-ing-list--pantry .rx-ing__icon {
+  opacity: 0.7;
 }
 
 .rx-nutrition {

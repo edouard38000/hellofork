@@ -147,7 +147,7 @@ fn every_line_reads_an_amount_or_to_taste_at_every_servings_value() {
 fn a_draft_with_a_null_amount_is_refused_naming_the_ingredient() {
     for (name, f) in fixtures() {
         let id = &f.recipe.id;
-        let card = |draft: &RecipeDraft| card_for(id, draft, None, f.recipe.origin.clone());
+        let card = |draft: &RecipeDraft| card_for(id, draft, f.recipe.origin.clone());
 
         let mut draft = f.recipe.draft.clone();
         recipes::check_draft(&mut draft, &card(&f.recipe.draft), None)

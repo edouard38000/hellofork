@@ -3,7 +3,7 @@
 // "Cook again" puts it on this week's or a coming week's Menu (menu.addToWeek, no Agent run).
 // Ordered weeks (ticket #112) show here too, even before they end, and the person can undo the mark
 // (menu.markOrdered): a week marked by mistake isn't stuck.
-// Lifted from the earlier recipe-video project's Home screen (web/src/screens/Home.tsx): the section heads, the card with its photo link
+// Lifted from the earlier recipe-video project's Home screen (web/src/screens/Home.tsx): the section heads, the card with its picture link
 // and corner button, the list skeleton, the empty state and the sheet behind the corner button.
 import { useCallback, useState } from "react";
 import type { Menu, PastWeek, RecipeCard, WeekSummary } from "../../contract";
@@ -12,7 +12,8 @@ import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
-import { ErrorState, Photo, Spinner, useAsync } from "../../ui/components";
+import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import { DishPicture } from "../../ui/pictures";
 import "./past-weeks.css";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -33,13 +34,12 @@ function whenLabel(w: WeekSummary, i: number): string {
 }
 
 function PastCard({ card, week, canAgain, onAgain }: { card: RecipeCard; week: string; canAgain: boolean; onAgain: () => void }) {
-  const { photos } = useAdapters();
   const meta = [minutesLabel(card.totalMinutes), `${card.calories} cal`].join(" · ");
   return (
     <article className={`pcard${card.cooked ? " pcard--cooked" : ""}`} aria-label={card.title}>
       <a className="pcard__link" href={href({ screen: "recipe", id: card.id, week })}>
         <div className="pcard__media">
-          <Photo photo={card.photo} src={card.photo ? photos.src(card.photo) : null} alt={card.title} className="pcard__photo" />
+          <DishPicture picture={card.picture} alt={card.title} className="pcard__picture" />
           {card.cooked ? (
             <span className="pcard__cooked">
               <Icon name="check" size={16} /> Cooked

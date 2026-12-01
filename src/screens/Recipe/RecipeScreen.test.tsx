@@ -123,6 +123,18 @@ test("mark as cooked is saved", async () => {
   expect(fakes.store.menus.get("2026-W49")!.cards.find((c) => c.id === ID)!.cooked).toBe(true);
 });
 
+test("the hero is the dish's drawn picture and every ingredient row has its icon (ticket #104)", async () => {
+  renderRecipe("2026-W49");
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const hero = screen.getByRole("img", { name: "Honey Garlic Chicken" });
+  expect(hero.tagName.toLowerCase()).toBe("svg");
+  expect(hero.querySelectorAll("image").length).toBeGreaterThan(1);
+  const rows = document.querySelectorAll(".rx-ing");
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) expect(row.querySelector("img.food-icon")?.getAttribute("src")).toBeTruthy();
+  expect(rowOf("Broccoli florets").querySelector("img")?.getAttribute("src")).toMatch(/broccoli\.svg|^data:image\/svg/);
+});
+
 test("Nutrition Values say which figures are HelloFork's and which are the Agent's estimate (ticket #105)", async () => {
   // Every ingredient known: no Agent's estimate, and the note says HelloFork worked them out.
   renderRecipe();

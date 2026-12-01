@@ -13,7 +13,7 @@
 //! with the same token and, when it is still there, the same address.
 //!
 //! Every request carries the pairing token: `Authorization: Bearer <token>` (the transport's calls, the only way
-//! into `/api`), `?token=<token>` (the QR code's URL, data-folder photos) or the `hellofork_token` cookie the
+//! into `/api`), `?token=<token>` (the QR code's URL, data-folder files) or the `hellofork_token` cookie the
 //! server sets once the token arrived in the URL (the page's scripts, styles and manifest). Anything else answers
 //! 401, except the app icons under `/icons/` (no data; home screens fetch them without the cookie).
 
@@ -37,7 +37,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::api::{self, Core};
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::photos::{FileKeyStore, PexelsKeyStore};
+use crate::secret_file::SecretFile;
 use crate::store::Store;
 use crate::types::Companion;
 
@@ -366,7 +366,7 @@ pub fn qr_svg(text: &str) -> Result<String> {
 /// The pairing token, made once (128 random bits, hex) and kept in `<data dir>/secrets/phone-token`, so a phone
 /// that added the page to its home screen stays paired across restarts.
 pub fn pairing_token(data_dir: &Path) -> Result<String> {
-    let store = FileKeyStore::at(data_dir.join("secrets").join("phone-token"));
+    let store = SecretFile::at(data_dir.join("secrets").join("phone-token"));
     if let Some(token) = store.load()? {
         return Ok(token);
     }
@@ -411,7 +411,7 @@ struct AppState {
     token: Arc<str>,
 }
 
-/// The companion's HTTP app: `POST /api/<method>`, `/files/photos/*`, the web manifest and the screens, all
+/// The companion's HTTP app: `POST /api/<method>`, `/files/photos/*` (video frames saved before ticket #104), the web manifest and the screens, all
 /// behind the pairing token.
 pub fn router(core: Arc<Core>, token: String, web: Web) -> Router {
     // Data-folder files, photos only (never the database or secrets): `Transport.fileUrl`.

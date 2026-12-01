@@ -189,3 +189,12 @@ test("water is never a line: not in the Pantry items, not in the Order, nothing 
   expect(section(/In your order/).queryByText(/water/i)).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /water/i })).not.toBeInTheDocument();
 });
+
+test("each line shows its ingredient's icon from the bundled set (ticket #104)", async () => {
+  renderBox();
+  await screen.findByText("Garlic");
+  const icon = (name: string) => rowOf(name).querySelector("img.food-icon")?.getAttribute("src") ?? "";
+  expect(icon("Garlic")).toMatch(/garlic\.svg|^data:image\/svg/);
+  expect(icon("Boneless skinless chicken breasts")).toMatch(/chicken\.svg|^data:image\/svg/);
+  expect(icon("Garlic")).not.toBe(icon("Honey"));
+});

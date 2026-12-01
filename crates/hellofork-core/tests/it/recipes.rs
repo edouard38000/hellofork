@@ -85,7 +85,7 @@ fn fixture<T: DeserializeOwned>(name: &str) -> T {
 fn draft_json() -> Value {
     let mut r: Value = fixture::<Vec<Value>>("recipes.json").remove(0);
     let o = r.as_object_mut().unwrap();
-    for k in ["id", "photo", "origin", "createdAt"] {
+    for k in ["id", "picture", "ingredientIcons", "origin", "createdAt"] {
         o.remove(k);
     }
     r
@@ -156,7 +156,14 @@ async fn a_full_recipe_is_written_validated_and_stored() {
     let card = store.card(WEEK, CHICKEN).await.unwrap().unwrap();
     assert_eq!(card.recipe_status, RecipeStatus::Ready);
     assert_eq!(recipe.draft.title, card.title);
-    assert_eq!(recipe.photo, card.photo);
+    // The card and its Recipe draw the same picture.
+    assert_eq!(recipe.picture, card.picture);
+    let chicken = &recipe.draft.ingredients[0];
+    assert_eq!(chicken.name, "Boneless skinless chicken breasts");
+    assert_eq!(
+        recipe.ingredient_icons.get(&chicken.id).map(String::as_str),
+        Some("chicken")
+    );
     assert_eq!(recipe.origin, card.origin);
     assert_eq!(recipe.draft.ingredients.len(), 12);
     assert_eq!(recipe.draft.steps[0].index, 1);
@@ -302,7 +309,7 @@ fn the_prompt_asks_for_step_titles_and_each_ingredients_allergens() {
     let card: Menu = fixture("menu.json");
     let card = card.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
     let prompt = recipes::prompt_for(&card, None);
-    assert_eq!(recipes::RECIPE_PROMPT.version, 4);
+    assert_eq!(recipes::RECIPE_PROMPT.version, 5);
     for want in [
         "short `title` of two to five words",
         "`contains` lists the major US allergens that ingredient itself contains",

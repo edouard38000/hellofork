@@ -6,11 +6,11 @@
 //!    comments ([`ytdlp`]). Browser cookies only when the person turned on Settings' `cookieBrowser`.
 //! 2. reading: ffmpeg picks up to 8 keyframes at the scene cuts, the opening and the last shot ([`ffmpeg`]).
 //! 3. writing: the person's Agent reads the caption, a recipe page the caption links to, the creator's comments,
-//!    then the subtitles and frames (`prompts/video_import.v1.txt`, frames passed as files) and answers one
+//!    then the subtitles and frames (`prompts/video_import.v2.txt`, frames passed as files) and answers one
 //!    [`VideoReading`]: a [`RecipeDraft`], or `no_recipe` with the reason. A video without a recipe ends the Job
 //!    as `no_recipe`; nothing is ever invented.
-//! 4. The Recipe is saved, its card goes on the week's Menu (labelled "From a video"), and the frame the Agent
-//!    picked as the finished dish becomes the card's photo (`photos/<recipe id>.jpg`, source `video_frame`).
+//! 4. The Recipe is saved and its card goes on the week's Menu (labelled "From a video"). Its picture is drawn by
+//!    the core like every other card's ([`crate::pictures`]); no frame is kept.
 //!
 //! The downloaded video and frames live in `<data_dir>/videos/<job id>/` while the Job runs and are deleted when
 //! it ends. A restart fails a Job it cut off ([`crate::jobs`]).
@@ -83,8 +83,6 @@ pub struct VideoReading {
     pub found_in: Option<FoundIn>,
     /// The recipe, when `outcome` is `recipe`.
     pub recipe: Option<RecipeDraft>,
-    /// The file name of the frame that best shows the finished dish ("kf_07.jpg"), or null.
-    pub dish_frame: Option<String>,
 }
 
 /// Everything an import needs, besides the store.
@@ -256,37 +254,25 @@ async fn steps(
         })?,
     };
 
-    // 4. Save the Recipe, its card and the dish frame.
+    // 4. Save the Recipe and its card.
     let id = recipe_id(&draft.title);
-    let frame = dish_frame(reading.dish_frame.as_deref(), &frames);
-    let photo = match frame {
-        Some(f) => Some(
-            save_frame(
-                &importer.config.data_dir,
-                &id,
-                f,
-                &url,
-                (extraction.frame_width, extraction.frame_height),
-            )
-            .await?,
-        ),
-        None => None,
-    };
     let origin = Origin::VideoImport {
         agent,
         source_url: url.clone(),
     };
-    let card = card_for(&id, &draft, photo.clone(), origin.clone());
+    let card = card_for(&id, &draft, origin.clone());
     // The card is built from the draft, so this only tidies (ids, step numbers); `read_video` already checked it.
     let _ = check_draft(&mut draft, &card, None);
     let title = draft.title.clone();
-    let recipe = Recipe {
+    let mut recipe = Recipe {
         id: id.clone(),
         draft,
-        photo,
+        picture: DishPicture::default(),
+        ingredient_icons: Default::default(),
         origin,
         created_at: now(),
     };
+    crate::pictures::dress_recipe(&mut recipe);
     store.save_recipe(&recipe).await?;
     add_to_menu(store, &week, &card).await?;
     Ok(Ended::Done {
@@ -426,7 +412,6 @@ pub fn check_reading(reading: &mut VideoReading) -> std::result::Result<(), Stri
             let card = card_for(
                 "check",
                 draft,
-                None,
                 Origin::Agent {
                     agent: AgentKind::Claude,
                 },
@@ -437,7 +422,8 @@ pub fn check_reading(reading: &mut VideoReading) -> std::result::Result<(), Stri
 }
 
 /// The Menu card for an imported Recipe.
-pub fn card_for(id: &str, draft: &RecipeDraft, photo: Option<Photo>, origin: Origin) -> RecipeCard {
+pub fn card_for(id: &str, draft: &RecipeDraft, origin: Origin) -> RecipeCard {
+    let main_protein = draft.main_protein.trim().to_lowercase();
     RecipeCard {
         id: id.to_string(),
         title: draft.title.clone(),
@@ -447,76 +433,13 @@ pub fn card_for(id: &str, draft: &RecipeDraft, photo: Option<Photo>, origin: Ori
         difficulty: draft.difficulty,
         tags: draft.tags.clone(),
         preferences: draft.preferences.clone(),
-        main_protein: draft.main_protein.trim().to_lowercase(),
+        picture: crate::pictures::recipe_picture(draft),
+        main_protein,
         label: Some(CardLabel::FromVideo),
-        photo,
-        photo_query: if draft.photo_query.trim().is_empty() {
-            draft.title.clone()
-        } else {
-            draft.photo_query.clone()
-        },
         recipe_status: RecipeStatus::Ready,
         origin,
         cooked: false,
     }
-}
-
-/// The frame the Agent named (by file name), else the last one (usually the finished dish).
-pub fn dish_frame<'a>(named: Option<&str>, frames: &'a [PathBuf]) -> Option<&'a Path> {
-    let named = named.map(|n| {
-        Path::new(n.trim())
-            .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    });
-    named
-        .and_then(|n| {
-            frames
-                .iter()
-                .find(|f| f.file_name().is_some_and(|x| x.to_string_lossy() == n))
-        })
-        .or_else(|| {
-            // The scene keyframes (`kf_NN`), not the evenly spread extras, end on the last shot.
-            frames
-                .iter()
-                .rfind(|f| {
-                    f.file_name()
-                        .is_some_and(|x| !x.to_string_lossy().starts_with("kf_uniform"))
-                })
-                .or(frames.last())
-        })
-        .map(PathBuf::as_path)
-}
-
-/// Copies the dish frame to `<data_dir>/photos/<recipe id>.jpg` and describes it as the card's photo.
-async fn save_frame(
-    data_dir: &Path,
-    recipe_id: &str,
-    frame: &Path,
-    url: &str,
-    (width, height): (u32, u32),
-) -> Result<Photo> {
-    let rel = format!("photos/{recipe_id}.jpg");
-    let dest = data_dir.join(&rel);
-    if let Some(dir) = dest.parent() {
-        tokio::fs::create_dir_all(dir)
-            .await
-            .map_err(|e| CoreError::internal(format!("photos folder: {e}")))?;
-    }
-    tokio::fs::copy(frame, &dest)
-        .await
-        .map_err(|e| CoreError::internal(format!("dish frame: {e}")))?;
-    Ok(Photo {
-        url: None,
-        file: Some(rel),
-        width: Some(width),
-        height: Some(height),
-        source: PhotoSource::VideoFrame,
-        credit: "Frame from the video".into(),
-        credit_url: None,
-        source_url: Some(url.to_string()),
-        license: None,
-    })
 }
 
 /// A unique-enough id suffix: the clock plus a process counter.
@@ -535,34 +458,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_named_frame_wins_else_the_last_scene_frame() {
-        let frames: Vec<PathBuf> = ["kf_00.jpg", "kf_01.jpg", "kf_uniform_00.jpg"]
-            .iter()
-            .map(|n| PathBuf::from("/w/frames").join(n))
-            .collect();
-        assert_eq!(
-            dish_frame(Some("kf_00.jpg"), &frames),
-            Some(Path::new("/w/frames/kf_00.jpg"))
-        );
-        assert_eq!(
-            dish_frame(Some("frames/kf_00.jpg"), &frames),
-            Some(Path::new("/w/frames/kf_00.jpg"))
-        );
-        assert_eq!(
-            dish_frame(Some("kf_99.jpg"), &frames),
-            Some(Path::new("/w/frames/kf_01.jpg"))
-        );
-        assert_eq!(dish_frame(None, &[]), None);
-    }
-
-    #[test]
     fn a_recipe_answer_needs_a_recipe() {
         let mut r = VideoReading {
             outcome: Outcome::Recipe,
             reason: None,
             found_in: None,
             recipe: None,
-            dish_frame: None,
         };
         assert!(check_reading(&mut r).is_err());
         r.outcome = Outcome::NoRecipe;
@@ -579,7 +480,6 @@ mod tests {
         card_for(
             &r.id,
             &r.draft,
-            r.photo.clone(),
             Origin::VideoImport {
                 agent: AgentKind::Claude,
                 source_url: "https://example.com/v".into(),

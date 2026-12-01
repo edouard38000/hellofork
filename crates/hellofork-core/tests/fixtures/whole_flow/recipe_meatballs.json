@@ -25,6 +25,5 @@
     {"index": 1, "title": "Roast the zucchini", "text": "Toss the zucchini with the olive oil on a baking sheet and roast at 425°F.", "ingredientIds": ["i3", "i7"], "timerMinutes": 20},
     {"index": 2, "title": "Shape the meatballs", "text": "Mix the ground turkey, garlic, panko breadcrumbs, black pepper and half the basil pesto in a medium bowl and shape into balls.", "ingredientIds": ["i1", "i2", "i4", "i5", "i6"], "timerMinutes": null},
     {"index": 3, "title": "Bake and finish", "text": "Bake the meatballs next to the zucchini, then spoon over the rest of the basil pesto.", "ingredientIds": ["i1", "i2"], "timerMinutes": 15}
-  ],
-  "photoQuery": "turkey meatballs pesto"
+  ]
 }

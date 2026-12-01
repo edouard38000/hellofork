@@ -2,8 +2,8 @@
 //! "Try it without an Agent" and walks onboarding → Plan → Menu (with a swap) → Recipe → Box → Fill List → Order
 //! (Store list) → Cook through `Core::call`, as the screens do. The Demo Agent answers from the bundled demo
 //! recipe set, so no Agent process runs (the finder looks only in an empty folder, and the runner refuses Demo),
-//! and every outside HTTP request goes to a local proxy that refuses it and records it: only the Photos service's
-//! searches may try. No Instacart.
+//! and every outside HTTP request goes to a local proxy that refuses it and records it: none may try, since every
+//! picture is drawn locally. No Instacart.
 //!
 //! A binary of its own, like `whole_flow.rs`: it sets proxy variables for the whole process.
 #![cfg(unix)]
@@ -186,6 +186,14 @@ async fn the_demo_flow_on_a_clean_data_folder_with_no_agent() {
         .collect();
     let titles: Vec<String> = menu.cards.iter().map(|c| c.title.clone()).collect();
     assert_eq!(titles, ranked[..6], "{step}: the Demo's picks");
+    // Every card has its drawn picture, with no network behind it.
+    for c in &menu.cards {
+        assert!(
+            !c.picture.icons.is_empty(),
+            "{step}: {} has a picture",
+            c.title
+        );
+    }
     for c in &menu.cards {
         assert_eq!(
             c.origin,
@@ -346,10 +354,10 @@ async fn the_demo_flow_on_a_clean_data_folder_with_no_agent() {
         0,
         "no Agent CLI appeared"
     );
-    for request in outside.lock().unwrap().iter() {
-        assert!(
-            request.contains("api.openverse.org"),
-            "only photo searches try the internet: {request}"
-        );
-    }
+    // Demo pictures need no network: the refusing proxy saw no request at all.
+    let outside = outside.lock().unwrap().clone();
+    assert!(
+        outside.is_empty(),
+        "Demo never tries the internet: {outside:?}"
+    );
 }

@@ -55,12 +55,7 @@ async fn add_to_week_locked(store: &Store, recipe_id: &str, week: &str) -> Resul
         },
         None => RecipeCard {
             label: None,
-            ..card_for(
-                &recipe.id,
-                &recipe.draft,
-                recipe.photo.clone(),
-                recipe.origin.clone(),
-            )
+            ..card_for(&recipe.id, &recipe.draft, recipe.origin.clone())
         },
     };
     add_card_locked(store, week, &card, CardSource::Person).await?;

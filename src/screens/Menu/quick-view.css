@@ -4,16 +4,14 @@
 .qv__hero {
   position: relative;
 }
-.qv__photo {
+.qv__picture {
   aspect-ratio: 16 / 9;
-  width: 100%;
 }
+/* The title sits on the panel under the picture, plum on white (ticket #104: never laid over the picture). */
 .qv__titles {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 16px 24px 18px;
-  background: color-mix(in srgb, var(--hf-ink) 82%, transparent);
-  color: var(--hf-bg);
+  padding: 20px 24px 0;
+  background: var(--hf-surface);
+  color: var(--hf-ink);
 }
 .qv__title {
   margin: 0;
@@ -27,6 +25,7 @@
 .qv__subtitle {
   margin: 6px 0 0;
   font-size: var(--hf-text-body);
+  color: var(--hf-muted);
 }
 
 .qv__body {
@@ -117,12 +116,15 @@
   margin: 0 0 12px;
 }
 
-/* Full-screen sheet: the photo is shorter so the actions show without scrolling. */
-.modal--sheet .qv__photo {
-  aspect-ratio: 4 / 3;
+/* Full-screen sheet: the picture is shorter so the actions show without scrolling. */
+.modal--sheet .qv__picture {
+  aspect-ratio: 2 / 1;
 }
 .modal--sheet .qv__title {
   font-size: var(--hf-text-h2);
+}
+.modal--sheet .qv__titles {
+  padding: 16px var(--hf-gutter) 0;
 }
 .modal--sheet .qv__body {
   padding: 16px var(--hf-gutter) 28px;

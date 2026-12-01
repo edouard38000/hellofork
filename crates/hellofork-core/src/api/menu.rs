@@ -4,7 +4,6 @@
 use super::Core;
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::menu::MenuWriter;
-use crate::photos::{PexelsKeyStore, PhotoClient};
 use crate::types::*;
 use crate::weeks;
 
@@ -73,7 +72,7 @@ impl Core {
             .await
     }
 
-    /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent, the store and the Photos service.
+    /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent and the store.
     async fn menu_writer(&self) -> Result<MenuWriter> {
         let store = self.store().await?.clone();
         let agent = store.settings().await?.agent.ok_or_else(|| {
@@ -83,8 +82,6 @@ impl Core {
             store,
             runner: self.agent_runner(),
             agent,
-            photos: Some(PhotoClient::shared().clone()),
-            pexels_key: self.pexels_key_store().load().ok().flatten(),
         })
     }
 }

@@ -1,0 +1,1025 @@
+//! Pictures (ticket #104): every ingredient's icon and every dish's picture, decided by the core from names alone,
+//! with no photo and no network call. The screens draw them from the bundled icon set in `src/assets/icons/`
+//! (a subset of Google's Noto Emoji, Apache-2.0; see the README there).
+//!
+//! - [`icon`]: an ingredient name → one icon. The name is read like the allergen table reads it
+//!   (`crate::allergens::words`: lowercased, accents dropped, each word singular), taking the longest [`TABLE`]
+//!   phrase at each word; the last phrase found wins, since English puts the thing last ("chicken broth" is a
+//!   broth, "corn tortillas" are tortillas). A name the table doesn't know gets [`GENERIC`].
+//! - [`dish`]: a card's title, subtitle and main protein → its [`DishPicture`]: the dish itself when the title
+//!   names one ("tacos", "curry"; never a bare container like a bowl, see [`CONTAINERS`]), then its main protein and the sides named, flavours last, at most [`MAX_ICONS`];
+//!   the background and rim take those ingredients' colours, and the arrangement's turn comes from a hash of the
+//!   title and subtitle. Every icon is a food those words name: a [`LOOKALIKE`] (zucchini drawn as a cucumber)
+//!   and the icons in [`NOT_ON_A_DISH`] (a jar, a shaker) never go on a dish.
+//! - [`recipe_picture`]: the same for a full Recipe, which falls back to its own main ingredients (heaviest
+//!   non-Pantry protein, vegetable, starch) when its words name no food. The store gives a card whose Recipe is
+//!   written the Recipe's picture, so a card and its Recipe always match, and the same Recipe always draws the
+//!   same picture.
+
+use std::collections::BTreeMap;
+
+use crate::allergens::words;
+use crate::types::{DishPicture, Ingredient, Recipe, RecipeCard, RecipeDraft, Unit};
+
+/// The icon of an ingredient the table doesn't know: a jar.
+pub const GENERIC: &str = "jar";
+/// The picture of a dish whose title names nothing the table knows: an empty plate.
+pub const PLATE: &str = "plate";
+/// Icons on one dish picture, at most.
+pub const MAX_ICONS: usize = 4;
+
+/// What an icon stands for, which orders a dish picture's icons: the dish first, flavours last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Role {
+    /// A whole dish ("taco", "soup"): drawn biggest when the title names it.
+    Dish,
+    Protein,
+    /// Vegetables, grains, bread, fruit, cheese.
+    Side,
+    /// Garlic, herbs, citrus, spices, sauces and the like: on the plate only when there's room.
+    Flavour,
+}
+
+/// One bundled icon: its name (`src/assets/icons/<name>.svg`), the Noto Emoji file it is
+/// (`emoji_u<codepoint>.svg`), the colour a dish picture takes from it, and its [`Role`].
+pub struct Icon {
+    pub name: &'static str,
+    pub noto: &'static str,
+    pub colour: &'static str,
+    pub role: Role,
+}
+
+const fn entry(name: &'static str, noto: &'static str, colour: &'static str, role: Role) -> Icon {
+    Icon {
+        name,
+        noto,
+        colour,
+        role,
+    }
+}
+
+use Role::{Dish, Flavour, Protein, Side};
+
+/// Every bundled icon. A test checks each has its file in `src/assets/icons/`, and each file is listed here.
+pub const ICONS: &[Icon] = &[
+    // ------------------------------------------------------------ Dishes
+    entry("taco", "1f32e", "#f2b544", Dish),
+    entry("burrito", "1f32f", "#e8c27a", Dish),
+    entry("burger", "1f354", "#c9803c", Dish),
+    entry("pizza", "1f355", "#e5553b", Dish),
+    entry("soup", "1f372", "#d9733f", Dish),
+    entry("curry", "1f35b", "#e0a030", Dish),
+    entry("salad", "1f957", "#6fb04a", Dish),
+    entry("stir_fry", "1f958", "#d98a3a", Dish),
+    entry("sandwich", "1f96a", "#e3b26a", Dish),
+    entry("dumpling", "1f95f", "#e9d7b4", Dish),
+    entry("kebab", "1f959", "#c98a4b", Dish),
+    entry("fries", "1f35f", "#f2c14e", Dish),
+    entry("sushi", "1f363", "#f08a6c", Dish),
+    entry("plate", "1f37d", "#b9c4cc", Dish),
+    // ------------------------------------------------------------ Proteins
+    entry("chicken", "1f357", "#d8924a", Protein),
+    entry("beef", "1f969", "#c2463c", Protein),
+    entry("meat", "1f356", "#b5603d", Protein),
+    entry("bacon", "1f953", "#d0574a", Protein),
+    entry("sausage", "1f32d", "#c66a3e", Protein),
+    entry("fish", "1f41f", "#5b9bd5", Protein),
+    entry("shrimp", "1f990", "#f08a5d", Protein),
+    entry("crab", "1f980", "#e2553e", Protein),
+    entry("egg", "1f95a", "#f3d58a", Protein),
+    entry("fried_egg", "1f373", "#f5c542", Protein),
+    entry("beans", "1fad8", "#b5653f", Protein),
+    // ------------------------------------------------------------ Sides
+    entry("cheese", "1f9c0", "#f4c542", Side),
+    entry("rice", "1f35a", "#e9e4d4", Side),
+    entry("pasta", "1f35d", "#e8b04a", Side),
+    entry("noodles", "1f35c", "#e9b25c", Side),
+    entry("bread", "1f35e", "#d39a55", Side),
+    entry("flatbread", "1fad3", "#e2b878", Side),
+    entry("potato", "1f954", "#c7955b", Side),
+    entry("sweet_potato", "1f360", "#c85e4a", Side),
+    entry("carrot", "1f955", "#ef7d2f", Side),
+    entry("broccoli", "1f966", "#4f9a3a", Side),
+    entry("tomato", "1f345", "#e2412f", Side),
+    entry("cucumber", "1f952", "#6aa84f", Side),
+    entry("bell_pepper", "1fad1", "#4caf50", Side),
+    entry("leafy_greens", "1f96c", "#63a844", Side),
+    entry("peas", "1fadb", "#7cb342", Side),
+    entry("corn", "1f33d", "#f2c230", Side),
+    entry("mushroom", "1f344_200d_1f7eb", "#a47551", Side),
+    entry("eggplant", "1f346", "#7b4f9d", Side),
+    entry("avocado", "1f951", "#8bbf4b", Side),
+    entry("olive", "1fad2", "#7c8c3a", Side),
+    entry("onion", "1f9c5", "#c58ab0", Side),
+    entry("apple", "1f34e", "#d9402f", Side),
+    entry("pear", "1f350", "#b9c94a", Side),
+    entry("orange", "1f34a", "#f39a2b", Side),
+    entry("pineapple", "1f34d", "#f2c94c", Side),
+    entry("mango", "1f96d", "#f6a93b", Side),
+    entry("peach", "1f351", "#f4a27a", Side),
+    entry("strawberry", "1f353", "#e23e4f", Side),
+    entry("blueberries", "1fad0", "#4a5fb5", Side),
+    entry("grapes", "1f347", "#8c4f9f", Side),
+    entry("banana", "1f34c", "#f5d547", Side),
+    entry("coconut", "1f965", "#8d6748", Side),
+    entry("cherries", "1f352", "#c62f3a", Side),
+    entry("milk", "1f95b", "#e8eef2", Side),
+    // ------------------------------------------------------------ Flavours
+    entry("garlic", "1f9c4", "#e9e0cf", Flavour),
+    entry("ginger", "1fada", "#d6a55c", Flavour),
+    entry("herbs", "1f33f", "#5fa04e", Flavour),
+    entry("chili", "1f336", "#d83a2e", Flavour),
+    entry("lemon", "1f34b", "#f5d33f", Flavour),
+    entry("lime", "1f34b_200d_1f7e9", "#8cc63f", Flavour),
+    entry("butter", "1f9c8", "#f6dc7c", Flavour),
+    entry("honey", "1f36f", "#e8a83a", Flavour),
+    entry("nuts", "1f95c", "#c99a5b", Flavour),
+    entry("grain", "1f33e", "#d9b860", Flavour),
+    entry("spice", "1f9c2", "#c9c3bb", Flavour),
+    entry("sauce", "1fad7", "#a9773f", Flavour),
+    entry("water", "1f4a7", "#5ab0e6", Flavour),
+    entry("jar", "1fad9", "#b8c6cc", Flavour),
+];
+
+/// Ingredient and dish phrases → icon names. A longer phrase wins over the words inside it ("peanut butter" is
+/// nuts, "sweet potato" a sweet potato). Phrases are read with [`words`], so "Tomatoes" matches "tomato".
+pub const TABLE: &[(&str, &str)] = &[
+    // ------------------------------------------------------------ Dishes
+    ("taco", "taco"),
+    ("burrito", "burrito"),
+    ("quesadilla", "burrito"),
+    ("enchilada", "burrito"),
+    ("wrap", "burrito"),
+    ("burger", "burger"),
+    ("pizza", "pizza"),
+    ("flatbread pizza", "pizza"),
+    ("soup", "soup"),
+    ("stew", "soup"),
+    ("chowder", "soup"),
+    ("chili con carne", "soup"),
+    ("curry", "curry"),
+    ("salad", "salad"),
+    ("slaw", "leafy_greens"),
+    ("stir fry", "stir_fry"),
+    ("skillet", "stir_fry"),
+    ("paella", "stir_fry"),
+    ("sandwich", "sandwich"),
+    ("panini", "sandwich"),
+    ("melt", "sandwich"),
+    ("dumpling", "dumpling"),
+    ("potsticker", "dumpling"),
+    ("kebab", "kebab"),
+    ("kabob", "kebab"),
+    ("kofta", "kebab"),
+    ("gyro", "kebab"),
+    ("shawarma", "kebab"),
+    ("souvlaki", "kebab"),
+    ("fry", "fries"),
+    ("french fry", "fries"),
+    ("sushi", "sushi"),
+    ("poke", "sushi"),
+    // ------------------------------------------------------------ Proteins
+    ("chicken", "chicken"),
+    ("turkey", "chicken"),
+    ("duck", "chicken"),
+    ("poultry", "chicken"),
+    ("beef", "beef"),
+    ("steak", "beef"),
+    ("sirloin", "beef"),
+    ("ribeye", "beef"),
+    ("brisket", "beef"),
+    ("bulgogi", "beef"),
+    ("pork", "meat"),
+    ("lamb", "meat"),
+    ("meatball", "meat"),
+    ("veal", "meat"),
+    ("carnita", "meat"),
+    ("bacon", "bacon"),
+    ("pancetta", "bacon"),
+    ("prosciutto", "bacon"),
+    ("ham", "bacon"),
+    ("chorizo", "sausage"),
+    ("sausage", "sausage"),
+    ("bratwurst", "sausage"),
+    ("hot dog", "sausage"),
+    ("fish", "fish"),
+    ("salmon", "fish"),
+    ("cod", "fish"),
+    ("tilapia", "fish"),
+    ("tuna", "fish"),
+    ("halibut", "fish"),
+    ("trout", "fish"),
+    ("haddock", "fish"),
+    ("mahi", "fish"),
+    ("snapper", "fish"),
+    ("sea bass", "fish"),
+    ("catfish", "fish"),
+    ("anchovy", "fish"),
+    ("sardine", "fish"),
+    ("shrimp", "shrimp"),
+    ("prawn", "shrimp"),
+    ("scallop", "shrimp"),
+    ("crab", "crab"),
+    ("lobster", "crab"),
+    ("mussel", "crab"),
+    ("clam", "crab"),
+    ("egg", "egg"),
+    ("fried egg", "fried_egg"),
+    ("baked egg", "egg"),
+    ("shakshuka", "egg"),
+    ("bean", "beans"),
+    ("chickpea", "beans"),
+    ("garbanzo", "beans"),
+    ("lentil", "beans"),
+    ("tofu", "beans"),
+    ("tempeh", "beans"),
+    ("edamame", "beans"),
+    ("hummus", "beans"),
+    ("falafel", "beans"),
+    // ------------------------------------------------------------ Dairy
+    ("cheese", "cheese"),
+    ("cheesy", "cheese"),
+    ("cheddar", "cheese"),
+    ("parmesan", "cheese"),
+    ("mozzarella", "cheese"),
+    ("feta", "cheese"),
+    ("halloumi", "cheese"),
+    ("ricotta", "cheese"),
+    ("goat cheese", "cheese"),
+    ("monterey jack", "cheese"),
+    ("pecorino", "cheese"),
+    ("gruyere", "cheese"),
+    ("brie", "cheese"),
+    ("paneer", "cheese"),
+    ("queso", "cheese"),
+    ("burrata", "cheese"),
+    ("milk", "milk"),
+    ("cream", "milk"),
+    ("sour cream", "milk"),
+    ("crema", "milk"),
+    ("yogurt", "milk"),
+    ("buttermilk", "milk"),
+    ("creme fraiche", "milk"),
+    ("half and half", "milk"),
+    ("tzatziki", "milk"),
+    ("raita", "milk"),
+    ("coconut milk", "milk"),
+    ("butter", "butter"),
+    ("ghee", "butter"),
+    // ------------------------------------------------------------ Grains and bread
+    ("rice", "rice"),
+    ("risotto", "rice"),
+    ("quinoa", "rice"),
+    ("couscous", "rice"),
+    ("farro", "rice"),
+    ("barley", "rice"),
+    ("bulgur", "rice"),
+    ("polenta", "corn"),
+    ("grits", "corn"),
+    ("pasta", "pasta"),
+    ("spaghetti", "pasta"),
+    ("linguine", "pasta"),
+    ("fettuccine", "pasta"),
+    ("penne", "pasta"),
+    ("rigatoni", "pasta"),
+    ("orzo", "pasta"),
+    ("macaroni", "pasta"),
+    ("gnocchi", "pasta"),
+    ("tortellini", "pasta"),
+    ("ravioli", "pasta"),
+    ("lasagna", "pasta"),
+    ("marinara pasta", "pasta"),
+    ("noodle", "noodles"),
+    ("ramen", "noodles"),
+    ("udon", "noodles"),
+    ("soba", "noodles"),
+    ("lo mein", "noodles"),
+    ("pad thai", "noodles"),
+    ("vermicelli", "noodles"),
+    ("bread", "bread"),
+    ("sourdough", "bread"),
+    ("toast", "bread"),
+    ("bun", "bread"),
+    ("roll", "bread"),
+    ("ciabatta", "bread"),
+    ("baguette", "bread"),
+    ("brioche", "bread"),
+    ("crouton", "bread"),
+    ("breadcrumb", "bread"),
+    ("panko", "bread"),
+    ("bread crumb", "bread"),
+    ("tortilla", "flatbread"),
+    ("pita", "flatbread"),
+    ("pita bread", "flatbread"),
+    ("naan", "flatbread"),
+    ("flatbread", "flatbread"),
+    ("lavash", "flatbread"),
+    ("tostada", "flatbread"),
+    ("flour", "grain"),
+    ("cornstarch", "grain"),
+    ("corn starch", "grain"),
+    ("oat", "grain"),
+    ("cornmeal", "grain"),
+    ("whole grain", "grain"),
+    // ------------------------------------------------------------ Vegetables
+    ("potato", "potato"),
+    ("hash brown", "potato"),
+    ("sweet potato", "sweet_potato"),
+    ("yam", "sweet_potato"),
+    ("carrot", "carrot"),
+    ("broccoli", "broccoli"),
+    ("broccolini", "broccoli"),
+    ("cauliflower", "broccoli"),
+    ("brussels sprout", "broccoli"),
+    ("tomato", "tomato"),
+    ("tomato paste", "tomato"),
+    ("tomato sauce", "tomato"),
+    ("marinara", "tomato"),
+    ("pico de gallo", "tomato"),
+    ("salsa", "tomato"),
+    ("cucumber", "cucumber"),
+    ("pickle", "cucumber"),
+    ("zucchini", "cucumber"),
+    ("courgette", "cucumber"),
+    ("bellpepper", "bell_pepper"),
+    ("bell pepper", "bell_pepper"),
+    ("poblano", "bell_pepper"),
+    ("spinach", "leafy_greens"),
+    ("kale", "leafy_greens"),
+    ("cabbage", "leafy_greens"),
+    ("lettuce", "leafy_greens"),
+    ("romaine", "leafy_greens"),
+    ("arugula", "leafy_greens"),
+    ("chard", "leafy_greens"),
+    ("collard", "leafy_greens"),
+    ("bok choy", "leafy_greens"),
+    ("greens", "leafy_greens"),
+    ("mixed green", "leafy_greens"),
+    ("kimchi", "leafy_greens"),
+    ("pea", "peas"),
+    ("snap pea", "peas"),
+    ("snow pea", "peas"),
+    ("green bean", "peas"),
+    ("asparagus", "peas"),
+    ("okra", "peas"),
+    ("corn", "corn"),
+    ("mushroom", "mushroom"),
+    ("cremini", "mushroom"),
+    ("shiitake", "mushroom"),
+    ("portobello", "mushroom"),
+    ("eggplant", "eggplant"),
+    ("aubergine", "eggplant"),
+    ("avocado", "avocado"),
+    ("guacamole", "avocado"),
+    ("olive", "olive"),
+    ("caper", "olive"),
+    ("onion", "onion"),
+    ("shallot", "onion"),
+    ("scallion", "onion"),
+    ("green onion", "onion"),
+    ("leek", "onion"),
+    ("chive", "onion"),
+    ("celery", "cucumber"),
+    ("radish", "jar"),
+    ("beet", "jar"),
+    ("squash", "sweet_potato"),
+    ("butternut", "sweet_potato"),
+    ("pumpkin", "sweet_potato"),
+    // ------------------------------------------------------------ Fruit
+    ("apple", "apple"),
+    ("pear", "pear"),
+    ("orange", "orange"),
+    ("clementine", "orange"),
+    ("pineapple", "pineapple"),
+    ("mango", "mango"),
+    ("peach", "peach"),
+    ("apricot", "peach"),
+    ("strawberry", "strawberry"),
+    ("raspberry", "strawberry"),
+    ("cranberry", "cherries"),
+    ("blueberry", "blueberries"),
+    ("grape", "grapes"),
+    ("raisin", "grapes"),
+    ("banana", "banana"),
+    ("coconut", "coconut"),
+    ("cherry", "cherries"),
+    ("pomegranate", "cherries"),
+    ("lemon", "lemon"),
+    ("lemony", "lemon"),
+    ("lime", "lime"),
+    // ------------------------------------------------------------ Flavours
+    ("garlic", "garlic"),
+    ("ginger", "ginger"),
+    ("lemongrass", "herbs"),
+    ("herb", "herbs"),
+    ("herbed", "herbs"),
+    ("basil", "herbs"),
+    ("cilantro", "herbs"),
+    ("parsley", "herbs"),
+    ("dill", "herbs"),
+    ("mint", "herbs"),
+    ("thyme", "herbs"),
+    ("rosemary", "herbs"),
+    ("sage", "herbs"),
+    ("tarragon", "herbs"),
+    ("oregano", "herbs"),
+    ("pesto", "herbs"),
+    ("chimichurri", "herbs"),
+    ("chili", "chili"),
+    ("chile", "chili"),
+    ("jalapeno", "chili"),
+    ("serrano", "chili"),
+    ("habanero", "chili"),
+    ("chipotle", "chili"),
+    ("sriracha", "chili"),
+    ("gochujang", "chili"),
+    ("harissa", "chili"),
+    ("honey", "honey"),
+    ("maple", "honey"),
+    ("maple syrup", "honey"),
+    ("syrup", "honey"),
+    ("agave", "honey"),
+    ("molasses", "honey"),
+    ("peanut", "nuts"),
+    ("peanut butter", "nuts"),
+    ("almond", "nuts"),
+    ("cashew", "nuts"),
+    ("walnut", "nuts"),
+    ("pecan", "nuts"),
+    ("pistachio", "nuts"),
+    ("pine nut", "nuts"),
+    ("hazelnut", "nuts"),
+    ("sesame", "spice"),
+    ("sesame seed", "spice"),
+    ("tahini", "jar"),
+    ("seed", "spice"),
+    ("salt", "spice"),
+    ("pepper", "spice"),
+    ("black pepper", "spice"),
+    ("peppercorn", "spice"),
+    ("pepper flake", "spice"),
+    ("paprika", "spice"),
+    ("cumin", "spice"),
+    ("coriander", "spice"),
+    ("turmeric", "spice"),
+    ("cinnamon", "spice"),
+    ("nutmeg", "spice"),
+    ("cayenne", "spice"),
+    ("powder", "spice"),
+    ("seasoning", "spice"),
+    ("spice", "spice"),
+    ("garam masala", "spice"),
+    ("za atar", "spice"),
+    ("sumac", "spice"),
+    ("bay leaf", "spice"),
+    ("dried oregano", "spice"),
+    ("dried thyme", "spice"),
+    ("dried basil", "spice"),
+    ("dried dill", "spice"),
+    ("italian seasoning", "spice"),
+    ("sugar", "spice"),
+    ("brown sugar", "spice"),
+    ("baking soda", "spice"),
+    ("baking powder", "spice"),
+    ("oil", "sauce"),
+    ("vinegar", "sauce"),
+    ("sauce", "sauce"),
+    ("soy sauce", "sauce"),
+    ("tamari", "sauce"),
+    ("broth", "sauce"),
+    ("stock", "sauce"),
+    ("wine", "sauce"),
+    ("mirin", "sauce"),
+    ("glaze", "sauce"),
+    ("dressing", "sauce"),
+    ("teriyaki", "sauce"),
+    ("water", "water"),
+    ("mayonnaise", "jar"),
+    ("mayo", "jar"),
+    ("aioli", "jar"),
+    ("mustard", "jar"),
+    ("miso", "jar"),
+    ("ketchup", "jar"),
+    ("jam", "jar"),
+    ("paste", "jar"),
+    ("chutney", "jar"),
+    ("relish", "jar"),
+];
+
+/// Table phrases whose icon only looks like the food (zucchini drawn as a cucumber, couscous as rice, a skillet as
+/// a stir-fry box). They give an ingredient row its icon, but never put an icon on a dish picture, where a person
+/// would read it as the dish's content.
+pub const LOOKALIKE: &[&str] = &[
+    "quesadilla",
+    "enchilada",
+    "skillet",
+    "paella",
+    "poke",
+    "meatball",
+    "cauliflower",
+    "brussels sprout",
+    "zucchini",
+    "courgette",
+    "celery",
+    "squash",
+    "butternut",
+    "pumpkin",
+    "yam",
+    "asparagus",
+    "okra",
+    "couscous",
+    "quinoa",
+    "farro",
+    "barley",
+    "bulgur",
+    "polenta",
+    "grits",
+    "kimchi",
+    "lemongrass",
+    "scallop",
+    "lobster",
+    "mussel",
+    "clam",
+    "maple",
+    "maple syrup",
+    "syrup",
+    "agave",
+    "molasses",
+    "raspberry",
+    "cranberry",
+    "pomegranate",
+    "apricot",
+    "clementine",
+];
+
+/// Icons that never go on a dish picture: they show no food a person would recognise there (a jar, a shaker, a
+/// pouring liquid, a sheaf, a glass of milk next to the plate, the plate itself).
+const NOT_ON_A_DISH: &[&str] = &[
+    GENERIC, "water", "spice", "sauce", "grain", "milk", PLATE, "bowl",
+];
+
+/// Icons that are only a container ("a bowl", "a plate", "a jar"): never the centre of a dish picture, since an
+/// empty container shows none of the dish's food. "Rice Bowl" centres its protein instead.
+pub const CONTAINERS: &[&str] = &[PLATE, GENERIC, "bowl"];
+
+/// A dish's base when its title names one ("Spinach Orzo", "Mushroom Risotto"): it takes the centre ahead of a
+/// main "protein" that is only a cheese.
+const BASES: &[&str] = &["pasta", "noodles", "rice"];
+
+/// Sides that are the dish's starch, which a Recipe's ingredient fallback takes after its vegetable.
+const STARCHES: &[&str] = &[
+    "rice",
+    "pasta",
+    "noodles",
+    "bread",
+    "flatbread",
+    "potato",
+    "sweet_potato",
+    "corn",
+];
+
+/// [`TABLE`] read once: each phrase's words → its icon name, and whether it is a [`LOOKALIKE`].
+fn phrases() -> &'static [(Vec<String>, &'static str, bool)] {
+    use std::sync::LazyLock;
+    static PHRASES: LazyLock<Vec<(Vec<String>, &'static str, bool)>> = LazyLock::new(|| {
+        let lookalike: Vec<Vec<String>> = LOOKALIKE.iter().map(|p| words(p)).collect();
+        let mut all: Vec<(Vec<String>, &'static str, bool)> = TABLE
+            .iter()
+            .map(|(phrase, name)| {
+                let w = words(phrase);
+                let like = lookalike.contains(&w);
+                (w, *name, like)
+            })
+            .collect();
+        // Longest first, so the first phrase matching at a word is the longest one there.
+        all.sort_by_key(|(w, _, _)| std::cmp::Reverse(w.len()));
+        all
+    });
+    &PHRASES
+}
+
+/// The words of a name or title, as the table reads them. "Peppers" alone are bell peppers (on a card, "with
+/// Charred Peppers"), while "pepper" is the spice.
+fn tokens(text: &str) -> Vec<String> {
+    let text = text.to_lowercase();
+    let marked: Vec<&str> = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    // "Peppers" alone, or after a colour, are bell peppers; "jalapeño peppers" and the like are chilies.
+    const HOT: &[&str] = &[
+        "chili",
+        "chile",
+        "chilli",
+        "jalapeno",
+        "jalapeño",
+        "chipotle",
+        "serrano",
+        "habanero",
+        "cayenne",
+        "thai",
+        "hot",
+    ];
+    let marked: Vec<&str> = marked
+        .iter()
+        .enumerate()
+        .map(|(k, w)| match *w {
+            "peppers" if k > 0 && HOT.contains(&marked[k - 1]) => "chili",
+            "peppers" => "bellpepper",
+            w => w,
+        })
+        .collect();
+    words(&marked.join(" "))
+}
+
+/// Every table phrase in `text`, left to right, the longest at each word: (icon name, is a lookalike).
+fn found(text: &str) -> Vec<(&'static str, bool)> {
+    let toks = tokens(text);
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < toks.len() {
+        let hit = phrases()
+            .iter()
+            .find(|(w, _, _)| toks[i..].starts_with(w.as_slice()));
+        match hit {
+            Some((w, name, like)) => {
+                out.push((*name, *like));
+                i += w.len();
+            }
+            None => i += 1,
+        }
+    }
+    out
+}
+
+/// Every icon `text` names, in reading order (lookalikes included): what an ingredient row can show.
+pub fn named(text: &str) -> Vec<&'static str> {
+    found(text).into_iter().map(|(n, _)| n).collect()
+}
+
+/// The icons `text` names that may go on a dish picture: no [`LOOKALIKE`], nothing in [`NOT_ON_A_DISH`].
+pub fn named_on_a_dish(text: &str) -> Vec<&'static str> {
+    found(text)
+        .into_iter()
+        .filter(|(n, like)| !like && !NOT_ON_A_DISH.contains(n))
+        .map(|(n, _)| n)
+        .collect()
+}
+
+/// The bundled icon with this name.
+pub fn by_name(name: &str) -> Option<&'static Icon> {
+    ICONS.iter().find(|i| i.name == name)
+}
+
+/// The icon an ingredient name shows, or `None` when the table knows none of its words.
+pub fn known_icon(name: &str) -> Option<&'static str> {
+    named(name).last().copied()
+}
+
+/// The icon an ingredient name shows: [`known_icon`], else [`GENERIC`] (a jar).
+pub fn icon(name: &str) -> &'static str {
+    known_icon(name).unwrap_or(GENERIC)
+}
+
+fn role(name: &str) -> Option<Role> {
+    by_name(name).map(|i| i.role)
+}
+
+/// About how heavy an ingredient line is, in grams: the nutrition table's weight when it knows the food, else a
+/// rough one from the unit. Only used to find a Recipe's main ingredients.
+fn grams(i: &Ingredient) -> f64 {
+    let Some(amount) = i.amount else { return 0.0 };
+    if let Some(g) = crate::nutrition::food_for(&i.name)
+        .and_then(|food| crate::nutrition::grams(food, amount, i.unit))
+    {
+        return g;
+    }
+    amount
+        * match i.unit {
+            Unit::G | Unit::Ml => 1.0,
+            Unit::Oz => 28.35,
+            Unit::FlOz => 29.6,
+            Unit::Lb => 453.6,
+            Unit::Cup => 240.0,
+            Unit::Tbsp => 15.0,
+            Unit::Tsp => 5.0,
+            Unit::Count => 100.0,
+            Unit::Clove => 5.0,
+            Unit::Can => 400.0,
+            Unit::Pinch | Unit::ToTaste => 0.0,
+        }
+}
+
+/// A Recipe's main ingredients as dish icons: its heaviest non-Pantry protein, then vegetable, then starch, then
+/// the rest by weight. What a Recipe's picture falls back to when its words name no food.
+fn main_ingredients(ingredients: &[Ingredient]) -> Vec<&'static str> {
+    let mut lines: Vec<(f64, usize, &'static str)> = ingredients
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| !i.pantry)
+        .filter_map(|(k, i)| {
+            // The line's own icon ("Chicken broth" is a broth, not chicken), when it may go on a dish.
+            let (name, like) = found(&i.name).last().copied()?;
+            (!like && !NOT_ON_A_DISH.contains(&name)).then(|| (grams(i), k, name))
+        })
+        .collect();
+    lines.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let heaviest = |want: &dyn Fn(&str) -> bool| lines.iter().map(|l| l.2).find(|n| want(n));
+    let mut out: Vec<&'static str> = Vec::new();
+    for pick in [
+        heaviest(&|n| role(n) == Some(Protein)),
+        heaviest(&|n| role(n) == Some(Side) && !STARCHES.contains(&n)),
+        heaviest(&|n| STARCHES.contains(&n)),
+    ]
+    .into_iter()
+    .flatten()
+    .chain(lines.iter().map(|l| l.2))
+    {
+        if !out.contains(&pick) {
+            out.push(pick);
+        }
+    }
+    out
+}
+
+/// A Menu card's picture from its title, subtitle and main protein (see the module docs).
+pub fn dish(title: &str, subtitle: &str, main_protein: &str) -> DishPicture {
+    dish_with(title, subtitle, main_protein, &[])
+}
+
+/// A full Recipe's picture: as [`dish`], falling back to its own main ingredients when its words name no food.
+pub fn recipe_picture(draft: &RecipeDraft) -> DishPicture {
+    dish_with(
+        &draft.title,
+        &draft.subtitle,
+        &draft.main_protein,
+        &draft.ingredients,
+    )
+}
+
+/// The picture from a dish's words, then its ingredients: the dish named in the title first, then the main
+/// protein, the other foods named, and flavours last, at most [`MAX_ICONS`]; every icon is a food the title,
+/// subtitle, main protein or ingredient list names.
+fn dish_with(
+    title: &str,
+    subtitle: &str,
+    main_protein: &str,
+    ingredients: &[Ingredient],
+) -> DishPicture {
+    // (role order, reading order, name): the dish named in the title, the main protein, then the rest.
+    let mut ranked: Vec<(u8, usize, &'static str)> = Vec::new();
+    fn add(ranked: &mut Vec<(u8, usize, &'static str)>, rank: u8, name: &'static str) {
+        if !ranked.iter().any(|(_, _, n)| *n == name) {
+            let at = ranked.len();
+            ranked.push((rank, at, name));
+        }
+    }
+    let role_rank = |name: &str, in_title: bool| match role(name) {
+        Some(Dish) if in_title => 0,
+        Some(Protein) => 2,
+        Some(Dish) | Some(Side) | None => 3,
+        Some(Flavour) => 4,
+    };
+    for name in named_on_a_dish(title) {
+        add(&mut ranked, role_rank(name, true), name);
+    }
+    // The main protein, ahead of any other food, behind the dish ("feta" or "halloumi" count too). A cheese
+    // "protein" yields to the base the title names: "Lemony Spinach Orzo" centres the orzo, not the feta.
+    if let Some(protein) = named_on_a_dish(main_protein).last().copied()
+        && matches!(role(protein), Some(Protein) | Some(Side))
+    {
+        let base = (role(protein) != Some(Protein))
+            .then(|| {
+                ranked
+                    .iter()
+                    .map(|(_, _, n)| *n)
+                    .find(|n| BASES.contains(n))
+            })
+            .flatten();
+        ranked.retain(|(_, _, n)| *n != protein && Some(*n) != base);
+        if let Some(base) = base {
+            add(&mut ranked, 1, base);
+        }
+        add(&mut ranked, 1, protein);
+    }
+    for name in named_on_a_dish(subtitle) {
+        add(&mut ranked, role_rank(name, false), name);
+    }
+    // Words that name only flavours, or nothing: the Recipe's own main ingredients.
+    if !ranked.iter().any(|(rank, _, _)| *rank < 4) {
+        for name in main_ingredients(ingredients) {
+            add(&mut ranked, 2, name);
+        }
+    }
+    ranked.sort_by_key(|(rank, at, _)| (*rank, *at));
+    let mut icons: Vec<String> = ranked
+        .iter()
+        .take(MAX_ICONS)
+        .map(|(_, _, n)| n.to_string())
+        .collect();
+    if icons.is_empty() {
+        icons.push(PLATE.to_string());
+    }
+
+    // Colours from the ingredients: the dish icon's own colour only when it is alone.
+    let colours: Vec<&str> = {
+        let ingredients: Vec<&str> = icons
+            .iter()
+            .filter_map(|n| by_name(n))
+            .filter(|i| i.role != Dish)
+            .map(|i| i.colour)
+            .collect();
+        if ingredients.is_empty() {
+            icons
+                .iter()
+                .filter_map(|n| by_name(n))
+                .map(|i| i.colour)
+                .collect()
+        } else {
+            ingredients
+        }
+    };
+    let first = colours.first().copied().unwrap_or("#b9c4cc");
+    let second = colours.get(1).copied().unwrap_or(first);
+    DishPicture {
+        icons,
+        background: mix(first, "#ffffff", 0.78),
+        accent: mix(second, "#000000", 0.08),
+        turn: (fnv1a(&format!(
+            "{}|{}",
+            tokens(title).join(" "),
+            tokens(subtitle).join(" ")
+        )) % 360) as u16,
+    }
+}
+
+/// A card's picture, worked out now (cards stored before ticket #104 have none). The store gives a card whose
+/// Recipe is written that Recipe's picture instead ([`recipe_picture`]), so the two always match.
+pub fn dress_card(card: &mut RecipeCard) {
+    card.picture = dish(&card.title, &card.subtitle, &card.main_protein);
+}
+
+/// A Recipe's picture and ingredient icons, worked out now.
+pub fn dress_recipe(recipe: &mut Recipe) {
+    let d = &recipe.draft;
+    recipe.picture = recipe_picture(d);
+    recipe.ingredient_icons = d
+        .ingredients
+        .iter()
+        .map(|i| (i.id.clone(), icon(&i.name).to_string()))
+        .collect::<BTreeMap<_, _>>();
+}
+
+/// `a` moved `t` of the way to `b` (0 = a, 1 = b), both "#rrggbb".
+fn mix(a: &str, b: &str, t: f64) -> String {
+    let rgb = |s: &str| {
+        let n = u32::from_str_radix(s.trim_start_matches('#'), 16).unwrap_or(0);
+        [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff].map(f64::from)
+    };
+    let (a, b) = (rgb(a), rgb(b));
+    let c: Vec<String> = (0..3)
+        .map(|k| format!("{:02x}", (a[k] + (b[k] - a[k]) * t).round() as u8))
+        .collect();
+    format!("#{}", c.concat())
+}
+
+/// FNV-1a, 32 bits: a small hash that never changes between builds or machines (std's hasher may).
+fn fnv1a(s: &str) -> u32 {
+    s.bytes().fold(0x811c_9dc5, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_thing_named_is_the_ingredient() {
+        for (name, want) in [
+            ("Boneless skinless chicken breasts", "chicken"),
+            ("Chicken broth", "sauce"),
+            ("Peanut butter", "nuts"),
+            ("Sweet potato", "sweet_potato"),
+            ("Russet potatoes", "potato"),
+            ("Corn tortillas", "flatbread"),
+            ("Frozen corn", "corn"),
+            ("Green bell pepper", "bell_pepper"),
+            ("Red peppers", "bell_pepper"),
+            ("Jalapeño peppers", "chili"),
+            ("Chipotle peppers in adobo", "chili"),
+            ("Black pepper", "spice"),
+            ("Red pepper flakes", "spice"),
+            ("Cherry tomatoes", "tomato"),
+            ("Green beans", "peas"),
+            ("Black beans", "beans"),
+            ("Pita bread", "flatbread"),
+            ("Jalapeño", "chili"),
+            ("Extra-firm tofu", "beans"),
+            ("Long-grain white rice", "rice"),
+            ("Whole grain mustard", "jar"),
+            ("Dried oregano", "spice"),
+            ("Fresh oregano", "herbs"),
+        ] {
+            assert_eq!(icon(name), want, "{name}");
+        }
+        assert_eq!(known_icon("Unobtainium"), None);
+        assert_eq!(icon("Unobtainium"), GENERIC);
+    }
+
+    #[test]
+    fn a_card_draws_its_dish_then_protein_then_sides() {
+        let p = dish(
+            "Crispy Cod Tacos",
+            "with Cabbage Slaw & Chipotle Mayo",
+            "cod",
+        );
+        assert_eq!(p.icons, ["taco", "fish", "leafy_greens", "chili"]);
+        // A bowl is a container: the protein takes the centre.
+        let p = dish(
+            "Chicken Fajita Rice Bowl",
+            "with Charred Peppers",
+            "chicken",
+        );
+        assert_eq!(p.icons, ["chicken", "rice", "bell_pepper"]);
+        // A cheese main yields to the base the title names; a cheese title keeps the cheese.
+        let p = dish("Lemony Spinach Orzo", "with Feta & Peas", "feta");
+        assert_eq!(p.icons[..2], ["pasta", "cheese"]);
+        let p = dish(
+            "Honey Garlic Chicken",
+            "with Roasted Broccoli & Jasmine Rice",
+            "chicken",
+        );
+        assert_eq!(p.icons, ["chicken", "broccoli", "rice", "honey"]);
+        // "Peppers" on a card are bell peppers.
+        let p = dish(
+            "Sheet Pan Halloumi",
+            "with Peppers & Herbed Couscous",
+            "halloumi",
+        );
+        // Couscous only looks like rice, so it stays off the picture.
+        assert_eq!(p.icons, ["cheese", "bell_pepper", "herbs"]);
+        assert!(p.background.starts_with('#') && p.background.len() == 7);
+        assert!(p.turn < 360);
+    }
+
+    #[test]
+    fn a_recipe_whose_words_name_no_food_draws_its_main_ingredients() {
+        let line = |name: &str, amount: f64, unit: Unit, pantry: bool| Ingredient {
+            id: name.into(),
+            name: name.into(),
+            amount: Some(amount),
+            unit,
+            pantry,
+            note: None,
+            contains: vec![],
+        };
+        let ingredients = [
+            line("Olive oil", 2.0, Unit::Tbsp, true),
+            line("Jasmine rice", 0.75, Unit::Cup, false),
+            line("Garlic", 3.0, Unit::Clove, false),
+            line("Broccoli florets", 8.0, Unit::Oz, false),
+            line("Pork tenderloin", 12.0, Unit::Oz, false),
+        ];
+        let p = dish_with("Grandma's Special", "with Her Sauce", "", &ingredients);
+        assert_eq!(p.icons, ["meat", "broccoli", "rice", "garlic"]);
+        // A broth is a broth, however heavy: it never makes the dish's protein.
+        let mut with_broth = ingredients.to_vec();
+        with_broth.push(line("Chicken broth", 2.0, Unit::Cup, false));
+        let p = dish_with("Grandma's Special", "", "", &with_broth);
+        assert_eq!(p.icons, ["meat", "broccoli", "rice", "garlic"]);
+        // A title naming only flavours still gets the mains, flavour last.
+        let p = dish_with("Garlic Delight", "", "", &ingredients);
+        assert_eq!(p.icons, ["meat", "broccoli", "rice", "garlic"]);
+    }
+
+    #[test]
+    fn nothing_known_is_a_plate() {
+        let p = dish("Grandma's Special", "", "veggie");
+        assert_eq!(p.icons, [PLATE]);
+        assert_eq!(p, dish("Grandma's Special", "", "veggie"));
+    }
+
+    #[test]
+    fn colours_mix_toward_white() {
+        assert_eq!(mix("#000000", "#ffffff", 0.5), "#808080");
+        assert_eq!(mix("#ff0000", "#ffffff", 0.0), "#ff0000");
+    }
+
+    #[test]
+    fn every_table_phrase_names_a_bundled_icon() {
+        for (phrase, name) in TABLE {
+            assert!(by_name(name).is_some(), "{phrase} → {name}");
+        }
+        for phrase in LOOKALIKE {
+            assert!(
+                TABLE.iter().any(|(p, _)| p == phrase),
+                "{phrase} is a table phrase"
+            );
+        }
+        let mut names: Vec<&str> = ICONS.iter().map(|i| i.name).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), ICONS.len(), "icon names are unique");
+    }
+}

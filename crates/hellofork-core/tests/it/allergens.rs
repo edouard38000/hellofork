@@ -147,7 +147,7 @@ fn a_recipes_allergens_are_the_union_of_its_ingredients() {
         "allergens": ["fish", "tree_nuts"], "utensils": [], "baseServings": 2, "ingredients": [],
         "nutrition": {"energyKcal": 500, "fatG": 1, "saturatedFatG": 1, "carbohydrateG": 1, "sugarG": 1,
             "dietaryFiberG": 1, "proteinG": 1, "cholesterolMg": 1, "sodiumMg": 1},
-        "steps": [], "photoQuery": "q"
+        "steps": []
     }))
     .unwrap();
     draft.ingredients = vec![

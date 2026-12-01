@@ -17,5 +17,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
+    // A test reads a stylesheet's text with `?raw` (the quick view's title contrast, ticket #104); other CSS stays
+    // out of the tests.
+    css: { include: [/\.css\?raw$/] },
   },
 });

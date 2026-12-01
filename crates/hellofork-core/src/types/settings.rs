@@ -14,7 +14,7 @@ pub enum CookieBrowser {
     Brave,
 }
 
-/// Everything onboarding and Settings choose, stored locally. The Pexels key itself is never sent back.
+/// Everything onboarding and Settings choose, stored locally.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -23,8 +23,6 @@ pub struct Settings {
     pub store: Option<Store>,
     /// Where Instacart delivers (US ZIP code), for the Store list.
     pub postal_code: Option<String>,
-    /// A Pexels key is saved (set with `settings.setPexelsKey`).
-    pub pexels_key_set: bool,
     /// Opt-in: let yt-dlp read this browser's cookies (Instagram).
     pub cookie_browser: Option<CookieBrowser>,
     /// Pantry items: ingredient names left out of the Order by default (editable).

@@ -30,7 +30,6 @@ export interface FakeStore {
   orders: Map<string, OrderResult>;
   jobs: Map<string, Job>;
   settings: Settings;
-  pexelsKey: string | null;
   companion: Companion;
   /** Links `settings.openExternal` was asked to open. */
   opened: string[];
@@ -52,7 +51,6 @@ export function createFakeStore(): FakeStore {
     orders: new Map([[f.orderResult.week, f.orderResult]]),
     jobs: new Map(f.jobs.map((j) => [j.id, j])),
     settings: f.settings,
-    pexelsKey: null,
     companion: { running: false, url: null, token: null, qrSvg: null, address: null, addresses: [] },
     opened: [],
     awake: false,

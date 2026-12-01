@@ -2,7 +2,7 @@
 //! scales it for 2/3/4/6 people ([`scale`]) and cook mode keeps the screen awake ([`awake`]).
 //!
 //! Writing a Recipe is a `recipe` Job: the card (title, time, calories, tags...) and the Plan (avoid-lists,
-//! notes) go into `prompts/recipe.v4.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
+//! notes) go into `prompts/recipe.v5.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
 //! Schema by the Agent runner (one retry with the error), then checked here for what a schema can't say
 //! (steps point at real ingredients, amounts present, nothing from the avoid-lists). The allergens are the core's,
 //! not the Agent's: [`crate::allergens::derive`] decides each ingredient's `contains` from its name and the
@@ -243,18 +243,15 @@ async fn run(store: &Store, runner: &AgentRunner, p: Prepared) -> Job {
 
     let result = async {
         let draft = write_draft(runner, agent, &card, plan.as_ref()).await?;
-        // Keep the photo: the card's, else one an earlier Recipe with this id had.
-        let photo = match card.photo.clone() {
-            Some(p) => Some(p),
-            None => store.recipe(&card.id).await?.and_then(|r| r.photo),
-        };
-        let recipe = Recipe {
+        let mut recipe = Recipe {
             id: card.id.clone(),
             draft,
-            photo,
+            picture: DishPicture::default(),
+            ingredient_icons: Default::default(),
             origin: card.origin.clone(),
             created_at: now(),
         };
+        crate::pictures::dress_recipe(&mut recipe);
         store.save_recipe(&recipe).await
     }
     .await;
@@ -350,7 +347,6 @@ pub fn prompt_for(card: &RecipeCard, plan: Option<&Plan>) -> String {
         ("tags", &list(&card.tags)),
         ("preferences", &words(&card.preferences)),
         ("main_protein", &card.main_protein),
-        ("photo_query", &card.photo_query),
         ("avoid_allergens", &avoid_allergens),
         ("avoid_ingredients", &avoid_ingredients),
         ("notes", &notes),
@@ -377,7 +373,6 @@ pub fn check_draft(
     draft.tags = card.tags.clone();
     draft.preferences = card.preferences.clone();
     draft.main_protein = card.main_protein.clone();
-    draft.photo_query = card.photo_query.clone();
     if draft.prep_minutes > draft.total_minutes {
         draft.prep_minutes = draft.total_minutes;
     }

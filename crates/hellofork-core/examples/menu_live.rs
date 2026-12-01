@@ -1,7 +1,7 @@
 //! Live check for Menu writing: saves a Plan, picks Claude Code (or `AGENT=codex|gemini`), calls `menu.writeMenu`
-//! for this week through the core API and polls `menu.getMenu` until the cards and photos are in, like the Menu
-//! screen does. Prints each card (title, protein, minutes, photo phrase, photo source) and writes
-//! `target/menu-live.json` and `target/menu-live.html` (the cards with their photos) to look at.
+//! for this week through the core API and polls `menu.getMenu` until the cards are in, like the Menu
+//! screen does. Prints each card (title, protein, minutes, the icons its picture draws) and writes
+//! `target/menu-live.json` to look at.
 //!
 //!     cargo run -p hellofork-core --example menu_live
 //!
@@ -74,35 +74,18 @@ async fn main() {
     if let Some(e) = job["error"].as_str() {
         println!("error: {e}");
     }
-    let mut html = String::from(
-        "<!doctype html><meta charset=utf-8><title>Menu live check</title><style>body{font:16px system-ui;\
-         margin:24px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}img{width:100%;\
-         aspect-ratio:3/2;object-fit:cover;border-radius:4px}h3{margin:8px 0 4px}p{margin:0;color:#555}</style><main>",
-    );
     for c in &menu.cards {
-        let source = c
-            .photo
-            .as_ref()
-            .map(|p| format!("{:?}", p.source))
-            .unwrap_or_else(|| "none".into());
         println!(
-            "- {} {} | {} | {} min | {} cal | photo \"{}\" → {}",
-            c.title, c.subtitle, c.main_protein, c.total_minutes, c.calories, c.photo_query, source
+            "- {} {} | {} | {} min | {} cal | picture {}",
+            c.title,
+            c.subtitle,
+            c.main_protein,
+            c.total_minutes,
+            c.calories,
+            c.picture.icons.join(", ")
         );
-        let img = c
-            .photo
-            .as_ref()
-            .and_then(|p| p.url.clone())
-            .map(|u| format!("<img src=\"{u}\">"))
-            .unwrap_or_default();
-        html.push_str(&format!(
-            "<section>{img}<h3>{}</h3><p>{}</p><p>{} min · {} cal · “{}”</p></section>",
-            c.title, c.subtitle, c.total_minutes, c.calories, c.photo_query
-        ));
     }
-    html.push_str("</main>");
     std::fs::create_dir_all("target").ok();
-    std::fs::write("target/menu-live.html", html).ok();
     std::fs::write(
         "target/menu-live.json",
         serde_json::to_string_pretty(&menu).unwrap(),

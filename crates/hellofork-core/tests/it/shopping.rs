@@ -77,9 +77,9 @@ fn recipe(id: &str, servings: u8, ingredients: Vec<Ingredient>) -> Recipe {
             nutrition_sources: Default::default(),
             agent_nutrition: None,
             steps: vec![],
-            photo_query: String::new(),
         },
-        photo: None,
+        picture: DishPicture::default(),
+        ingredient_icons: Default::default(),
         origin: Origin::Agent {
             agent: AgentKind::Claude,
         },

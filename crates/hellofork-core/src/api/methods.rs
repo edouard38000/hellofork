@@ -51,10 +51,9 @@ core_methods! {
     "agent.signIn" => sign_in_agent(kind: AgentKind);
     "agent.checkInstacart" => check_instacart(kind: AgentKind);
     "agent.listStores" => list_stores(kind: AgentKind, postal_code: String);
-    // Settings (tickets #3, #5, #6, #12)
+    // Settings (tickets #3, #5, #12)
     "settings.get" => get_settings();
     "settings.update" => update_settings(patch: SettingsPatch);
-    "settings.setPexelsKey" => set_pexels_key(key: Option<String>);
     "settings.openExternal" => open_external(url: String);
     // Plan/Menu (tickets #3, #8, #11, #112)
     "menu.getPlan" => get_plan();
@@ -81,8 +80,6 @@ core_methods! {
     "order.answer" => answer_order(job_id: String, answer: CartAnswer);
     "order.getResult" => get_order_result(week: WeekId);
     "order.storeList" => store_list(week: WeekId);
-    // Photos (ticket #6)
-    "photos.find" => find_photo(query: String);
     // Video import (ticket #12)
     "videoImport.start" => start_video_import(url: String, week: WeekId);
     "videoImport.list" => list_video_imports();
@@ -105,7 +102,6 @@ pub const DESKTOP_ONLY: &[&str] = &[
     "agent.checkInstacart",
     "agent.listStores",
     "settings.update",
-    "settings.setPexelsKey",
     "settings.openExternal",
     "menu.savePlan",
     "recipe.keepAwake",

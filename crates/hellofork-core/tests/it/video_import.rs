@@ -1,6 +1,6 @@
 //! Video import (ticket #12), offline: a video ffmpeg generates in the test, a fake yt-dlp that "downloads" it,
 //! and a fake Agent CLI (the script of `tests/common/mod.rs`). Covers the keyframes (lifted from the earlier recipe-video project's
-//! `media/tests/extract.rs`), a link that becomes a Recipe on the week's Menu with its dish frame, a video with no
+//! `media/tests/extract.rs`), a link that becomes a Recipe on the week's Menu with its picture, a video with no
 //! recipe, a failed download, and browser cookies read only when the Setting is on. Skipped without ffmpeg.
 #![cfg(unix)]
 
@@ -253,18 +253,16 @@ fn noodles() -> Value {
             {"index": 1, "text": "Cook the dried wheat noodles in a large pot of boiling water until tender. Drain.", "ingredientIds": ["i1"], "timerMinutes": 8},
             {"index": 2, "text": "In a large bowl, stir the garlic, chili crisp, soy sauce and rice vinegar together.", "ingredientIds": ["i2", "i3", "i4", "i5", "i9"], "timerMinutes": null},
             {"index": 3, "text": "Toss the noodles in the sauce and top with the scallions.", "ingredientIds": ["i1", "i6"], "timerMinutes": null}
-        ],
-        "photoQuery": "chili garlic noodles"
+        ]
     })
 }
 
-fn reading(dish_frame: &str) -> Value {
+fn reading() -> Value {
     json!({
         "outcome": "recipe",
         "reason": null,
         "foundIn": "caption",
         "recipe": noodles(),
-        "dishFrame": dish_frame,
     })
 }
 
@@ -302,13 +300,13 @@ fn step_labels_match_the_screens_rows() {
 }
 
 #[tokio::test]
-async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_dish_frame() {
+async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_picture() {
     if ffmpeg().is_none() {
         eprintln!("skipping: ffmpeg not installed");
         return;
     }
     let fakes = Fakes::new(info());
-    fakes.answer(None, &reading("kf_01.jpg"));
+    fakes.answer(None, &reading());
     let data = tempfile::tempdir().unwrap();
     let store = store_with_agent(None).await;
     let week = this_week();
@@ -342,7 +340,7 @@ async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_dish_frame() {
         }
     );
 
-    // The card on this week's Menu, ready, labelled, with the dish frame as its photo.
+    // The card on this week's Menu, ready, labelled, with the picture drawn from the Recipe.
     let menu = store.menu(&week).await.unwrap();
     assert_eq!(menu.status, MenuStatus::Ready);
     assert_eq!(menu.cards.len(), 1);
@@ -351,15 +349,14 @@ async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_dish_frame() {
     assert_eq!(card.label, Some(CardLabel::FromVideo));
     assert_eq!(card.recipe_status, RecipeStatus::Ready);
     assert_eq!(card.calories, 520);
-    let photo = card.photo.clone().unwrap();
-    assert_eq!(photo.source, PhotoSource::VideoFrame);
-    assert_eq!(
-        photo.file.as_deref(),
-        Some(format!("photos/{id}.jpg").as_str())
+    assert_eq!(card.picture, recipe.picture);
+    assert!(
+        card.picture.icons.contains(&"noodles".to_string()),
+        "{:?}",
+        card.picture
     );
-    assert_eq!(photo.source_url.as_deref(), Some(URL));
-    assert_eq!(recipe.photo, Some(photo.clone()));
-    assert!(data.path().join(photo.file.unwrap()).is_file());
+    // No frame is saved as a photo any more.
+    assert!(!data.path().join("photos").exists());
 
     // The Agent got the caption, the frames as files, and Read on the frames folder only: no web tool.
     let prompt = fakes.read("prompt.1");
@@ -395,7 +392,7 @@ async fn a_video_without_a_recipe_ends_as_no_recipe_and_adds_nothing() {
         &json!({
             "outcome": "no_recipe",
             "reason": "A restaurant review: nothing is cooked in the video.",
-            "foundIn": null, "recipe": null, "dishFrame": null,
+            "foundIn": null, "recipe": null,
         }),
     );
     let data = tempfile::tempdir().unwrap();
@@ -423,9 +420,9 @@ async fn an_answer_without_a_recipe_is_retried_once() {
     let fakes = Fakes::new(info());
     fakes.answer(
         Some(1),
-        &json!({"outcome": "recipe", "reason": null, "foundIn": "caption", "recipe": null, "dishFrame": null}),
+        &json!({"outcome": "recipe", "reason": null, "foundIn": "caption", "recipe": null}),
     );
-    fakes.answer(Some(2), &reading("nope.jpg"));
+    fakes.answer(Some(2), &reading());
     let data = tempfile::tempdir().unwrap();
     let store = store_with_agent(None).await;
 
@@ -435,9 +432,8 @@ async fn an_answer_without_a_recipe_is_retried_once() {
     assert_eq!(job.status, JobStatus::Done, "{job:?}");
     assert_eq!(fakes.agent_runs(), 2);
     assert!(fakes.read("prompt.2").contains("`recipe` is null"));
-    // An unknown frame name falls back to the last scene frame: still a photo.
     let card = &store.menu(&this_week()).await.unwrap().cards[0];
-    assert!(card.photo.is_some());
+    assert!(!card.picture.icons.is_empty());
 }
 
 #[tokio::test]
@@ -506,7 +502,7 @@ async fn browser_cookies_are_read_only_when_the_setting_is_on() {
         (Some(CookieBrowser::Firefox), Some("firefox")),
     ] {
         let fakes = Fakes::new(info());
-        fakes.answer(None, &reading("kf_00.jpg"));
+        fakes.answer(None, &reading());
         let data = tempfile::tempdir().unwrap();
         let store = store_with_agent(setting).await;
         let job = video::import_now(&store, &fakes.importer(data.path()), URL, &this_week())

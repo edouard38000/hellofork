@@ -80,7 +80,7 @@ pub fn contract() -> Value {
     add("StoreList", schema::<StoreList>());
     add("Store", schema::<Store>());
     add("StoreListing", schema::<StoreListing>());
-    add("Photo", schema::<Photo>());
+    add("DishPicture", schema::<DishPicture>());
     add("Settings", schema::<Settings>());
     add("SettingsPatch", schema::<SettingsPatch>());
     add("AgentStatus", schema::<AgentStatus>());

@@ -283,6 +283,7 @@ fn finish(line: Line, marks: &BoxMarks) -> BoxLine {
     BoxLine {
         checked: marks.checked.contains(&id),
         id,
+        icon: crate::pictures::icon(&line.name).to_string(),
         name: line.name,
         amount,
         unit,

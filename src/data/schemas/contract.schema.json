@@ -79,6 +79,40 @@
         ],
         "type": "string"
       },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
       "Menu": {
         "description": "One week's Menu: the cards on offer and the person's picks.",
         "properties": {
@@ -217,90 +251,6 @@
           }
         ]
       },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -354,19 +304,15 @@
           "origin": {
             "$ref": "#/$defs/Origin"
           },
-          "photo": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/Photo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`null` until the Photos service resolved `photoQuery`."
-          },
-          "photoQuery": {
-            "type": "string"
+          "picture": {
+            "$ref": "#/$defs/DishPicture",
+            "default": {
+              "accent": "",
+              "background": "",
+              "icons": [],
+              "turn": 0
+            },
+            "description": "The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,\nsubtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read."
           },
           "preferences": {
             "items": {
@@ -405,7 +351,6 @@
           "tags",
           "preferences",
           "mainProtein",
-          "photoQuery",
           "recipeStatus",
           "origin",
           "cooked"
@@ -638,6 +583,11 @@
             "minimum": 0,
             "type": "integer"
           },
+          "icon": {
+            "default": "",
+            "description": "The line's icon, a name from the bundled icon set (\"jar\" when the core's table doesn't know the name).\nWorked out by the core from `name` (`crate::pictures::icon`).",
+            "type": "string"
+          },
           "id": {
             "description": "Stable within the week (\"garlic|clove\").",
             "type": "string"
@@ -832,7 +782,7 @@
           },
           {
             "const": "upstream",
-            "description": "An outside service (Pexels, Openverse, Instacart through the Agent, yt-dlp, ffmpeg) failed.",
+            "description": "An outside service (Instacart through the Agent, yt-dlp, ffmpeg) failed.",
             "type": "string"
           },
           {
@@ -858,6 +808,42 @@
       "message"
     ],
     "title": "CoreError",
+    "type": "object"
+  },
+  "DishPicture": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+    "properties": {
+      "accent": {
+        "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+        "type": "string"
+      },
+      "background": {
+        "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+        "type": "string"
+      },
+      "icons": {
+        "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "turn": {
+        "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+        "format": "uint16",
+        "maximum": 65535,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "icons",
+      "background",
+      "accent",
+      "turn"
+    ],
+    "title": "DishPicture",
     "type": "object"
   },
   "Job": {
@@ -1114,6 +1100,40 @@
         ],
         "type": "string"
       },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
       "MenuStatus": {
         "description": "Where a week's Menu stands.",
         "oneOf": [
@@ -1183,90 +1203,6 @@
           }
         ]
       },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -1320,19 +1256,15 @@
           "origin": {
             "$ref": "#/$defs/Origin"
           },
-          "photo": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/Photo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`null` until the Photos service resolved `photoQuery`."
-          },
-          "photoQuery": {
-            "type": "string"
+          "picture": {
+            "$ref": "#/$defs/DishPicture",
+            "default": {
+              "accent": "",
+              "background": "",
+              "icons": [],
+              "turn": 0
+            },
+            "description": "The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,\nsubtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read."
           },
           "preferences": {
             "items": {
@@ -1371,7 +1303,6 @@
           "tags",
           "preferences",
           "mainProtein",
-          "photoQuery",
           "recipeStatus",
           "origin",
           "cooked"
@@ -1507,9 +1438,6 @@
           "mainProtein": {
             "type": "string"
           },
-          "photoQuery": {
-            "type": "string"
-          },
           "preferences": {
             "items": {
               "$ref": "#/$defs/Preference"
@@ -1542,8 +1470,7 @@
           "difficulty",
           "tags",
           "preferences",
-          "mainProtein",
-          "photoQuery"
+          "mainProtein"
         ],
         "type": "object"
       }
@@ -1867,6 +1794,40 @@
         ],
         "type": "string"
       },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
       "MenuStatus": {
         "description": "Where a week's Menu stands.",
         "oneOf": [
@@ -2023,90 +1984,6 @@
           }
         ]
       },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -2179,19 +2056,15 @@
           "origin": {
             "$ref": "#/$defs/Origin"
           },
-          "photo": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/Photo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`null` until the Photos service resolved `photoQuery`."
-          },
-          "photoQuery": {
-            "type": "string"
+          "picture": {
+            "$ref": "#/$defs/DishPicture",
+            "default": {
+              "accent": "",
+              "background": "",
+              "icons": [],
+              "turn": 0
+            },
+            "description": "The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,\nsubtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read."
           },
           "preferences": {
             "items": {
@@ -2230,7 +2103,6 @@
           "tags",
           "preferences",
           "mainProtein",
-          "photoQuery",
           "recipeStatus",
           "origin",
           "cooked"
@@ -2394,94 +2266,6 @@
       "picks"
     ],
     "title": "PastWeek",
-    "type": "object"
-  },
-  "Photo": {
-    "$defs": {
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      }
-    },
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-    "properties": {
-      "credit": {
-        "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-        "type": "string"
-      },
-      "creditUrl": {
-        "description": "The photographer's or the work's page, when there is one.",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "file": {
-        "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "height": {
-        "format": "uint32",
-        "minimum": 0,
-        "type": [
-          "integer",
-          "null"
-        ]
-      },
-      "license": {
-        "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "source": {
-        "$ref": "#/$defs/PhotoSource"
-      },
-      "sourceUrl": {
-        "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "url": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "width": {
-        "format": "uint32",
-        "minimum": 0,
-        "type": [
-          "integer",
-          "null"
-        ]
-      }
-    },
-    "required": [
-      "source",
-      "credit"
-    ],
-    "title": "Photo",
     "type": "object"
   },
   "Plan": {
@@ -2889,6 +2673,40 @@
         ],
         "type": "string"
       },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
       "Ingredient": {
         "description": "One ingredient line, for the Recipe's `baseServings`.",
         "properties": {
@@ -3035,90 +2853,6 @@
           }
         ]
       },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -3228,6 +2962,14 @@
       "id": {
         "type": "string"
       },
+      "ingredientIcons": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "default": {},
+        "description": "Each ingredient's icon by `Ingredient.id`: a name from the bundled icon set, \"jar\" for an ingredient the\ncore's table doesn't know. Worked out by the core on each read (`crate::pictures::icon`).",
+        "type": "object"
+      },
       "ingredients": {
         "items": {
           "$ref": "#/$defs/Ingredient"
@@ -3245,19 +2987,15 @@
       "origin": {
         "$ref": "#/$defs/Origin"
       },
-      "photo": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/Photo"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "photoQuery": {
-        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
-        "type": "string"
+      "picture": {
+        "$ref": "#/$defs/DishPicture",
+        "default": {
+          "accent": "",
+          "background": "",
+          "icons": [],
+          "turn": 0
+        },
+        "description": "The dish's picture, the same as its Menu card's. Worked out again by the core on each read\n(`crate::pictures`), so whatever was stored never counts."
       },
       "preferences": {
         "description": "The Plan preferences this Recipe fits (Menu filters use them).",
@@ -3322,7 +3060,6 @@
       "ingredients",
       "nutrition",
       "steps",
-      "photoQuery",
       "origin",
       "createdAt"
     ],
@@ -3394,6 +3131,40 @@
         ],
         "type": "string"
       },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
+      },
       "Origin": {
         "description": "Who wrote a Recipe.",
         "oneOf": [
@@ -3434,90 +3205,6 @@
               "sourceUrl"
             ],
             "type": "object"
-          }
-        ]
-      },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
           }
         ]
       },
@@ -3593,19 +3280,15 @@
       "origin": {
         "$ref": "#/$defs/Origin"
       },
-      "photo": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/Photo"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "`null` until the Photos service resolved `photoQuery`."
-      },
-      "photoQuery": {
-        "type": "string"
+      "picture": {
+        "$ref": "#/$defs/DishPicture",
+        "default": {
+          "accent": "",
+          "background": "",
+          "icons": [],
+          "turn": 0
+        },
+        "description": "The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,\nsubtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read."
       },
       "preferences": {
         "items": {
@@ -3644,7 +3327,6 @@
       "tags",
       "preferences",
       "mainProtein",
-      "photoQuery",
       "recipeStatus",
       "origin",
       "cooked"
@@ -3861,7 +3543,7 @@
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds\n`id`, `photo`, `origin` and `createdAt` to make a [`Recipe`].",
+    "description": "What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds\n`id`, `origin` and `createdAt` to make a [`Recipe`] (and works out its pictures on each read).",
     "properties": {
       "allergens": {
         "description": "Every major allergen in the Recipe: the union of its ingredients' `contains`, decided by the core\n(`crate::allergens`). The Agent sends [] and any list it sends is ignored.",
@@ -3896,10 +3578,6 @@
       "nutrition": {
         "$ref": "#/$defs/Nutrition",
         "description": "Per serving. Worked out by the core from the ingredients (`crate::nutrition`), each figure falling back to\nthe Agent's own where the core's table can't give it ([`Self::nutrition_sources`] says which)."
-      },
-      "photoQuery": {
-        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
-        "type": "string"
       },
       "preferences": {
         "description": "The Plan preferences this Recipe fits (Menu filters use them).",
@@ -3962,8 +3640,7 @@
       "baseServings",
       "ingredients",
       "nutrition",
-      "steps",
-      "photoQuery"
+      "steps"
     ],
     "title": "RecipeDraft",
     "type": "object"
@@ -4017,6 +3694,40 @@
           "hard"
         ],
         "type": "string"
+      },
+      "DishPicture": {
+        "description": "A Recipe's picture, drawn by the screens from what the core decides here (`crate::pictures::dish`): its icons\non a plate over a background in the dish's colours. Worked out from the Recipe's title, subtitle and main\nprotein, and its main ingredients when those name no food (`crate::pictures::recipe_picture`); a card whose\nRecipe is written shows that Recipe's picture, and the same Recipe always draws the same one.\nNo photo and no network call (ticket #104).",
+        "properties": {
+          "accent": {
+            "description": "The plate's rim colour, \"#rrggbb\": the next ingredient's colour.",
+            "type": "string"
+          },
+          "background": {
+            "description": "The background colour, \"#rrggbb\": a light tint of the first ingredient's colour.",
+            "type": "string"
+          },
+          "icons": {
+            "description": "1 to 4 icon names from the bundled set (`src/assets/icons/<name>.svg`), the first drawn biggest: the dish\nitself when the title names one (\"taco\", \"soup\"), then its main ingredients, each a food the recipe names.\n`[\"plate\"]` only when nothing the recipe names is known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "description": "How far the icons are turned around the plate, 0 to 359 degrees, from the title and subtitle, so two\nrecipes with the same ingredients still look different.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "icons",
+          "background",
+          "accent",
+          "turn"
+        ],
+        "type": "object"
       },
       "Ingredient": {
         "description": "One ingredient line, for the Recipe's `baseServings`.",
@@ -4164,90 +3875,6 @@
           }
         ]
       },
-      "Photo": {
-        "description": "A dish photo with its credit. Exactly one of `url` (a remote image) or `file` (a file in the app's data\nfolder, e.g. a video frame) is set; the front end turns `file` into a loadable URL through its transport.",
-        "properties": {
-          "credit": {
-            "description": "\"Photo by Jane Doe on Pexels\", \"“Tacos” by jdoe, CC BY 2.0\", \"Frame from the video\".",
-            "type": "string"
-          },
-          "creditUrl": {
-            "description": "The photographer's or the work's page, when there is one.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "file": {
-            "description": "Relative to the app's data folder, e.g. \"photos/r_7f3a.jpg\".",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "height": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "license": {
-            "description": "\"Pexels License\", \"CC BY 2.0\", ...",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "source": {
-            "$ref": "#/$defs/PhotoSource"
-          },
-          "sourceUrl": {
-            "description": "The page the photo was found on (Pexels/Openverse page, or the video link).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "width": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "source",
-          "credit"
-        ],
-        "type": "object"
-      },
-      "PhotoSource": {
-        "description": "Where a dish photo came from.",
-        "oneOf": [
-          {
-            "enum": [
-              "pexels",
-              "openverse"
-            ],
-            "type": "string"
-          },
-          {
-            "const": "video_frame",
-            "description": "A frame of the imported video (Video import).",
-            "type": "string"
-          }
-        ]
-      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -4362,6 +3989,14 @@
       "id": {
         "type": "string"
       },
+      "ingredientIcons": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "default": {},
+        "description": "Each ingredient's icon by `Ingredient.id`: a name from the bundled icon set, \"jar\" for an ingredient the\ncore's table doesn't know. Worked out by the core on each read (`crate::pictures::icon`).",
+        "type": "object"
+      },
       "ingredients": {
         "items": {
           "$ref": "#/$defs/Ingredient"
@@ -4385,19 +4020,15 @@
         "minimum": 0,
         "type": "integer"
       },
-      "photo": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/Photo"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "photoQuery": {
-        "description": "A stock-photo search phrase for the dish (\"honey garlic chicken with broccoli\").",
-        "type": "string"
+      "picture": {
+        "$ref": "#/$defs/DishPicture",
+        "default": {
+          "accent": "",
+          "background": "",
+          "icons": [],
+          "turn": 0
+        },
+        "description": "The dish's picture, the same as its Menu card's. Worked out again by the core on each read\n(`crate::pictures`), so whatever was stored never counts."
       },
       "preferences": {
         "description": "The Plan preferences this Recipe fits (Menu filters use them).",
@@ -4462,7 +4093,6 @@
       "ingredients",
       "nutrition",
       "steps",
-      "photoQuery",
       "origin",
       "createdAt",
       "people",
@@ -4622,7 +4252,7 @@
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "Everything onboarding and Settings choose, stored locally. The Pexels key itself is never sent back.",
+    "description": "Everything onboarding and Settings choose, stored locally.",
     "properties": {
       "agent": {
         "anyOf": [
@@ -4654,10 +4284,6 @@
       },
       "onboarded": {
         "description": "Onboarding finished.",
-        "type": "boolean"
-      },
-      "pexelsKeySet": {
-        "description": "A Pexels key is saved (set with `settings.setPexelsKey`).",
         "type": "boolean"
       },
       "postalCode": {
@@ -4696,7 +4322,6 @@
       }
     },
     "required": [
-      "pexelsKeySet",
       "staples",
       "defaultStaples",
       "onboarded"

@@ -20,6 +20,5 @@
   "steps": [
     {"index": 1, "title": "Cook the rice", "text": "Simmer the brown rice in water until tender.", "ingredientIds": ["i1"], "timerMinutes": 25},
     {"index": 2, "title": "Cook the carrots", "text": "Cook the carrots in the vegetable oil and serve over the rice.", "ingredientIds": ["i2", "i3"], "timerMinutes": null}
-  ],
-  "photoQuery": "rice and carrots"
+  ]
 }

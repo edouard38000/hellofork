@@ -46,9 +46,9 @@ Trade-off: a non-Claude agent may give a weaker Order step.
 Status: Accepted
 Decision: HelloFork copies a meal-kit service's flow, layout and data shape only. No meal-kit service recipes, photos, logo,
 fonts, prices or name in the product. Recipes are written by the person's agent to match their Plan, in a meal-kit service's
-recipe shape; dish photos come from Pexels (the person's own free key) or Openverse.
+recipe shape; dish pictures are drawn by HelloFork (ADR-007; until ticket #104, photos from Pexels or Openverse).
 Why: a meal-kit service's Terms of Use forbid scraping and reuse; the name is theirs.
-Trade-off: recipe quality depends on the person's agent; photos are stock, not the actual dish.
+Trade-off: recipe quality depends on the person's agent; a drawn picture shows the dish's ingredients, not the dish.
 
 ## ADR-006 Reuse before building: the earlier recipe-video project first
 Status: Accepted
@@ -57,6 +57,21 @@ rules before writing anything new, plus the open-source picks in `docs/research/
 untouched: code is copied in, with its origin noted in the PR.
 Why: Edouard (2026-11-30): "write the least code possible from what we already have".
 Trade-off: lifted code carries Albert Heijn and Belgian assumptions that tickets must strip.
+
+## ADR-007 Drawn dish pictures and bundled ingredient icons, no photo search
+Status: Accepted
+Decision: Every Dish picture is drawn as an SVG from the Recipe's own title, subtitle and main protein: the core
+(`crates/hellofork-core/src/pictures.rs`) picks up to four food icons, a background and an accent colour, and a turn,
+all from a hash of those words, and sends that as `DishPicture`; the screens draw it. Every icon on a dish is a food its words name (or, when they name none, its heaviest
+non-Pantry ingredients); lookalike icons (zucchini drawn as a cucumber) never go on a dish. Ingredients get an icon from
+the same table, or a generic jar. The icons are 73 Noto Emoji SVGs (Apache-2.0), bundled in `src/assets/icons/`
+with their licence. The Pexels and Openverse photo search, the Pexels key and the "Dish photos" setting are gone.
+Why: ticket #104 (spec #103): stock photos often showed another dish (HK-14), needed the network, and a busy photo
+made the quick view's title hard to read. Noto Emoji has the widest food set under a licence that allows bundling;
+OpenMoji (CC BY-SA, share-alike), Twemoji (CC BY, mixed licences on its forks) and Fluent Emoji (MIT, larger files)
+were looked at.
+Trade-off: a picture shows the dish's main ingredients, not the cooked dish; a food the table doesn't know gets the
+generic jar until the table learns it.
 
 <!--
 ## ADR-NNN <title>

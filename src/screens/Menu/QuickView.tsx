@@ -1,5 +1,5 @@
-// The Menu's quick view (ticket #61): a click on a card opens the Recipe over the Menu instead of leaving it. Photo
-// with title and subtitle, the meta row, description, allergens, ingredients for the Plan's people with the Pantry
+// The Menu's quick view (ticket #61): a click on a card opens the Recipe over the Menu instead of leaving it. The
+// dish's picture with the title and subtitle under it (ticket #104: on the panel, never over the picture), the meta row, description, allergens, ingredients for the Plan's people with the Pantry
 // split, nutrition, and the steps folded behind "See the steps"; Add / Remove, Swap and "Open the full recipe".
 // The open card sits in the Menu's URL (#/menu?week=…&view=<recipe id>), so Back closes it and a link reopens it.
 // A Recipe the Agent hasn't written yet shows the card's data and the "being written" note with Write it now.
@@ -7,12 +7,13 @@
 // page (recipeShared.tsx), so the two never disagree.
 import { useEffect, useState } from "react";
 import type { RecipeCard, RecipeId, WeekId } from "../../contract";
-import { isPhone, useAdapters } from "../../adapters";
+import { isPhone } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
-import { Photo, Spinner } from "../../ui/components";
+import { Spinner } from "../../ui/components";
+import { DishPicture } from "../../ui/pictures";
 import { AllergenBadges, IngredientLists, NutritionTable, RecipeMeta, StepText, WritingNote, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "../Recipe/recipe.css";
 import "./quick-view.css";
@@ -74,23 +75,21 @@ export function QuickView({
   onSwap: () => void;
   onClose: () => void;
 }) {
-  const { photos } = useAdapters();
   const state = useRecipe(card.id, week);
   const narrow = useNarrow();
   const [steps, setSteps] = useState(false);
   const { recipe, people } = state;
   // The card's status is read again while the Recipe is missing; fall back to the Menu's copy until it answers.
   const live = state.card ?? card;
-  const photo = recipe?.photo ?? card.photo;
 
   return (
     <Modal label={card.title} onClose={onClose} sheet={narrow || isPhone()} className="qv">
       <div className="qv__hero">
-        <Photo photo={photo} src={photo ? photos.src(photo) : null} alt={card.title} className="qv__photo" />
-        <div className="qv__titles">
-          <h2 className="qv__title">{card.title}</h2>
-          {card.subtitle ? <p className="qv__subtitle">{card.subtitle}</p> : null}
-        </div>
+        <DishPicture picture={recipe?.picture ?? card.picture} alt={card.title} className="qv__picture" />
+      </div>
+      <div className="qv__titles">
+        <h2 className="qv__title">{card.title}</h2>
+        {card.subtitle ? <p className="qv__subtitle">{card.subtitle}</p> : null}
       </div>
 
       <div className="qv__body">
@@ -131,7 +130,7 @@ export function QuickView({
                 <p className="muted qv__small">
                   For {people} people
                 </p>
-                <IngredientLists ingredients={recipe.ingredients} Sub="h4" />
+                <IngredientLists ingredients={recipe.ingredients} icons={recipe.ingredientIcons} Sub="h4" />
               </section>
               <section className="qv__section" aria-labelledby="qv-nut-title">
                 <h3 id="qv-nut-title">Nutrition Values</h3>

@@ -2,7 +2,6 @@
   "outcome": "recipe",
   "reason": null,
   "foundIn": "caption",
-  "dishFrame": "kf_00.jpg",
   "recipe": {
     "title": "One-Pan Lemon Rice",
     "subtitle": "with Scallions",
@@ -28,7 +27,6 @@
       {"index": 1, "title": "Toast the rice", "text": "Melt the butter in a medium pan and toast the long-grain rice.", "ingredientIds": ["i1", "i4"], "timerMinutes": 2},
       {"index": 2, "title": "Simmer", "text": "Add the vegetable broth and the lemon zest, cover and simmer.", "ingredientIds": ["i2", "i3"], "timerMinutes": 18},
       {"index": 3, "title": "Finish", "text": "Stir in the lemon juice and top with the scallions.", "ingredientIds": ["i3", "i5"], "timerMinutes": null}
-    ],
-    "photoQuery": "lemon rice"
+    ]
   }
 }

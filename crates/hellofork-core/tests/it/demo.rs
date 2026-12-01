@@ -2,7 +2,7 @@
 //! recipe checks as an Agent's drafts, scales, and keeps Fill List = Box − Pantry; the Demo Menu follows the Plan
 //! and is the same twice; a swap brings the next unused recipe; avoid-lists that leave too few recipes give a
 //! smaller Menu that says so; Demo never reaches Instacart; switching to a real Agent keeps the Plan and Pantry.
-//! No network (no Photos service: `photos: None`) and no Agent CLI: the runner's finder looks in an empty folder.
+//! No network (pictures are drawn locally) and no Agent CLI: the runner's finder looks in an empty folder.
 #![cfg(unix)]
 
 use std::collections::HashSet;
@@ -44,7 +44,8 @@ fn recipe(draft: &RecipeDraft) -> Recipe {
     Recipe {
         id: menu::recipe_id(&draft.title),
         draft: draft.clone(),
-        photo: None,
+        picture: DishPicture::default(),
+        ingredient_icons: Default::default(),
         origin: Origin::Agent {
             agent: AgentKind::Demo,
         },
@@ -71,8 +72,6 @@ async fn demo_writer(plan: &Plan) -> (tempfile::TempDir, MenuWriter) {
         store,
         runner,
         agent: AgentKind::Demo,
-        photos: None,
-        pexels_key: None,
     };
     (dir, w)
 }

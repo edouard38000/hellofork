@@ -3,7 +3,7 @@
 //   1. The screen list (`ScreenId`, `SCREENS`).
 //   2. The data types, named after GLOSSARY.md: Plan, Menu, Recipe, Ingredient, Box, Pantry item (a Box line with
 //      `pantry: true`), Store, Order, Agent, Phone companion, Video import.
-//   3. One adapter interface per service: Agent, Plan/Menu, Recipe, Box/Order, Photos, Video import,
+//   3. One adapter interface per service: Agent, Plan/Menu, Recipe, Box/Order, Video import,
 //      Phone companion, Settings (+ Jobs, shared by the long-running ones).
 //
 // The Rust core (crates/hellofork-core) mirrors every type with serde, so the JSON crosses unchanged.
@@ -32,7 +32,7 @@ export type ScreenId =
   | "past-weeks" //    Past weeks: earlier picks, cooked marks, Orders, re-add            (#11)
   | "video-import" //  Video import: paste a link, progress, result                       (#12)
   | "phone" //         Phone companion: "Open on your phone" QR code                      (#13)
-  | "settings"; //     Settings: Agent, Store, Plan, Pexels key, cookies, Pantry staples  (#5, #6, #12)
+  | "settings"; //     Settings: Agent, Store, Plan, cookies, Pantry staples              (#5, #12)
 
 export interface ScreenInfo {
   id: ScreenId;
@@ -319,23 +319,20 @@ export type AgentKind = "claude" | "codex" | "gemini" | "demo";
 /** Who wrote a Recipe. */
 export type Origin = { kind: "agent"; agent: AgentKind } | { kind: "video_import"; agent: AgentKind; sourceUrl: string };
 
-export type PhotoSource = "pexels" | "openverse" | "video_frame";
-
-/** A dish photo with credit. Exactly one of `url` (remote) or `file` (in the app's data folder) is set;
- *  `PhotosAdapter.src()` turns either into something an <img> can load. */
-export interface Photo {
-  url: string | null;
-  /** Relative to the app's data folder, e.g. "photos/r_7f3a.jpg". */
-  file: string | null;
-  width: number | null;
-  height: number | null;
-  source: PhotoSource;
-  /** "Photo by Jane Doe on Pexels". */
-  credit: string;
-  creditUrl: string | null;
-  /** The page the photo was found on, or the video link. */
-  sourceUrl: string | null;
-  license: string | null;
+/** A dish's picture (ticket #104), drawn on screen as an SVG card: the core works it out from the Recipe's title,
+ *  subtitle and main protein, and from its main ingredients when those words name no food, so the same Recipe always
+ *  draws the same picture, and no photo or network call is involved. A card whose Recipe is written holds that
+ *  Recipe's picture. */
+export interface DishPicture {
+  /** Up to 4 icon names from the bundled set (src/assets/icons), biggest first: the dish the title names, the main
+   *  protein, then sides and flavours, each a food the recipe names. ["plate"] only when nothing it names is known. */
+  icons: string[];
+  /** The card's background, "#rrggbb": a light tint of the first ingredient's colour. */
+  background: string;
+  /** The plate rim, "#rrggbb": the second ingredient's colour. */
+  accent: string;
+  /** How far the arrangement turns, in degrees (0-359), from a hash of the title and subtitle. */
+  turn: number;
 }
 
 /** What the Agent returns when it writes a Recipe (JSON Schema: `hellofork-dev schema RecipeDraft`). */
@@ -360,8 +357,6 @@ export interface RecipeDraft {
   ingredients: Ingredient[];
   nutrition: Nutrition;
   steps: Step[];
-  /** Stock-photo search phrase. */
-  photoQuery: string;
 }
 
 /** A full Recipe. */
@@ -372,7 +367,11 @@ export interface Recipe extends RecipeDraft {
   nutritionSources?: NutritionSources;
   /** The Agent's own per-serving figures, kept by the core as the fallback. */
   agentNutrition?: Nutrition | null;
-  photo: Photo | null;
+  /** The same picture as its Menu card (worked out by the core on each read). */
+  picture: DishPicture;
+  /** Each ingredient's icon by `Ingredient.id`: a name from src/assets/icons, "jar" when the core's table doesn't
+   *  know the ingredient (worked out by the core on each read). */
+  ingredientIcons: Record<string, string>;
   origin: Origin;
   createdAt: Timestamp;
 }
@@ -436,9 +435,8 @@ export interface RecipeCard {
   mainProtein: string;
   /** The card's label, or null (derived by the core when the Menu is read). */
   label: CardLabel | null;
-  /** null until the Photos service resolved `photoQuery`. */
-  photo: Photo | null;
-  photoQuery: string;
+  /** Its written Recipe's picture, else drawn from the card's title, subtitle and main protein (by the core). */
+  picture: DishPicture;
   recipeStatus: RecipeStatus;
   origin: Origin;
   /** Marked as cooked in this card's week. */
@@ -455,7 +453,6 @@ export interface RecipeCardDraft {
   tags: string[];
   preferences: Preference[];
   mainProtein: string;
-  photoQuery: string;
 }
 
 export interface MenuDraft {
@@ -518,6 +515,8 @@ export interface BoxLine {
   /** Stable within the week. */
   id: string;
   name: string;
+  /** The line's icon from src/assets/icons, worked out by the core from `name` ("jar" when it doesn't know it). */
+  icon: string;
   amount: number | null;
   unit: Unit;
   recipeIds: RecipeId[];
@@ -664,14 +663,13 @@ export interface ReachCheck {
 
 export type CookieBrowser = "chrome" | "safari" | "firefox" | "edge" | "brave";
 
-/** Stored locally. The Pexels key itself never comes back. */
+/** Stored locally. */
 export interface Settings {
   agent: AgentKind | null;
   reach: ReachCheck | null;
   store: Store | null;
   /** US ZIP code, for the Store list. */
   postalCode: string | null;
-  pexelsKeySet: boolean;
   /** Opt-in: yt-dlp reads this browser's cookies (Instagram). null = off. */
   cookieBrowser: CookieBrowser | null;
   /** Pantry staples: left out of the Order by default. */
@@ -844,14 +842,6 @@ export interface OrderAdapter {
   storeList(week: WeekId): Promise<StoreList>;
 }
 
-/** Photos: Pexels with the person's key, else Openverse. Ticket #6. */
-export interface PhotosAdapter {
-  /** photos.find: best landscape dish photo with credit, or null. */
-  find(query: string): Promise<Photo | null>;
-  /** Client-side: a loadable <img> src for a Photo (remote url, or a data-folder file via the transport). */
-  src(photo: Photo): string;
-}
-
 /** Video import: link → Recipe on a week's Menu. Ticket #12. */
 export interface VideoImportAdapter {
   /** videoImport.start: poll the job with `JobsAdapter.get`. */
@@ -874,14 +864,12 @@ export interface PhoneAdapter {
   status(): Promise<Companion>;
 }
 
-/** Settings: stored locally. Tickets #3, #5, #6, #12. */
+/** Settings: stored locally. Tickets #3, #5, #12. */
 export interface SettingsAdapter {
   /** settings.get */
   get(): Promise<Settings>;
   /** settings.update */
   update(patch: SettingsPatch): Promise<Settings>;
-  /** settings.setPexelsKey: null clears it. The key is never returned. */
-  setPexelsKey(key: string | null): Promise<Settings>;
   /** settings.openExternal: opens a link in the person's browser (checkout, connector setup, search links). */
   openExternal(url: string): Promise<void>;
 }
@@ -898,7 +886,6 @@ export interface Adapters {
   menu: MenuAdapter;
   recipe: RecipeAdapter;
   order: OrderAdapter;
-  photos: PhotosAdapter;
   videoImport: VideoImportAdapter;
   phone: PhoneAdapter;
   settings: SettingsAdapter;
@@ -917,7 +904,6 @@ export const CORE_METHODS = [
   "agent.listStores",
   "settings.get",
   "settings.update",
-  "settings.setPexelsKey",
   "settings.openExternal",
   "menu.getPlan",
   "menu.savePlan",
@@ -941,7 +927,6 @@ export const CORE_METHODS = [
   "order.answer",
   "order.getResult",
   "order.storeList",
-  "photos.find",
   "videoImport.start",
   "videoImport.list",
   "videoImport.addToBox",
@@ -956,6 +941,6 @@ export type CoreMethod = (typeof CORE_METHODS)[number];
 /** How a real adapter reaches the Rust core. Arguments are always one object of named parameters. */
 export interface Transport {
   call<T>(method: CoreMethod, args?: Record<string, unknown>): Promise<T>;
-  /** A loadable URL for a file in the app's data folder (photos). */
+  /** A loadable URL for a file in the app's data folder (`photos/`: video frames saved before ticket #104). */
   fileUrl(path: string): string;
 }

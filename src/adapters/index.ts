@@ -7,14 +7,13 @@ import { jobs } from "./jobs";
 import { menu } from "./menu";
 import { order } from "./order";
 import { phone } from "./phone";
-import { photos } from "./photos";
 import { recipe } from "./recipe";
 import { settings } from "./settings";
 import { videoImport } from "./video-import";
 
 export { isPhone } from "./transport";
 
-export const adapters: Adapters = { agent, menu, recipe, order, photos, videoImport, phone, settings, jobs };
+export const adapters: Adapters = { agent, menu, recipe, order, videoImport, phone, settings, jobs };
 
 const AdaptersContext = createContext<Adapters>(adapters);
 

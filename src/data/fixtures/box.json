@@ -10,6 +10,7 @@
     {
       "id": "boneless skinless chicken breasts|oz",
       "name": "Boneless skinless chicken breasts",
+      "icon": "chicken",
       "amount": 12,
       "unit": "oz",
       "recipeIds": [
@@ -25,6 +26,7 @@
     {
       "id": "jasmine rice|cup",
       "name": "Jasmine rice",
+      "icon": "rice",
       "amount": 0.75,
       "unit": "cup",
       "recipeIds": [
@@ -40,6 +42,7 @@
     {
       "id": "broccoli florets|oz",
       "name": "Broccoli florets",
+      "icon": "broccoli",
       "amount": 8,
       "unit": "oz",
       "recipeIds": [
@@ -55,6 +58,7 @@
     {
       "id": "garlic|clove",
       "name": "Garlic",
+      "icon": "garlic",
       "amount": 5,
       "unit": "clove",
       "recipeIds": [
@@ -71,6 +75,7 @@
     {
       "id": "honey|tbsp",
       "name": "Honey",
+      "icon": "honey",
       "amount": 2,
       "unit": "tbsp",
       "recipeIds": [
@@ -86,6 +91,7 @@
     {
       "id": "soy sauce|tbsp",
       "name": "Soy sauce",
+      "icon": "sauce",
       "amount": 2,
       "unit": "tbsp",
       "recipeIds": [
@@ -101,6 +107,7 @@
     {
       "id": "rice vinegar|tbsp",
       "name": "Rice vinegar",
+      "icon": "sauce",
       "amount": 1,
       "unit": "tbsp",
       "recipeIds": [
@@ -116,6 +123,7 @@
     {
       "id": "scallions|count",
       "name": "Scallions",
+      "icon": "onion",
       "amount": 2,
       "unit": "count",
       "recipeIds": [
@@ -131,6 +139,7 @@
     {
       "id": "cornstarch|tsp",
       "name": "Cornstarch",
+      "icon": "grain",
       "amount": 1,
       "unit": "tsp",
       "recipeIds": [
@@ -146,6 +155,7 @@
     {
       "id": "sweet potato|count",
       "name": "Sweet potato",
+      "icon": "sweet_potato",
       "amount": 1,
       "unit": "count",
       "recipeIds": [
@@ -161,6 +171,7 @@
     {
       "id": "black beans|can",
       "name": "Black beans",
+      "icon": "beans",
       "amount": 1,
       "unit": "can",
       "recipeIds": [
@@ -176,6 +187,7 @@
     {
       "id": "flour tortillas|count",
       "name": "Flour tortillas",
+      "icon": "flatbread",
       "amount": 6,
       "unit": "count",
       "recipeIds": [
@@ -191,6 +203,7 @@
     {
       "id": "red onion|count",
       "name": "Red onion",
+      "icon": "onion",
       "amount": 1,
       "unit": "count",
       "recipeIds": [
@@ -206,6 +219,7 @@
     {
       "id": "limes|count",
       "name": "Limes",
+      "icon": "lime",
       "amount": 2,
       "unit": "count",
       "recipeIds": [
@@ -221,6 +235,7 @@
     {
       "id": "sour cream|tbsp",
       "name": "Sour cream",
+      "icon": "milk",
       "amount": 4,
       "unit": "tbsp",
       "recipeIds": [
@@ -236,6 +251,7 @@
     {
       "id": "shredded monterey jack cheese|oz",
       "name": "Shredded Monterey Jack cheese",
+      "icon": "cheese",
       "amount": 2,
       "unit": "oz",
       "recipeIds": [
@@ -251,6 +267,7 @@
     {
       "id": "cilantro|oz",
       "name": "Cilantro",
+      "icon": "herbs",
       "amount": 0.25,
       "unit": "oz",
       "recipeIds": [
@@ -266,6 +283,7 @@
     {
       "id": "chili powder|tsp",
       "name": "Chili powder",
+      "icon": "spice",
       "amount": 2,
       "unit": "tsp",
       "recipeIds": [
@@ -281,6 +299,7 @@
     {
       "id": "ground cumin|tsp",
       "name": "Ground cumin",
+      "icon": "spice",
       "amount": 1,
       "unit": "tsp",
       "recipeIds": [
@@ -296,6 +315,7 @@
     {
       "id": "skin-on salmon fillets|oz",
       "name": "Skin-on salmon fillets",
+      "icon": "fish",
       "amount": 10,
       "unit": "oz",
       "recipeIds": [
@@ -311,6 +331,7 @@
     {
       "id": "orzo|cup",
       "name": "Orzo",
+      "icon": "pasta",
       "amount": 0.75,
       "unit": "cup",
       "recipeIds": [
@@ -326,6 +347,7 @@
     {
       "id": "green beans|oz",
       "name": "Green beans",
+      "icon": "peas",
       "amount": 6,
       "unit": "oz",
       "recipeIds": [
@@ -341,6 +363,7 @@
     {
       "id": "lemon|count",
       "name": "Lemon",
+      "icon": "lemon",
       "amount": 1,
       "unit": "count",
       "recipeIds": [
@@ -356,6 +379,7 @@
     {
       "id": "butter|tbsp",
       "name": "Butter",
+      "icon": "butter",
       "amount": 2,
       "unit": "tbsp",
       "recipeIds": [
@@ -371,6 +395,7 @@
     {
       "id": "grated parmesan cheese|cup",
       "name": "Grated Parmesan cheese",
+      "icon": "cheese",
       "amount": 0.25,
       "unit": "cup",
       "recipeIds": [
@@ -386,6 +411,7 @@
     {
       "id": "chicken broth|fl_oz",
       "name": "Chicken broth",
+      "icon": "sauce",
       "amount": 4,
       "unit": "fl_oz",
       "recipeIds": [
@@ -401,6 +427,7 @@
     {
       "id": "fresh dill|tbsp",
       "name": "Fresh dill",
+      "icon": "herbs",
       "amount": 1,
       "unit": "tbsp",
       "recipeIds": [
@@ -416,6 +443,7 @@
     {
       "id": "olive oil|tbsp",
       "name": "Olive oil",
+      "icon": "sauce",
       "amount": 4,
       "unit": "tbsp",
       "recipeIds": [
@@ -433,6 +461,7 @@
     {
       "id": "salt|to_taste",
       "name": "Salt",
+      "icon": "spice",
       "amount": null,
       "unit": "to_taste",
       "recipeIds": [
@@ -450,6 +479,7 @@
     {
       "id": "black pepper|to_taste",
       "name": "Black pepper",
+      "icon": "spice",
       "amount": null,
       "unit": "to_taste",
       "recipeIds": [
@@ -465,6 +495,7 @@
     {
       "id": "sugar|tsp",
       "name": "Sugar",
+      "icon": "spice",
       "amount": 1,
       "unit": "tsp",
       "recipeIds": [
@@ -480,6 +511,7 @@
     {
       "id": "red pepper flakes|pinch",
       "name": "Red pepper flakes",
+      "icon": "spice",
       "amount": 1,
       "unit": "pinch",
       "recipeIds": [

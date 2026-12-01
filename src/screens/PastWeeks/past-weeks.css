@@ -1,5 +1,5 @@
 /* Past weeks (ticket #11): one section per earlier week, a 3-column card grid like the Menu's, a "Cooked" mark on
-   the photo. Card shape lifted from the earlier recipe-video project's Home recipe card (.rcard), tokens from src/styles.css. */
+   the picture. Card shape lifted from the earlier recipe-video project's Home recipe card (.rcard), tokens from src/styles.css. */
 
 .past {
   display: grid;
@@ -99,16 +99,8 @@
 .pcard__media {
   position: relative;
 }
-.pcard__photo {
+.pcard__picture {
   aspect-ratio: 16 / 10;
-  width: 100%;
-  display: block;
-  background: var(--hf-sunk);
-}
-.pcard__photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .pcard__cooked {
   position: absolute;

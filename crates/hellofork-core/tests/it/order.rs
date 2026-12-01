@@ -482,6 +482,7 @@ fn line(name: &str, phrase: &str, amount: Option<f64>, unit: Unit, pantry: bool)
     BoxLine {
         id: format!("{name}|{unit:?}").to_lowercase(),
         name: name.into(),
+        icon: String::new(),
         amount,
         unit,
         recipe_ids: vec!["r_1".into()],

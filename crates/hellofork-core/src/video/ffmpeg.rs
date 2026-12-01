@@ -351,8 +351,7 @@ fn parse_scene_scores(raw: &str) -> Vec<(f64, f64)> {
 /// The opening frame plus the strongest scene changes, at most `cap`, no two within [`MIN_GAP_S`], in time
 /// order.
 fn pick_scene_times(scenes: &[(f64, f64)], cap: usize) -> Vec<f64> {
-    // The opening and the last shot always count: the last shot is usually the finished dish, the dish
-    // photo's best frame.
+    // The opening and the last shot always count: the last shot is usually the finished dish.
     let last = scenes.iter().map(|&(t, _)| t).max_by(f64::total_cmp);
     let mut ranked: Vec<(f64, f64)> = std::iter::once((0.0, f64::INFINITY))
         .chain(last.map(|t| (t, f64::INFINITY)))

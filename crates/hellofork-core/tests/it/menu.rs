@@ -1,5 +1,5 @@
 //! Menu writing and swaps (ticket #8) against a fake Agent CLI (the shell-script fake of
-//! tests/common/mod.rs) and a local stand-in for Openverse: Plan in, valid cards out with photos, the
+//! tests/common/mod.rs): Plan in, valid cards out with their drawn pictures, the
 //! avoid-list in the prompt, picks surviving a swap, failures ending the job.
 #![cfg(unix)]
 
@@ -8,11 +8,9 @@ use std::time::Duration;
 
 use hellofork_core::agent::{AgentRunner, Finder};
 use hellofork_core::menu::{self, MenuWriter};
-use hellofork_core::photos::PhotoClient;
 use hellofork_core::types::*;
 use hellofork_core::{ErrorCode, Store, weeks};
 use serde_json::json;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::common::link_agent;
 
@@ -93,7 +91,6 @@ fn card(title: &str, protein: &str, minutes: u32) -> serde_json::Value {
         "tags": ["Quick"],
         "preferences": ["meat_and_veggies"],
         "mainProtein": protein,
-        "photoQuery": format!("{} plate", title.to_lowercase()),
     })
 }
 
@@ -110,45 +107,13 @@ fn six_cards() -> String {
     .to_string()
 }
 
-/// A stand-in for Openverse: every request gets the fixture search answer.
-async fn openverse() -> String {
-    let body = include_str!("../fixtures/photos/openverse_search.json");
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    tokio::spawn(async move {
-        loop {
-            let Ok((mut sock, _)) = listener.accept().await else {
-                return;
-            };
-            tokio::spawn(async move {
-                let mut buf = vec![0u8; 8192];
-                let _ = sock.read(&mut buf).await;
-                let reply = format!(
-                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = sock.write_all(reply.as_bytes()).await;
-            });
-        }
-    });
-    base
-}
-
-async fn writer(fake: &Fake, photos: bool) -> MenuWriter {
+async fn writer(fake: &Fake) -> MenuWriter {
     let store = Store::in_memory().await.unwrap();
     store.save_plan(&plan()).await.unwrap();
-    let photos = if photos {
-        let base = openverse().await;
-        Some(PhotoClient::new(&base, &base))
-    } else {
-        None
-    };
     MenuWriter {
         store,
         runner: fake.runner(),
         agent: AgentKind::Claude,
-        photos,
-        pexels_key: None,
     }
 }
 
@@ -172,7 +137,7 @@ fn this_week() -> String {
 async fn the_agent_writes_a_menu_from_the_plan() {
     let fake = Fake::new();
     fake.answer(1, &six_cards());
-    let w = writer(&fake, true).await;
+    let w = writer(&fake).await;
     let week = this_week();
     // Hold the answer so the job is still writing when the second press comes.
     std::fs::write(fake.path().join("hold"), "").unwrap();
@@ -196,14 +161,14 @@ async fn the_agent_writes_a_menu_from_the_plan() {
     let done = finish(&w.store, &job.id).await;
     assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
 
-    // The prompt carries the Plan, its avoid-list and the photo phrase rule.
+    // The prompt carries the Plan, its avoid-list and the picture rule.
     let prompt = fake.prompt(1);
     assert!(prompt.contains("Write 6 recipe cards"));
     assert!(prompt.contains("Never use: peanuts, mushrooms"));
     assert!(prompt.contains("Meat & Veggies"));
     assert!(prompt.contains("We like it a little spicy."));
-    assert!(prompt.contains("dish type plus its main ingredient"));
-    assert!(prompt.contains("\"photoQuery\""), "the MenuDraft schema");
+    assert!(prompt.contains("draws each card's picture"));
+    assert!(!prompt.contains("photo"), "no photo search phrase any more");
 
     let menu = w.store.menu(&week).await.unwrap();
     assert_eq!(menu.status, MenuStatus::Ready);
@@ -231,13 +196,21 @@ async fn the_agent_writes_a_menu_from_the_plan() {
                 agent: AgentKind::Claude
             }
         );
-        let photo = c.photo.as_ref().expect("every card got a photo");
-        assert_eq!(photo.source, PhotoSource::Openverse);
+        assert!(!c.picture.icons.is_empty(), "every card gets a picture");
     }
     // 25 minutes: quick; 30 minutes and 620 calories: light.
     assert_eq!(menu.cards[1].label, Some(CardLabel::Quick));
     assert_eq!(menu.cards[0].label, Some(CardLabel::Light));
-    assert_eq!(menu.cards[0].photo_query, "honey garlic chicken plate");
+    // Drawn from the card itself: the same card always draws the same picture.
+    assert_eq!(
+        menu.cards[0].picture,
+        hellofork_core::pictures::dish(
+            "Honey Garlic Chicken",
+            "with Garlic Green Beans & Lemon Rice",
+            "chicken"
+        )
+    );
+    assert_eq!(menu.cards[0].picture.icons[0], "chicken");
 
     // Picks persist through storage.
     let picks = vec![menu.cards[0].id.clone(), menu.cards[2].id.clone()];
@@ -257,7 +230,7 @@ async fn a_swap_replaces_one_card_and_keeps_its_pick() {
         2,
         &json!({"cards": [card("Lemon Herb Cod", "cod", 25)]}).to_string(),
     );
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
     let week = weeks::shift(&this_week(), 4).unwrap();
     let job = w.start_menu(&week).await.unwrap();
@@ -301,7 +274,7 @@ async fn a_swap_that_repeats_the_menu_fails_and_changes_nothing() {
         2,
         &json!({"cards": [card("Turkey Chili", "turkey", 40)]}).to_string(),
     );
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
     let week = weeks::shift(&this_week(), 5).unwrap();
     let job = w.start_menu(&week).await.unwrap();
@@ -320,7 +293,7 @@ async fn an_unusable_answer_fails_the_menu() {
     let fake = Fake::new();
     fake.answer(1, "Sorry, I can't.");
     fake.answer(2, "Still no.");
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     let week = this_week();
     let job = w.start_menu(&week).await.unwrap();
     let done = finish(&w.store, &job.id).await;
@@ -335,7 +308,7 @@ async fn an_unusable_answer_fails_the_menu() {
 #[tokio::test]
 async fn no_plan_no_menu_and_no_past_weeks() {
     let fake = Fake::new();
-    let mut w = writer(&fake, false).await;
+    let mut w = writer(&fake).await;
     let past = weeks::shift(&this_week(), -1).unwrap();
     let err = w.start_menu(&past).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::Invalid);
@@ -352,7 +325,7 @@ async fn no_plan_no_menu_and_no_past_weeks() {
 async fn a_menu_left_writing_by_a_closed_app_becomes_failed() {
     let fake = Fake::new();
     fake.answer(1, &six_cards());
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     let week = this_week();
     // As the last run of the app left it: a writing Menu whose job no longer runs.
     let job = Job {
@@ -408,7 +381,7 @@ async fn a_new_menu_keeps_the_cards_the_person_brought_and_their_picks() {
     let fake = Fake::new();
     fake.answer(1, &six_cards());
     fake.answer(2, &six_cards());
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     w.store
         .save_plan(&Plan {
             recipes_per_week: 3,
@@ -439,12 +412,8 @@ async fn a_new_menu_keeps_the_cards_the_person_brought_and_their_picks() {
         .iter()
         .find(|r| r.id == "r_lemon_butter_salmon")
         .unwrap();
-    let video_card = hellofork_core::video::card_for(
-        &salmon.id,
-        &salmon.draft,
-        salmon.photo.clone(),
-        salmon.origin.clone(),
-    );
+    let video_card =
+        hellofork_core::video::card_for(&salmon.id, &salmon.draft, salmon.origin.clone());
     w.store.add_card(&week, &video_card).await.unwrap();
     let picks = vec![
         agent_pick.id.clone(),
@@ -508,7 +477,7 @@ async fn a_new_menu_keeps_the_cards_the_person_brought_and_their_picks() {
 async fn a_menu_that_fails_at_once_keeps_its_reason() {
     // No Agent installed: the runner finds no `claude`, so the Menu job fails before anyone polls it.
     let fake = Fake::new();
-    let mut w = writer(&fake, false).await;
+    let mut w = writer(&fake).await;
     w.runner = AgentRunner::with_finder(Finder::with_dirs(Vec::new()));
     let week = this_week();
     let job = w.start_menu(&week).await.unwrap();
@@ -541,7 +510,7 @@ async fn a_menu_that_fails_at_once_keeps_its_reason() {
 #[tokio::test]
 async fn a_failed_menu_with_no_job_left_says_so_in_words() {
     let fake = Fake::new();
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     let week = this_week();
     w.store
         .set_menu_status(&week, MenuStatus::Failed, None)
@@ -555,7 +524,7 @@ async fn a_failed_menu_with_no_job_left_says_so_in_words() {
 async fn a_read_menu_carries_labels_and_the_pick_for_me_order() {
     let fake = Fake::new();
     fake.answer(1, &six_cards());
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     let week = this_week();
     let job = w.start_menu(&week).await.unwrap();
     assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
@@ -600,7 +569,7 @@ fn snapshot(name: &str, actual: &str) {
 #[test]
 fn the_rendered_prompts_carry_diet_likes_and_dislikes() {
     let plan = tasteful_plan();
-    snapshot("menu_cards.v2.txt", &menu::menu_prompt(&plan, 6));
+    snapshot("menu_cards.v3.txt", &menu::menu_prompt(&plan, 6));
     let draft: MenuDraft = serde_json::from_value(json!({"cards": [
         card("Honey Garlic Chicken", "chicken", 30),
         card("Black Bean Tacos", "black beans", 20),
@@ -608,7 +577,7 @@ fn the_rendered_prompts_carry_diet_likes_and_dislikes() {
     .unwrap();
     let cards = menu::cards_from_draft(draft, &plan, AgentKind::Claude, &Default::default());
     snapshot(
-        "swap_card.v2.txt",
+        "swap_card.v3.txt",
         &menu::swap_prompt(&plan, &cards[0], &cards),
     );
 }
@@ -634,7 +603,7 @@ async fn a_card_with_a_disliked_protein_is_retried_with_the_problem() {
         ]})
         .to_string(),
     );
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     w.store.save_plan(&tasteful_plan()).await.unwrap();
     // Two weeks out: the other tests use this week and the next.
     let week = weeks::shift(&this_week(), 2).unwrap();
@@ -676,7 +645,7 @@ async fn a_swap_breaking_the_diet_is_retried_then_dropped() {
     let shrimp = json!({"cards": [card("Garlic Shrimp Skillet", "shrimp", 25)]}).to_string();
     fake.answer(2, &shrimp);
     fake.answer(3, &shrimp);
-    let w = writer(&fake, false).await;
+    let w = writer(&fake).await;
     // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
     let week = weeks::shift(&this_week(), 6).unwrap();
     let job = w.start_menu(&week).await.unwrap();

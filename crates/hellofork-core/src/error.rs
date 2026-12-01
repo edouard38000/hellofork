@@ -19,7 +19,7 @@ pub enum ErrorCode {
     AgentNotSignedIn,
     /// The Agent ran but its answer was unusable (after the one retry).
     AgentFailed,
-    /// An outside service (Pexels, Openverse, Instacart through the Agent, yt-dlp, ffmpeg) failed.
+    /// An outside service (Instacart through the Agent, yt-dlp, ffmpeg) failed.
     Upstream,
     /// The Phone companion refused the request (missing or wrong pairing token), or the method is desktop-only.
     Unauthorized,

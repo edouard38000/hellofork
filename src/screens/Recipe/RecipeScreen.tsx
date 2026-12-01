@@ -1,4 +1,4 @@
-// The Recipe page (ticket #9), laid out like a meal-kit service's recipe detail page: a full-width dish photo with a
+// The Recipe page (ticket #9), laid out like a meal-kit service's recipe detail page: a full-width dish picture with a
 // white card over its bottom (title, headline, tags, time / prep / calories / difficulty, Start cooking), then
 // the ingredients with the 2 | 3 | 4 | 6 people switch (amounts scaled in the Rust core, `recipe.scale`) and
 // "Not included in your delivery" for Pantry items (each row marked with the allergens it contains), nutrition per
@@ -11,7 +11,8 @@ import { useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
-import { AppBar, ErrorState, Photo, Spinner } from "../../ui/components";
+import { AppBar, ErrorState, Spinner } from "../../ui/components";
+import { DishPicture } from "../../ui/pictures";
 import { AllergenBadges, Glyph, IngredientLists, NutritionTable, RecipeMeta, StepText, WritingNote, stepIngredients, useRecipe } from "./recipeShared";
 import "./recipe.css";
 
@@ -40,7 +41,7 @@ function Writing({ id, card }: { id: RecipeId; card: RecipeCard | null }) {
 }
 
 export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
-  const { photos, recipe: api } = useAdapters();
+  const { recipe: api } = useAdapters();
   const state = useRecipe(id, week);
   const [cookedNow, setCooked] = useState<boolean | null>(null);
   const { recipe, people } = state;
@@ -61,7 +62,7 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
     <article className="rx">
       <AppBar back={week ? { screen: "menu", week } : { screen: "menu" }} />
       <div className="rx-hero">
-        <Photo photo={recipe.photo} src={recipe.photo ? photos.src(recipe.photo) : null} alt={recipe.title} className="rx-hero__photo" credit />
+        <DishPicture picture={recipe.picture} alt={recipe.title} className="rx-hero__picture" />
       </div>
       <header className="rx-head card">
         <h1 className="rx-head__title">{recipe.title}</h1>
@@ -98,7 +99,7 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
               <PeopleSwitch value={people} onChange={state.setPeople} />
             </div>
           </div>
-          <IngredientLists ingredients={recipe.ingredients} />
+          <IngredientLists ingredients={recipe.ingredients} icons={recipe.ingredientIcons} />
         </section>
 
         <aside className="rx-side">

@@ -212,3 +212,40 @@ test("in the Phone companion it is a full-screen sheet at any width", async () =
   await openCard("Honey Garlic Chicken");
   expect(dialog()).toHaveClass("modal--sheet");
 });
+
+// Ticket #104: the title sits on the panel under the dish's picture, never laid over it, and passes WCAG AA.
+const hex = (css: string, token: string) => css.match(new RegExp(`${token}:\\s*(#[0-9a-f]{6})`, "i"))?.[1] ?? "";
+function luminance(colour: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(colour.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("the quick view's title is under the picture, on the panel, and passes contrast", async () => {
+  renderMenu();
+  const view = await openCard("Honey Garlic Chicken");
+  const title = within(view).getByRole("heading", { level: 2, name: "Honey Garlic Chicken" });
+  const picture = within(view).getByRole("img", { name: "Honey Garlic Chicken" });
+  expect(picture.tagName.toLowerCase()).toBe("svg");
+  // Not inside the picture's box, and after it in reading order.
+  expect(picture.closest(".qv__hero")?.contains(title)).toBe(false);
+  expect(picture.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  const { default: styles } = await import("../../styles.css?raw");
+  const { default: qv } = await import("./quick-view.css?raw");
+  const block = qv.match(/\.qv__titles \{([^}]*)\}/)?.[1] ?? "";
+  expect(block).not.toMatch(/position:\s*absolute/);
+  expect(block).toMatch(/background:\s*var\(--hf-surface\)/);
+  expect(block).toMatch(/color:\s*var\(--hf-ink\)/);
+  const surface = hex(styles, "--hf-surface");
+  expect(contrast(hex(styles, "--hf-ink"), surface)).toBeGreaterThanOrEqual(4.5);
+  // The subtitle, in plum-soft, too.
+  expect(qv.match(/\.qv__subtitle \{([^}]*)\}/)?.[1]).toMatch(/color:\s*var\(--hf-muted\)/);
+  expect(contrast(hex(styles, "--hf-muted"), surface)).toBeGreaterThanOrEqual(4.5);
+});

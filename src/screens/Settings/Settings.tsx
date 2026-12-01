@@ -1,12 +1,12 @@
-// Settings (ticket #5 builds the screen and its "Your Agent" and "Your store" sections). Tickets #6 (Pexels key) and
-// #12 (browser cookies) add their own section components to SECTIONS below.
+// Settings (ticket #5 builds the screen and its "Your Agent" and "Your store" sections). Ticket #12 (browser cookies)
+// and the Pantry staples add their own section components to SECTIONS below. No "Dish photos" section since ticket
+// #104: every picture is drawn from the bundled icons.
 import type { ReactNode } from "react";
 import type { Settings as SettingsData } from "../../contract";
 import { AGENT_LABEL } from "../../lib/agents";
 import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
-import { PexelsKey } from "../../components/PexelsKey/PexelsKey";
 import { BrowserCookies } from "../../components/BrowserCookies/BrowserCookies";
 import { PantryStaples } from "./PantryStaples";
 import "../../components/OnboardingStep/onboarding.css";
@@ -77,7 +77,6 @@ function StoreSection({ s }: { s: SettingsData }) {
 const SECTIONS: ((s: SettingsData, reload: () => void) => ReactNode)[] = [
   (s) => <AgentSection key="agent" s={s} />,
   (s) => <StoreSection key="store" s={s} />,
-  (s, reload) => <PexelsKey key="pexels" keySet={s.pexelsKeySet} onSaved={reload} />,
   (s, reload) => <BrowserCookies key="cookies" value={s.cookieBrowser} onSaved={reload} />,
   (s, reload) => <PantryStaples key="staples" staples={s.staples} defaults={s.defaultStaples} onSaved={reload} />,
 ];

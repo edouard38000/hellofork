@@ -190,8 +190,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "chickpea quinoa bowl with roasted carrots"
+  ]
  },
  {
   "title": "Smoky Red Lentil Soup",
@@ -389,8 +388,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "red lentil soup with garlic toast"
+  ]
  },
  {
   "title": "Black Bean Sweet Potato Tacos",
@@ -581,8 +579,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "black bean sweet potato tacos"
+  ]
  },
  {
   "title": "Ginger Tofu Stir Fry",
@@ -762,8 +759,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "tofu stir fry with snap peas"
+  ]
  },
  {
   "title": "Lemony Spinach Orzo",
@@ -942,8 +938,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "lemon spinach orzo with feta"
+  ]
  },
  {
   "title": "Sheet Pan Halloumi",
@@ -1134,8 +1129,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "roasted halloumi with peppers and couscous"
+  ]
  },
  {
   "title": "Sticky Tempeh Rice Bowl",
@@ -1321,8 +1315,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "tempeh rice bowl with peanut sauce"
+  ]
  },
  {
   "title": "White Bean & Mushroom Skillet",
@@ -1506,8 +1499,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "white bean mushroom skillet"
+  ]
  },
  {
   "title": "Spiced Tomato Baked Eggs",
@@ -1706,8 +1698,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "baked eggs in spiced tomato sauce"
+  ]
  },
  {
   "title": "Cauliflower Chickpea Curry",
@@ -1893,8 +1884,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "cauliflower chickpea curry with rice"
+  ]
  },
  {
   "title": "Honey Miso Salmon",
@@ -2069,8 +2059,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "miso glazed salmon with green beans"
+  ]
  },
  {
   "title": "Garlic Butter Shrimp",
@@ -2265,8 +2254,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "garlic butter shrimp with orzo"
+  ]
  },
  {
   "title": "Crispy Cod Tacos",
@@ -2453,8 +2441,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "crispy fish tacos with slaw"
+  ]
  },
  {
   "title": "Lemon Herb Cod",
@@ -2641,8 +2628,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "lemon herb cod with zucchini and olives"
+  ]
  },
  {
   "title": "Chicken Fajita Rice Bowl",
@@ -2833,8 +2819,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "chicken fajita rice bowl"
+  ]
  },
  {
   "title": "Lemon Thyme Chicken",
@@ -3014,8 +2999,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "lemon thyme chicken with potatoes"
+  ]
  },
  {
   "title": "Thai Basil Chicken Stir Fry",
@@ -3210,8 +3194,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "thai basil chicken with fried egg"
+  ]
  },
  {
   "title": "Turkey Taco Lettuce Cups",
@@ -3394,8 +3377,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "turkey taco lettuce cups"
+  ]
  },
  {
   "title": "Italian Turkey Meatballs",
@@ -3605,8 +3587,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "turkey meatballs with spaghetti"
+  ]
  },
  {
   "title": "Korean-Style Beef Bulgogi Bowl",
@@ -3800,8 +3781,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "beef bulgogi rice bowl"
+  ]
  },
  {
   "title": "Cheesy Smash Burgers",
@@ -3996,8 +3976,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "smash burgers with oven fries"
+  ]
  },
  {
   "title": "Maple Mustard Pork Tenderloin",
@@ -4171,8 +4150,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "maple mustard pork tenderloin"
+  ]
  },
  {
   "title": "Lamb Kofta",
@@ -4376,8 +4354,7 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "lamb kofta with yogurt sauce"
+  ]
  },
  {
   "title": "Chicken Tortilla Soup",
@@ -4582,7 +4559,6 @@
     ],
     "timerMinutes": null
    }
-  ],
-  "photoQuery": "chicken tortilla soup with avocado"
+  ]
  }
 ]

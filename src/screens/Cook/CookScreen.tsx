@@ -30,6 +30,7 @@ import { holdScreenAwake } from "../../lib/wakeLock";
 import { goBack, href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
+import { FoodIcon } from "../../ui/pictures";
 import { ContainsMark, Glyph, StepText, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "./cook.css";
 
@@ -314,6 +315,7 @@ export function CookScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
               <ul>
                 {uses.map((i) => (
                   <li key={i.id}>
+                    <FoodIcon name={recipe.ingredientIcons[i.id]} size={32} className="cook-uses__icon" />
                     <span className="num">{formatAmount(i.amount, i.unit)}</span> {i.name}
                     <ContainsMark allergens={i.contains} />
                   </li>

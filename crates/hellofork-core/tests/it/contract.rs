@@ -105,7 +105,6 @@ fn sample_args(method: &str) -> Value {
         }
         "agent.listStores" => json!({"kind": "claude", "postalCode": "94110"}),
         "settings.update" => json!({"patch": {"postalCode": "94110", "cookieBrowser": null}}),
-        "settings.setPexelsKey" => json!({"key": null}),
         "settings.openExternal" => json!({"url": "https://example.com"}),
         "menu.savePlan" => json!({"plan": fixture("plan.json")}),
         "menu.getMenu" | "menu.writeMenu" | "order.getBox" | "order.start" | "order.getResult"
@@ -123,7 +122,6 @@ fn sample_args(method: &str) -> Value {
         "order.setPantry" => json!({"week": "2026-W49", "lineId": "honey|tbsp", "pantry": false}),
         "order.setChecked" => json!({"week": "2026-W49", "lineId": "honey|tbsp", "checked": true}),
         "order.answer" => json!({"jobId": "j_order_w49", "answer": "keep_items"}),
-        "photos.find" => json!({"query": "honey garlic chicken"}),
         "videoImport.start" => {
             json!({"url": "https://www.youtube.com/shorts/sample00001", "week": "2026-W49"})
         }
@@ -148,8 +146,6 @@ const BUILT: &[&str] = &[
     "menu.listPastWeeks",
     "recipe.get",
     "jobs.get",
-    "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
-    "settings.setPexelsKey", // ticket #6
     // Ticket #5 (Agent runner, onboarding): tests/it/agent_runner.rs. They run an Agent CLI or open the browser.
     "agent.detectAll",
     "agent.detect",

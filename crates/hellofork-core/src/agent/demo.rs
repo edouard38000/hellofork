@@ -77,7 +77,6 @@ pub fn card_draft(r: &RecipeDraft) -> RecipeCardDraft {
         tags: r.tags.clone(),
         preferences: r.preferences.clone(),
         main_protein: r.main_protein.clone(),
-        photo_query: r.photo_query.clone(),
     }
 }
 

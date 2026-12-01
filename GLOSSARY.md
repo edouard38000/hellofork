@@ -56,3 +56,11 @@ _Avoid_: price, cost (alone)
 **Ordered**:
 A week whose Order the person says they placed on Instacart. HelloFork can't see Instacart's checkout, so it asks; an Ordered week moves to Past weeks.
 _Avoid_: delivered, paid, completed
+
+**Dish picture**:
+The drawn card that stands for a dish wherever the reference site shows a photo: its main ingredients' icons on a plate, in the dish's own colours. The core draws it from the recipe's own words, so the same recipe always looks the same.
+_Avoid_: photo, image, thumbnail
+
+**Ingredient icon**:
+The small picture next to an ingredient's name, from the bundled Noto Emoji set; a generic jar for a food HelloFork doesn't know.
+_Avoid_: thumbnail, emoji

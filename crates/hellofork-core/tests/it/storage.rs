@@ -94,9 +94,6 @@ async fn data_saved_through_the_core_api_survives_a_restart() {
         core.call("settings.update", json!({ "patch": {} }))
             .await
             .unwrap();
-        core.call("settings.setPexelsKey", json!({ "key": "k" }))
-            .await
-            .unwrap();
         // No close: the app may quit without one.
     }
 
@@ -146,7 +143,6 @@ async fn data_saved_through_the_core_api_survives_a_restart() {
     assert_eq!(settings.agent, Some(AgentKind::Claude));
     assert_eq!(settings.postal_code.as_deref(), Some("94110"));
     assert!(settings.onboarded);
-    assert!(settings.pexels_key_set, "the Pexels key survives too");
 
     let got: Job = serde_json::from_value(
         core.call("jobs.get", json!({ "id": job.id }))
@@ -405,7 +401,7 @@ async fn picks_follow_the_plan() {
 }
 
 #[tokio::test]
-async fn cards_recipes_photos_and_swaps() {
+async fn cards_recipes_pictures_and_swaps() {
     let store = Store::in_memory().await.unwrap();
     let today = date(2026, 12, 1);
     store
@@ -414,14 +410,21 @@ async fn cards_recipes_photos_and_swaps() {
         .unwrap();
     let mut card = cards().remove(0);
     card.recipe_status = RecipeStatus::Card;
-    card.photo = None;
+    // The picture is drawn on every read, whatever was stored.
+    let drawn = card.picture.clone();
+    card.picture = DishPicture::default();
     store.add_card("2026-W50", &card).await.unwrap();
+    card.picture = hellofork_core::pictures::dish(&card.title, &card.subtitle, &card.main_protein);
+    assert_eq!(
+        card.picture, drawn,
+        "the fixture card holds the core's picture"
+    );
     let menu = store.menu("2026-W50").await.unwrap();
     assert_eq!(menu.status, MenuStatus::Writing);
     assert_eq!(menu.job_id.as_deref(), Some("j_menu_w50"));
     assert_eq!(menu.cards, [card.clone()]);
 
-    // Writing the full Recipe marks its card ready; a photo lands on card and Recipe.
+    // Writing the full Recipe marks its card ready; card and Recipe draw the same picture.
     store
         .set_recipe_status(&card.id, RecipeStatus::Writing)
         .await
@@ -438,20 +441,9 @@ async fn cards_recipes_photos_and_swaps() {
             .recipe_status,
         RecipeStatus::Ready
     );
-    let photo = cards()[0].photo.clone().unwrap();
-    store.set_photo(&card.id, Some(&photo)).await.unwrap();
     assert_eq!(
-        store
-            .card("2026-W50", &card.id)
-            .await
-            .unwrap()
-            .unwrap()
-            .photo,
-        Some(photo.clone())
-    );
-    assert_eq!(
-        store.recipe(&card.id).await.unwrap().unwrap().photo,
-        Some(photo)
+        store.recipe(&card.id).await.unwrap().unwrap().picture,
+        card.picture
     );
 
     // A swap keeps the place and moves the pick to the new card.
@@ -504,16 +496,11 @@ async fn cards_recipes_photos_and_swaps() {
 }
 
 #[tokio::test]
-async fn settings_defaults_patch_and_pexels_key() {
+async fn settings_defaults_and_patch() {
     let store = Store::in_memory().await.unwrap();
     let s = store.settings().await.unwrap();
-    assert!(!s.onboarded && !s.pexels_key_set && s.agent.is_none());
+    assert!(!s.onboarded && s.agent.is_none());
     assert!(s.staples.contains(&"salt".to_string()));
-
-    let s = store.set_pexels_key(Some("  secret  ")).await.unwrap();
-    assert!(s.pexels_key_set);
-    assert_eq!(store.pexels_key().await.unwrap().as_deref(), Some("secret"));
-    assert!(!serde_json::to_string(&s).unwrap().contains("secret"));
 
     let patch: SettingsPatch = serde_json::from_value(json!({
         "agent": "codex", "cookieBrowser": "firefox", "staples": ["salt"]
@@ -523,16 +510,11 @@ async fn settings_defaults_patch_and_pexels_key() {
     assert_eq!(s.agent, Some(AgentKind::Codex));
     assert_eq!(s.cookie_browser, Some(CookieBrowser::Firefox));
     assert_eq!(s.staples, ["salt"]);
-    assert!(s.pexels_key_set, "a patch keeps the key");
 
     let patch: SettingsPatch = serde_json::from_value(json!({ "cookieBrowser": null })).unwrap();
     let s = store.update_settings(patch).await.unwrap();
     assert_eq!(s.cookie_browser, None);
     assert_eq!(s.agent, Some(AgentKind::Codex), "absent fields stay");
-
-    let s = store.set_pexels_key(None).await.unwrap();
-    assert!(!s.pexels_key_set);
-    assert_eq!(store.pexels_key().await.unwrap(), None);
 }
 
 #[tokio::test]

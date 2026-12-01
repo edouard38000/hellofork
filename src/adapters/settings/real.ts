@@ -5,7 +5,6 @@ export function createSettingsAdapter(t: Transport): SettingsAdapter {
   return {
     get: () => t.call("settings.get"),
     update: (patch: SettingsPatch) => t.call("settings.update", { patch }),
-    setPexelsKey: (key: string | null) => t.call("settings.setPexelsKey", { key }),
     openExternal: (url: string) => t.call("settings.openExternal", { url }),
   };
 }

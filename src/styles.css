@@ -19,7 +19,7 @@
   --hf-faint: #766b7a; /* placeholders, disabled (4.7:1 on cream) */
   --hf-bg: #faf6ef; /* cream: page; also text on plum */
   --hf-surface: #ffffff; /* cards */
-  --hf-sunk: #f3ebdd; /* sunken wells: inputs, code, empty photos */
+  --hf-sunk: #f3ebdd; /* sunken wells: inputs, code */
   --hf-line: #eae1d3; /* hairlines, card borders */
   --hf-line-strong: #d6c9b6; /* input borders, strong dividers */
   --hf-red: #b42318; /* errors only */
@@ -527,37 +527,17 @@ p {
   text-decoration: none;
 }
 
-/* ---------- Photo ---------- */
+/* ---------- Pictures (src/ui/pictures.tsx) ---------- */
 
-.photo {
-  position: relative;
-  margin: 0;
-  overflow: hidden;
-}
-.photo img {
+.dish-picture {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
-.photo--empty {
-  display: grid;
-  place-items: center;
-  background: var(--hf-sunk);
-  color: var(--hf-faint);
-}
-.photo__credit {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 2px 6px;
-  border-radius: var(--hf-radius-sm);
-  background: color-mix(in srgb, var(--hf-ink) 75%, transparent);
-  color: var(--hf-bg);
-  font-size: var(--hf-text-caption);
-}
-.photo__credit a {
-  color: inherit;
+.food-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
 }
 
 /* ---------- Form controls ---------- */

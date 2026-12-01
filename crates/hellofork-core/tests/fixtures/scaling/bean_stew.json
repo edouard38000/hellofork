@@ -191,8 +191,6 @@
         "timerMinutes": null
       }
     ],
-    "photoQuery": "tomato and white bean stew",
-    "photo": null,
     "origin": {"kind": "agent", "agent": "claude"},
     "createdAt": "2026-12-01T00:00:00Z"
   },

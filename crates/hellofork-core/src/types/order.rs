@@ -30,6 +30,10 @@ pub struct BoxLine {
     /// Stable within the week ("garlic|clove").
     pub id: String,
     pub name: String,
+    /// The line's icon, a name from the bundled icon set ("jar" when the core's table doesn't know the name).
+    /// Worked out by the core from `name` (`crate::pictures::icon`).
+    #[serde(default)]
+    pub icon: String,
     /// `null` with `to_taste`.
     pub amount: Option<f64>,
     pub unit: Unit,

@@ -43,9 +43,9 @@ pnpm tauri dev                  # the desktop app, with hot reload for the scree
 ### A clean data folder: `HELLOFORK_DATA_DIR`
 
 The app keeps everything in its data folder: `~/Library/Application Support/com.hellofork.desktop/` on a Mac,
-`%APPDATA%\com.hellofork.desktop\` on Windows. Inside are the SQLite database (`hellofork.db`), the dish photos
-(`photos/`), ffmpeg (`bin/`) and the private files (`secrets/`: the Pexels key and the Phone companion's pairing
-token).
+`%APPDATA%\com.hellofork.desktop\` on Windows. Inside are the SQLite database (`hellofork.db`), ffmpeg
+(`bin/`) and the private files (`secrets/`: the Phone companion's pairing token). A `photos/` folder may be left from
+before ticket #104; nothing writes to it any more.
 
 To try a change without touching your real data, start the app on another folder (an absolute path; empty, unset or
 relative means the usual folder):
@@ -106,32 +106,29 @@ cargo run -p hellofork-core --bin hellofork-dev -- call agent.detectAll
 
 `hellofork-dev` keeps its data in `./.hellofork-dev` (change it with `--data-dir`).
 
-## Dish photos: Pexels or Openverse
+## Dish pictures and ingredient icons
 
-Every Menu card carries a photo search phrase that the Photos service resolves. With a Pexels key it searches
-[Pexels](https://www.pexels.com/api/) first; without one, [Openverse](https://openverse.org/) (no key needed). The
-photo's credit and license are stored with it and shown on the recipe page. The app works fully without a Pexels key.
-
-- **In the app:** get a free key at [pexels.com/api](https://www.pexels.com/api/) and paste it in Settings → Dish
-  photos. The core saves it in `<data folder>/secrets/pexels-key`, a file only your user can read. It is never
-  sent anywhere but Pexels.
-- **For the live photo check,** export `PEXELS_KEY` in your shell for that one command:
-  `PEXELS_KEY=<your key> cargo run -p hellofork-core --example photo_contact_sheet`. Nothing loads `.env`
-  automatically, and the app itself never reads the variable.
-- Never paste the key into a chat, an issue or a commit. If one leaks, delete it on Pexels and make a new one.
+Every Dish picture is drawn, not searched: the core (`crates/hellofork-core/src/pictures.rs`) works out a
+`DishPicture` (up to four food icons, two colours and a turn) from the Recipe's title, subtitle and main protein (and
+its heaviest non-Pantry ingredients when those words name no food), and an icon name for each ingredient. The same Recipe always gives the same picture. The screens draw them with
+`src/ui/pictures.tsx` from the Noto Emoji SVGs in `src/assets/icons/` (Apache-2.0, licence and source list next to
+them). To teach the core a new food word, add a row to `TABLE` in `pictures.rs` (`LOOKALIKE` when the icon only looks
+like it); a new icon also needs a row in `ICONS` and its SVG in `src/assets/icons/`; the
+test `it::pictures::the_bundled_icons_match_the_table_and_ship_their_licence` keeps the two in step. No picture needs
+the network.
 
 ## How the pieces fit
 
 ```
 React screens (src/screens/)                 one folder per screen, screens only
    │  useAdapters()
-Adapters (src/adapters/<service>/)           agent, menu, recipe, order, photos, video-import, phone, settings, jobs
+Adapters (src/adapters/<service>/)           agent, menu, recipe, order, video-import, phone, settings, jobs
    │  real.ts: t.call("<service>.<method>", { ...args })
 Transport (src/adapters/transport/)          Tauri invoke on the desktop, HTTP to the Phone companion on the phone
    │
 Core::call(method, args)                     crates/hellofork-core/src/api/methods.rs
    │
-hellofork-core                               Agent runner, Menu, Recipes, Box, Order, Photos, Video import,
+hellofork-core                               Agent runner, Menu, Recipes, Pictures, Box, Order, Video import,
                                              Phone companion server, SQLite store (sqlx)
 ```
 

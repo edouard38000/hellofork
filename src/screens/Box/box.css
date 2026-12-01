@@ -92,11 +92,17 @@
   min-width: 0;
 }
 .box-row__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font: 600 var(--hf-text-h2) / 1.25 var(--hf-font-body);
 }
 .box-row--checked .box-row__name {
   color: var(--hf-faint);
   text-decoration: line-through;
+}
+.box-row--checked .food-icon {
+  opacity: 0.5;
 }
 .box-row__meta {
   font-size: var(--hf-text-small);

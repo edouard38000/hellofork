@@ -1,6 +1,7 @@
 //! Menu writing (ticket #8): the person's Agent writes a week's Menu cards from the Plan, and a replacement card
 //! for a swap. Each runs as a Job in the background: `menu.writeMenu` / `menu.swapCard` return the Job at once,
-//! the screens poll `menu.getMenu` (cards appear as they are stored, then their photos) and `jobs.get`.
+//! the screens poll `menu.getMenu` (cards appear as they are stored) and `jobs.get`. Each card's picture is drawn
+//! by the core from the card itself ([`crate::pictures`]), with no network call.
 //!
 //! The job shape (save the Job at each step, end it as done or failed with the error as its reason, never panic
 //! the task) is lifted from the earlier recipe-video project's ingest pipeline (`app/src/pipeline.rs`: `run` and `set`).
@@ -17,7 +18,6 @@ use std::sync::{Mutex, OnceLock};
 use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, SWAP_CARD};
 use crate::agent::{AgentRunner, slug};
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::photos::PhotoClient;
 use crate::store::{CardSource, Store, now};
 use crate::types::*;
 use crate::weeks;
@@ -125,15 +125,12 @@ impl Drop for Running {
     }
 }
 
-/// What a Menu or swap job needs: the store, the person's Agent and the Photos service.
+/// What a Menu or swap job needs: the store and the person's Agent.
 #[derive(Debug, Clone)]
 pub struct MenuWriter {
     pub store: Store,
     pub runner: AgentRunner,
     pub agent: AgentKind,
-    /// `None` skips photos (tests run offline).
-    pub photos: Option<PhotoClient>,
-    pub pexels_key: Option<String>,
 }
 
 impl MenuWriter {
@@ -271,7 +268,7 @@ impl MenuWriter {
         });
     }
 
-    /// Asks the Agent for the cards, stores them, then finds each card's photo. Returns the number of cards.
+    /// Asks the Agent for the cards and stores them. Returns the number of cards.
     async fn menu_steps(&self, job: &Job, plan: &Plan, count: usize) -> Result<usize> {
         let week = job.week.as_deref().unwrap_or_default();
         let prompt = menu_prompt(plan, count);
@@ -299,30 +296,7 @@ impl MenuWriter {
         for card in &cards {
             self.store.add_card(week, card).await?;
         }
-        let total = cards.len() as u32;
-        self.save(Job {
-            step_label: "Finding photos".into(),
-            progress: Some(Progress { done: 0, total }),
-            ..job.clone()
-        })
-        .await?;
-        // All photo searches at once; each card shows its photo as soon as it is found.
-        let mut set = tokio::task::JoinSet::new();
-        for card in cards {
-            let writer = self.clone();
-            set.spawn(async move { writer.add_photo(&card).await });
-        }
-        let mut done = 0;
-        while set.join_next().await.is_some() {
-            done += 1;
-            self.save(Job {
-                step_label: "Finding photos".into(),
-                progress: Some(Progress { done, total }),
-                ..job.clone()
-            })
-            .await?;
-        }
-        Ok(total as usize)
+        Ok(cards.len())
     }
 
     async fn run_swap(&self, job: Job, plan: Plan, old: RecipeCard) {
@@ -347,7 +321,7 @@ impl MenuWriter {
         // Not the card going out, nor any other card of the week.
         let taken: HashSet<String> = others.iter().map(|c| norm(&c.title)).collect();
         let demo = || crate::agent::demo::swap(plan, old, &taken);
-        let mut card = self
+        let card = self
             .draft_cards(&prompt, plan, &taken, &demo)
             .await?
             .into_iter()
@@ -365,8 +339,6 @@ impl MenuWriter {
                     },
                 )
             })?;
-        // Find the photo first, so the new card arrives complete.
-        card.photo = self.find_photo(&card.photo_query).await;
         // Another swap may have landed the same dish while the Agent wrote.
         let now_on: HashSet<String> = self
             .store
@@ -441,22 +413,6 @@ impl MenuWriter {
             .await
     }
 
-    async fn add_photo(&self, card: &RecipeCard) {
-        if let Some(photo) = self.find_photo(&card.photo_query).await {
-            let _ = self.store.set_photo(&card.id, Some(&photo)).await;
-        }
-    }
-
-    /// A card's photo through the Photos service; a failed search leaves the card without one.
-    async fn find_photo(&self, query: &str) -> Option<Photo> {
-        let client = self.photos.as_ref()?;
-        client
-            .find(query, self.pexels_key.as_deref())
-            .await
-            .ok()
-            .flatten()
-    }
-
     async fn save(&self, job: Job) -> Result<()> {
         self.store
             .save_job(&Job {
@@ -500,7 +456,7 @@ pub async fn settle(store: &Store, week: &str) -> Result<()> {
     Ok(())
 }
 
-/// The Menu prompt for a Plan (`prompts/menu_cards.v2.txt`).
+/// The Menu prompt for a Plan (`prompts/menu_cards.v3.txt`).
 pub fn menu_prompt(plan: &Plan, count: usize) -> String {
     let count = count.to_string();
     let per_week = plan.recipes_per_week.to_string();
@@ -519,7 +475,7 @@ pub fn menu_prompt(plan: &Plan, count: usize) -> String {
     ])
 }
 
-/// The swap prompt (`prompts/swap_card.v2.txt`): the Plan, the card going out and the rest of the week.
+/// The swap prompt (`prompts/swap_card.v3.txt`): the Plan, the card going out and the rest of the week.
 pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String {
     let people = plan.people.to_string();
     let v = PlanVars::of(plan);
@@ -723,24 +679,20 @@ pub fn cards_from_draft(
         if avoid.iter().any(|a| has_word(&text, a)) {
             continue;
         }
-        let photo_query = if d.photo_query.trim().is_empty() {
-            title.clone()
-        } else {
-            d.photo_query.trim().to_string()
-        };
+        let subtitle = d.subtitle.trim().to_string();
+        let main_protein = d.main_protein.trim().to_lowercase();
         let mut card = RecipeCard {
             id: recipe_id(&title),
             label: None,
+            picture: crate::pictures::dish(&title, &subtitle, &main_protein),
             title,
-            subtitle: d.subtitle.trim().to_string(),
+            subtitle,
             total_minutes: d.total_minutes,
             calories: d.calories,
             difficulty: d.difficulty,
             tags: d.tags,
             preferences: d.preferences,
-            main_protein: d.main_protein.trim().to_lowercase(),
-            photo: None,
-            photo_query,
+            main_protein,
             recipe_status: RecipeStatus::Card,
             origin: Origin::Agent { agent },
             cooked: false,
@@ -1022,7 +974,6 @@ mod tests {
             tags: vec!["Quick".into()],
             preferences: vec![Preference::QuickAndEasy],
             main_protein: protein.into(),
-            photo_query: format!("{title} plate"),
         }
     }
 
@@ -1034,7 +985,7 @@ mod tests {
         assert!(p.contains("Never use: peanuts, mushrooms, pork"));
         assert!(p.contains("Meat & Veggies"));
         assert!(p.contains("We like it a little spicy."));
-        assert!(p.contains("photoQuery"));
+        assert!(!p.contains("photo"));
         assert!(!p.contains("{{"));
     }
 
@@ -1065,7 +1016,10 @@ mod tests {
         assert!(cards[0].id.starts_with("r_honey_garlic_chicken_"));
         assert_ne!(cards[0].id, recipe_id("Honey Garlic Chicken"));
         assert_eq!(cards[0].recipe_status, RecipeStatus::Card);
-        assert_eq!(cards[0].photo_query, "Honey Garlic Chicken plate");
+        assert_eq!(
+            cards[0].picture,
+            crate::pictures::dish("Honey Garlic Chicken", "with Rice", "chicken")
+        );
     }
 
     fn card_of(title: &str, minutes: u32, calories: u32, prefs: &[Preference]) -> RecipeCard {

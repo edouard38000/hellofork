@@ -1,7 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{AgentKind, Allergen, Photo, Preference, RecipeId, Timestamp};
+use std::collections::BTreeMap;
+
+use super::{AgentKind, Allergen, DishPicture, Preference, RecipeId, Timestamp};
 
 /// US kitchen units. `count` is a whole item ("2 count" bell peppers); `to_taste` has no amount.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -126,7 +128,7 @@ pub enum Origin {
 }
 
 /// What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds
-/// `id`, `photo`, `origin` and `createdAt` to make a [`Recipe`].
+/// `id`, `origin` and `createdAt` to make a [`Recipe`] (and works out its pictures on each read).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RecipeDraft {
@@ -167,8 +169,6 @@ pub struct RecipeDraft {
     #[schemars(skip)]
     pub agent_nutrition: Option<Nutrition>,
     pub steps: Vec<Step>,
-    /// A stock-photo search phrase for the dish ("honey garlic chicken with broccoli").
-    pub photo_query: String,
 }
 
 /// A full Recipe in a meal-kit service's shape, US units.
@@ -178,7 +178,14 @@ pub struct Recipe {
     pub id: RecipeId,
     #[serde(flatten)]
     pub draft: RecipeDraft,
-    pub photo: Option<Photo>,
+    /// The dish's picture, the same as its Menu card's. Worked out again by the core on each read
+    /// (`crate::pictures`), so whatever was stored never counts.
+    #[serde(default)]
+    pub picture: DishPicture,
+    /// Each ingredient's icon by `Ingredient.id`: a name from the bundled icon set, "jar" for an ingredient the
+    /// core's table doesn't know. Worked out by the core on each read (`crate::pictures::icon`).
+    #[serde(default)]
+    pub ingredient_icons: BTreeMap<String, String>,
     pub origin: Origin,
     pub created_at: Timestamp,
 }

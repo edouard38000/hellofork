@@ -19,18 +19,17 @@
       ],
       "mainProtein": "chicken",
       "label": "light",
-      "photo": {
-        "url": "https://images.pexels.com/photos/1000001/pexels-photo-1000001.jpeg",
-        "file": null,
-        "width": 1880,
-        "height": 1253,
-        "source": "pexels",
-        "credit": "Photo by Sample Photographer on Pexels",
-        "creditUrl": "https://www.pexels.com/@sample-photographer",
-        "sourceUrl": "https://www.pexels.com/photo/1000001/",
-        "license": "Pexels License"
+      "picture": {
+        "accent": "#498e35",
+        "background": "#f6e7d7",
+        "icons": [
+          "chicken",
+          "broccoli",
+          "rice",
+          "honey"
+        ],
+        "turn": 356
       },
-      "photoQuery": "honey garlic chicken with broccoli and rice",
       "recipeStatus": "ready",
       "origin": {
         "kind": "agent",
@@ -55,18 +54,17 @@
       ],
       "mainProtein": "black beans",
       "label": null,
-      "photo": {
-        "url": "https://live.staticflickr.com/65535/00000000000_sample_b.jpg",
-        "file": null,
-        "width": 1024,
-        "height": 683,
-        "source": "openverse",
-        "credit": "“Veggie tacos” by sample-user, CC BY 2.0",
-        "creditUrl": "https://www.flickr.com/photos/sample-user/",
-        "sourceUrl": "https://openverse.org/image/00000000-0000-4000-8000-000000000001",
-        "license": "CC BY 2.0"
+      "picture": {
+        "accent": "#b85644",
+        "background": "#efddd5",
+        "icons": [
+          "taco",
+          "beans",
+          "sweet_potato",
+          "onion"
+        ],
+        "turn": 337
       },
-      "photoQuery": "sweet potato black bean tacos",
       "recipeStatus": "ready",
       "origin": {
         "kind": "agent",
@@ -90,18 +88,17 @@
       ],
       "mainProtein": "salmon",
       "label": "from_video",
-      "photo": {
-        "url": null,
-        "file": "photos/r_lemon_butter_salmon.jpg",
-        "width": 1080,
-        "height": 1920,
-        "source": "video_frame",
-        "credit": "Frame from the video",
-        "creditUrl": null,
-        "sourceUrl": "https://www.youtube.com/shorts/sample00001",
-        "license": null
+      "picture": {
+        "accent": "#72a53d",
+        "background": "#dbe9f6",
+        "icons": [
+          "fish",
+          "peas",
+          "cheese",
+          "pasta"
+        ],
+        "turn": 352
       },
-      "photoQuery": "lemon butter salmon with orzo",
       "recipeStatus": "ready",
       "origin": {
         "kind": "video_import",
@@ -126,8 +123,16 @@
       ],
       "mainProtein": "beef",
       "label": null,
-      "photo": null,
-      "photoQuery": "steak fajita rice bowl",
+      "picture": {
+        "accent": "#46a14a",
+        "background": "#f2d6d4",
+        "icons": [
+          "beef",
+          "bell_pepper",
+          "rice"
+        ],
+        "turn": 117
+      },
       "recipeStatus": "card",
       "origin": {
         "kind": "agent",

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { Photo as PhotoData, Route } from "../contract";
+import type { Route } from "../contract";
 import { goBack, href } from "../lib/router";
 import { Icon } from "./Icon";
 
-// The UI kit, lifted from the earlier recipe-video project: app bar, stepper, switch, spinner, error state, photo, data hook.
+// The UI kit, lifted from the earlier recipe-video project: app bar, stepper, switch, spinner, error state, data hook. Dish pictures and
+// ingredient icons are in ./pictures.tsx.
 
 export function useScrolled(threshold = 4) {
   const [scrolled, setScrolled] = useState(false);
@@ -95,34 +96,6 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** A dish photo with its credit, and a calm fallback when there is none. `src` comes from `photos.src(photo)`. */
-export function Photo({ photo, src, alt, className, credit = false }: { photo: PhotoData | null; src: string | null; alt: string; className: string; credit?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  if (!photo || !src || failed) {
-    return (
-      <div className={`${className} photo--empty`} role="img" aria-label={alt}>
-        <Icon name="fork" size={32} />
-      </div>
-    );
-  }
-  return (
-    <figure className={`photo ${className}`}>
-      <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
-      {credit && photo.credit ? (
-        <figcaption className="photo__credit">
-          {photo.creditUrl ? (
-            <a href={photo.creditUrl} target="_blank" rel="noreferrer">
-              {photo.credit}
-            </a>
-          ) : (
-            photo.credit
-          )}
-        </figcaption>
-      ) : null}
-    </figure>
   );
 }
 

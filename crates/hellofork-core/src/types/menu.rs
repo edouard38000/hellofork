@@ -1,7 +1,9 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Difficulty, OrderResult, Origin, Photo, Preference, RecipeId, Timestamp, WeekId};
+use super::{
+    Difficulty, DishPicture, OrderResult, Origin, Preference, RecipeId, Timestamp, WeekId,
+};
 
 /// Where a week sits: before this week, this week, or one of the next two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -103,9 +105,10 @@ pub struct RecipeCard {
     /// The card's label, or none. Derived by the core when the Menu is read.
     #[serde(default, deserialize_with = "known_label")]
     pub label: Option<CardLabel>,
-    /// `null` until the Photos service resolved `photoQuery`.
-    pub photo: Option<Photo>,
-    pub photo_query: String,
+    /// The card's picture: its written Recipe's (`crate::pictures::recipe_picture`), else drawn from its title,
+    /// subtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read.
+    #[serde(default)]
+    pub picture: DishPicture,
     pub recipe_status: RecipeStatus,
     pub origin: Origin,
     /// Marked as cooked in this card's week.
@@ -124,7 +127,6 @@ pub struct RecipeCardDraft {
     pub tags: Vec<String>,
     pub preferences: Vec<Preference>,
     pub main_protein: String,
-    pub photo_query: String,
 }
 
 /// What the Agent returns when it writes a Menu's cards (or one card, for a swap).

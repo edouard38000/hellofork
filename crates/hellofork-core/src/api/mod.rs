@@ -11,7 +11,6 @@ mod menu;
 mod methods;
 mod order;
 mod phone;
-mod photos;
 mod recipe;
 mod settings;
 mod video_import;
@@ -99,6 +98,9 @@ impl Core {
             .get_or_try_init(|| async {
                 let store = Store::open(&self.config.data_dir).await?;
                 let weeks = crate::jobs::recover(&store).await?;
+                // Ticket #104: the Pexels key a person once saved has no use any more.
+                let _ =
+                    tokio::fs::remove_file(self.config.data_dir.join("secrets/pexels-key")).await;
                 // A Video import a restart cut off left its download behind; no import runs yet.
                 let _ =
                     tokio::fs::remove_dir_all(self.config.data_dir.join(crate::video::WORK_DIR))

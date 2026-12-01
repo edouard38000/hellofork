@@ -1,7 +1,7 @@
 # Adapters
 
 HelloFork's front end never talks to an outside service. Every service (the Agent, Instacart through the Agent,
-Pexels / Openverse, yt-dlp, the Phone companion...) lives in the **Rust core** (`crates/hellofork-core`), and the front
+yt-dlp, the Phone companion...) lives in the **Rust core** (`crates/hellofork-core`), and the front
 end reaches the core through one adapter per service. The interfaces and every type they take and return are in
 `src/contract.ts`.
 
@@ -20,7 +20,7 @@ src/adapters/
   index.ts         adapters (all real ones), <AdaptersProvider>, useAdapters()
 ```
 
-Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `photos`, `video-import`, `phone`,
+Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `video-import`, `phone`,
 `settings`, and `jobs` (shared by every long-running service).
 
 ## Rules

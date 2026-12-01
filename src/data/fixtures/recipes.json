@@ -241,17 +241,30 @@
         "timerMinutes": 2
       }
     ],
-    "photoQuery": "honey garlic chicken with broccoli and rice",
-    "photo": {
-      "url": "https://images.pexels.com/photos/1000001/pexels-photo-1000001.jpeg",
-      "file": null,
-      "width": 1880,
-      "height": 1253,
-      "source": "pexels",
-      "credit": "Photo by Sample Photographer on Pexels",
-      "creditUrl": "https://www.pexels.com/@sample-photographer",
-      "sourceUrl": "https://www.pexels.com/photo/1000001/",
-      "license": "Pexels License"
+    "picture": {
+      "accent": "#498e35",
+      "background": "#f6e7d7",
+      "icons": [
+        "chicken",
+        "broccoli",
+        "rice",
+        "honey"
+      ],
+      "turn": 356
+    },
+    "ingredientIcons": {
+      "i1": "chicken",
+      "i10": "sauce",
+      "i11": "spice",
+      "i12": "spice",
+      "i2": "rice",
+      "i3": "broccoli",
+      "i4": "garlic",
+      "i5": "honey",
+      "i6": "sauce",
+      "i7": "sauce",
+      "i8": "onion",
+      "i9": "grain"
     },
     "origin": {
       "kind": "agent",
@@ -509,17 +522,31 @@
         "timerMinutes": null
       }
     ],
-    "photoQuery": "sweet potato black bean tacos",
-    "photo": {
-      "url": "https://live.staticflickr.com/65535/00000000000_sample_b.jpg",
-      "file": null,
-      "width": 1024,
-      "height": 683,
-      "source": "openverse",
-      "credit": "“Veggie tacos” by sample-user, CC BY 2.0",
-      "creditUrl": "https://www.flickr.com/photos/sample-user/",
-      "sourceUrl": "https://openverse.org/image/00000000-0000-4000-8000-000000000001",
-      "license": "CC BY 2.0"
+    "picture": {
+      "accent": "#b85644",
+      "background": "#efddd5",
+      "icons": [
+        "taco",
+        "beans",
+        "sweet_potato",
+        "onion"
+      ],
+      "turn": 337
+    },
+    "ingredientIcons": {
+      "i1": "sweet_potato",
+      "i10": "spice",
+      "i11": "spice",
+      "i12": "sauce",
+      "i13": "spice",
+      "i2": "beans",
+      "i3": "flatbread",
+      "i4": "onion",
+      "i5": "lime",
+      "i6": "milk",
+      "i7": "cheese",
+      "i8": "herbs",
+      "i9": "spice"
     },
     "origin": {
       "kind": "agent",
@@ -772,17 +799,30 @@
         "timerMinutes": null
       }
     ],
-    "photoQuery": "lemon butter salmon with orzo",
-    "photo": {
-      "url": null,
-      "file": "photos/r_lemon_butter_salmon.jpg",
-      "width": 1080,
-      "height": 1920,
-      "source": "video_frame",
-      "credit": "Frame from the video",
-      "creditUrl": null,
-      "sourceUrl": "https://www.youtube.com/shorts/sample00001",
-      "license": null
+    "picture": {
+      "accent": "#72a53d",
+      "background": "#dbe9f6",
+      "icons": [
+        "fish",
+        "peas",
+        "cheese",
+        "pasta"
+      ],
+      "turn": 352
+    },
+    "ingredientIcons": {
+      "i1": "fish",
+      "i10": "spice",
+      "i11": "sauce",
+      "i12": "spice",
+      "i2": "pasta",
+      "i3": "peas",
+      "i4": "lemon",
+      "i5": "garlic",
+      "i6": "butter",
+      "i7": "cheese",
+      "i8": "sauce",
+      "i9": "herbs"
     },
     "origin": {
       "kind": "video_import",

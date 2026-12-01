@@ -172,8 +172,6 @@
         "timerMinutes": null
       }
     ],
-    "photoQuery": "sheet-pan chickpeas with herb yogurt",
-    "photo": null,
     "origin": {"kind": "agent", "agent": "claude"},
     "createdAt": "2026-12-01T00:00:00Z"
   },

@@ -25,6 +25,5 @@
     {"index": 1, "title": "Char the peppers", "text": "Heat the olive oil in a large skillet and cook the red bell pepper until charred.", "ingredientIds": ["i2", "i6"], "timerMinutes": 8},
     {"index": 2, "title": "Simmer the chickpeas", "text": "Add the garlic, smoked paprika and chickpeas with a splash of water and simmer. Season with salt.", "ingredientIds": ["i1", "i3", "i4", "i7"], "timerMinutes": 10},
     {"index": 3, "title": "Warm the flatbread", "text": "Warm the flatbread in a dry pan and serve it with the skillet.", "ingredientIds": ["i5"], "timerMinutes": null}
-  ],
-  "photoQuery": "chickpea skillet"
+  ]
 }

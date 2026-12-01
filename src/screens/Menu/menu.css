@@ -125,7 +125,7 @@
   .menu-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* The featured card spans two columns, with a wider photo so its row keeps the others' height. */
+  /* The featured card spans two columns, with a wider picture so its row keeps the others' height. */
   .mcard--featured {
     grid-column: span 2;
   }
@@ -169,20 +169,11 @@
   aspect-ratio: 3 / 2;
   background: var(--hf-sunk);
 }
-.mcard__photo,
-.mcard__photo img {
+.mcard__picture {
   width: 100%;
   height: 100%;
-  margin: 0;
-  object-fit: cover;
-  display: block;
 }
-.mcard__photo.photo--empty {
-  display: grid;
-  place-items: center;
-  color: var(--hf-faint);
-}
-/* The label sits over the photo, outside the card's link. */
+/* The label sits over the picture, outside the card's link. */
 .mcard__label {
   position: absolute;
   left: 12px;

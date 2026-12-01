@@ -1,0 +1,91 @@
+# Ingredient and dish icons
+
+HelloFork's ingredient icons and the pieces of its drawn dish pictures (ticket #104). They come from
+**Noto Emoji** by Google (https://github.com/googlefonts/noto-emoji), whose image resources are under the
+Apache License, version 2.0: the full text is in `LICENSE` next to this file.
+
+- Source: `2D/svg/` at commit `99701e07d3d1fe1bdbcdb14964547f0fd592966f` of googlefonts/noto-emoji.
+- Modified by HelloFork: each file is renamed after the icon name the core uses (`crates/hellofork-core/src/pictures.rs`),
+  and cleaned for size: the XML declaration, DOCTYPE, comments and Adobe Illustrator metadata are removed,
+  whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged.
+- Total size: about 300 KB for 73 icons. The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+  checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
+
+Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
+ingredient the table doesn't know, and `plate` the picture of a dish whose title names nothing known.
+
+| Icon | Noto Emoji source file | Colour the dish card takes from it |
+|---|---|---|
+| `taco.svg` | `emoji_u1f32e.svg` | `#f2b544` |
+| `burrito.svg` | `emoji_u1f32f.svg` | `#e8c27a` |
+| `burger.svg` | `emoji_u1f354.svg` | `#c9803c` |
+| `pizza.svg` | `emoji_u1f355.svg` | `#e5553b` |
+| `soup.svg` | `emoji_u1f372.svg` | `#d9733f` |
+| `curry.svg` | `emoji_u1f35b.svg` | `#e0a030` |
+| `salad.svg` | `emoji_u1f957.svg` | `#6fb04a` |
+| `stir_fry.svg` | `emoji_u1f958.svg` | `#d98a3a` |
+| `sandwich.svg` | `emoji_u1f96a.svg` | `#e3b26a` |
+| `dumpling.svg` | `emoji_u1f95f.svg` | `#e9d7b4` |
+| `kebab.svg` | `emoji_u1f959.svg` | `#c98a4b` |
+| `fries.svg` | `emoji_u1f35f.svg` | `#f2c14e` |
+| `sushi.svg` | `emoji_u1f363.svg` | `#f08a6c` |
+| `plate.svg` | `emoji_u1f37d.svg` | `#b9c4cc` |
+| `chicken.svg` | `emoji_u1f357.svg` | `#d8924a` |
+| `beef.svg` | `emoji_u1f969.svg` | `#c2463c` |
+| `meat.svg` | `emoji_u1f356.svg` | `#b5603d` |
+| `bacon.svg` | `emoji_u1f953.svg` | `#d0574a` |
+| `sausage.svg` | `emoji_u1f32d.svg` | `#c66a3e` |
+| `fish.svg` | `emoji_u1f41f.svg` | `#5b9bd5` |
+| `shrimp.svg` | `emoji_u1f990.svg` | `#f08a5d` |
+| `crab.svg` | `emoji_u1f980.svg` | `#e2553e` |
+| `egg.svg` | `emoji_u1f95a.svg` | `#f3d58a` |
+| `fried_egg.svg` | `emoji_u1f373.svg` | `#f5c542` |
+| `beans.svg` | `emoji_u1fad8.svg` | `#b5653f` |
+| `cheese.svg` | `emoji_u1f9c0.svg` | `#f4c542` |
+| `rice.svg` | `emoji_u1f35a.svg` | `#e9e4d4` |
+| `pasta.svg` | `emoji_u1f35d.svg` | `#e8b04a` |
+| `noodles.svg` | `emoji_u1f35c.svg` | `#e9b25c` |
+| `bread.svg` | `emoji_u1f35e.svg` | `#d39a55` |
+| `flatbread.svg` | `emoji_u1fad3.svg` | `#e2b878` |
+| `potato.svg` | `emoji_u1f954.svg` | `#c7955b` |
+| `sweet_potato.svg` | `emoji_u1f360.svg` | `#c85e4a` |
+| `carrot.svg` | `emoji_u1f955.svg` | `#ef7d2f` |
+| `broccoli.svg` | `emoji_u1f966.svg` | `#4f9a3a` |
+| `tomato.svg` | `emoji_u1f345.svg` | `#e2412f` |
+| `cucumber.svg` | `emoji_u1f952.svg` | `#6aa84f` |
+| `bell_pepper.svg` | `emoji_u1fad1.svg` | `#4caf50` |
+| `leafy_greens.svg` | `emoji_u1f96c.svg` | `#63a844` |
+| `peas.svg` | `emoji_u1fadb.svg` | `#7cb342` |
+| `corn.svg` | `emoji_u1f33d.svg` | `#f2c230` |
+| `mushroom.svg` | `emoji_u1f344_200d_1f7eb.svg` | `#a47551` |
+| `eggplant.svg` | `emoji_u1f346.svg` | `#7b4f9d` |
+| `avocado.svg` | `emoji_u1f951.svg` | `#8bbf4b` |
+| `olive.svg` | `emoji_u1fad2.svg` | `#7c8c3a` |
+| `onion.svg` | `emoji_u1f9c5.svg` | `#c58ab0` |
+| `apple.svg` | `emoji_u1f34e.svg` | `#d9402f` |
+| `pear.svg` | `emoji_u1f350.svg` | `#b9c94a` |
+| `orange.svg` | `emoji_u1f34a.svg` | `#f39a2b` |
+| `pineapple.svg` | `emoji_u1f34d.svg` | `#f2c94c` |
+| `mango.svg` | `emoji_u1f96d.svg` | `#f6a93b` |
+| `peach.svg` | `emoji_u1f351.svg` | `#f4a27a` |
+| `strawberry.svg` | `emoji_u1f353.svg` | `#e23e4f` |
+| `blueberries.svg` | `emoji_u1fad0.svg` | `#4a5fb5` |
+| `grapes.svg` | `emoji_u1f347.svg` | `#8c4f9f` |
+| `banana.svg` | `emoji_u1f34c.svg` | `#f5d547` |
+| `coconut.svg` | `emoji_u1f965.svg` | `#8d6748` |
+| `cherries.svg` | `emoji_u1f352.svg` | `#c62f3a` |
+| `milk.svg` | `emoji_u1f95b.svg` | `#e8eef2` |
+| `garlic.svg` | `emoji_u1f9c4.svg` | `#e9e0cf` |
+| `ginger.svg` | `emoji_u1fada.svg` | `#d6a55c` |
+| `herbs.svg` | `emoji_u1f33f.svg` | `#5fa04e` |
+| `chili.svg` | `emoji_u1f336.svg` | `#d83a2e` |
+| `lemon.svg` | `emoji_u1f34b.svg` | `#f5d33f` |
+| `lime.svg` | `emoji_u1f34b_200d_1f7e9.svg` | `#8cc63f` |
+| `butter.svg` | `emoji_u1f9c8.svg` | `#f6dc7c` |
+| `honey.svg` | `emoji_u1f36f.svg` | `#e8a83a` |
+| `nuts.svg` | `emoji_u1f95c.svg` | `#c99a5b` |
+| `grain.svg` | `emoji_u1f33e.svg` | `#d9b860` |
+| `spice.svg` | `emoji_u1f9c2.svg` | `#c9c3bb` |
+| `sauce.svg` | `emoji_u1fad7.svg` | `#a9773f` |
+| `water.svg` | `emoji_u1f4a7.svg` | `#5ab0e6` |
+| `jar.svg` | `emoji_u1fad9.svg` | `#b8c6cc` |

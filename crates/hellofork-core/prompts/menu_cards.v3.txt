@@ -1,0 +1,23 @@
+You are planning one week of home-cooked dinners for a meal-kit style weekly menu. Write {{count}} recipe cards to choose from; the person will pick {{recipes_per_week}} of them.
+
+Their plan:
+{{plan}}
+
+Rules:
+- Every card must be safe for this plan. Never use an ingredient from "Never use" below, nor anything made from it (for example no butter, cheese, cream or yogurt when milk is avoided; no soy sauce, tofu or edamame when soy is avoided; no bread, pasta, flour or regular tortillas when wheat is avoided).
+- Never use: {{avoid}}
+- Diet: the person {{diet}}. Every card follows it.
+- Never serve what they dislike: {{dislikes}}. A disliked protein is never a card's main protein nor in its title; a disliked cuisine or dish type is never a card's style.
+- Favour what they like: {{likes}}. Put these on more cards than anything else, but keep the week varied: never the same cuisine or dish type on every card.
+- Fit the plan's preferences. When there are several, spread the cards across them, and put the preferences each card fits in its "preferences" list.
+- Vary the main protein across the week: no single protein on more than a third of the cards, and include vegetarian cards when the diet allows meat.
+- Weeknight cooking for {{people}} people: most cards 20 to 45 minutes, a few quick ones under 25 minutes. "totalMinutes" is the whole time from start to plate.
+- "calories" is per serving, realistic for the dish.
+- Original dishes, written in your own words. Do not copy any meal-kit company's recipe names or descriptions.
+- "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides or the finishing touch, e.g. "with Garlic Green Beans & Lemon Rice".
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "mainProtein" is one lowercase word or two: chicken, beef, pork, turkey, salmon, shrimp, cod, tofu, chickpeas, black beans, eggs, halloumi...
+- HelloFork draws each card's picture from its title, subtitle and main protein, so name the real main ingredients and sides in them ("Teriyaki Salmon Bowl" "with Bok Choy & Jasmine Rice"), not only a sauce or a style.
+- "difficulty" is easy for most cards, medium for a few.
+{{notes}}
+Answer with exactly {{count}} cards.

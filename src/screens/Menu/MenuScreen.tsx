@@ -1,7 +1,7 @@
 // The Menu (ticket #8), after a meal-kit service's weekly menu: "Menu for <week>", week tabs (this week and the next
 // two), filters, a 3-column card grid and a sticky picks bar. When a week has no Menu the person's Agent writes one
 // from the Plan (menu.writeMenu); the screen polls menu.getMenu while it is "writing", so cards show up as they are
-// stored and their photos as they are found. Picks stop at the Plan's recipes per week (menu.setPicks); Swap asks
+// stored, each with the picture the core draws for it (ticket #104). Picks stop at the Plan's recipes per week (menu.setPicks); Swap asks
 // the Agent for a replacement card (menu.swapCard, a job polled with jobs.get).
 // Ticket #55: a failed Menu shows the core's reason (Menu.error); a coming week with fewer cards than picks offers
 // to write the rest; cards carry HelloFork's labels with an explanation; the first card is featured on wide
@@ -14,7 +14,8 @@ import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href, navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
-import { ErrorState, Photo, Spinner, useAsync } from "../../ui/components";
+import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import { DishPicture } from "../../ui/pictures";
 import { QuickView, useView, viewHref } from "./QuickView";
 import "./menu.css";
 
@@ -112,7 +113,6 @@ function Card({
   onSwap: () => void;
   onOpen: () => void;
 }) {
-  const { photos } = useAdapters();
   const meta = [minutesLabel(card.totalMinutes), card.tags.slice(0, 2).join(" • ")].filter(Boolean).join(" | ");
   return (
     <article className={`mcard${featured ? " mcard--featured" : ""}${picked ? " mcard--picked" : ""}${swapping ? " mcard--swapping" : ""}`} aria-label={card.title}>
@@ -131,7 +131,7 @@ function Card({
         }}
       >
         <div className="mcard__media">
-          <Photo photo={card.photo} src={card.photo ? photos.src(card.photo) : null} alt={card.title} className="mcard__photo" />
+          <DishPicture picture={card.picture} alt={card.title} className="mcard__picture" />
           {swapping ? (
             <div className="mcard__veil">
               <Spinner /> Writing another recipe…
@@ -228,7 +228,7 @@ function MenuView({ week, hasPlan, demo }: { week: WeekSummary; hasPlan: boolean
     void load();
   }, [load]);
 
-  // Poll while the Agent writes: cards and photos arrive in the store one by one.
+  // Poll while the Agent writes: cards arrive in the store one by one.
   const writing = menu?.status === "writing";
   useEffect(() => {
     if (!writing) return;

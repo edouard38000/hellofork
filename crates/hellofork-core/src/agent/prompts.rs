@@ -38,14 +38,18 @@ pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
 pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);
 pub const ORDER_REPORT: Prompt = prompt!("order_report", 1);
 /// v2 (ticket #57): the Plan's diet, likes and dislikes.
-pub const MENU_CARDS: Prompt = prompt!("menu_cards", 2);
+/// v3 (ticket #104): no photo phrase; title and subtitle name the main ingredients the card's picture is drawn from.
+pub const MENU_CARDS: Prompt = prompt!("menu_cards", 3);
 /// v2 (ticket #57): the Plan's diet, likes and dislikes.
-pub const SWAP_CARD: Prompt = prompt!("swap_card", 2);
+/// v3 (ticket #104): no photo phrase.
+pub const SWAP_CARD: Prompt = prompt!("swap_card", 3);
 /// v3 (ticket #59): a short title per step and each ingredient's allergens (`contains`).
 /// v4 (ticket #93): `allergens` is always [], the core decides it from the ingredients.
-pub const RECIPE: Prompt = prompt!("recipe", 4);
+/// v5 (ticket #104): no photo search phrase.
+pub const RECIPE: Prompt = prompt!("recipe", 5);
 /// Video import (ticket #12): one video's recipe, or no recipe.
-pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 1);
+/// v2 (ticket #104): no photo phrase and no dish frame.
+pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 2);
 
 /// Every prompt this module ships (tests check each renders cleanly).
 pub const ALL: &[Prompt] = &[

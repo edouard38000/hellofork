@@ -7,9 +7,8 @@
 //! prints `out.<n>`, writes `err.<n>` to stderr, exits with `exit.<n>`, and saves its prompt and pid); it waits
 //! while a `hold` file exists, so a test decides when a run ends.
 //!
-//! A Menu write that succeeds goes through `MenuWriter` with photos off instead of `menu.writeMenu`: the core's
-//! writer looks photos up on Openverse, and these tests never reach the network. Writes that fail never get that
-//! far, so they go through `menu.writeMenu`.
+//! A Menu write that succeeds goes through the same `MenuWriter` that `menu.writeMenu` builds, so a test can hold
+//! its job; writes that fail go through `menu.writeMenu`. Neither reaches the network: pictures are drawn locally.
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};
@@ -171,7 +170,6 @@ fn card(title: &str, protein: &str, minutes: u32) -> Value {
         "tags": ["Quick"],
         "preferences": ["meat_and_veggies"],
         "mainProtein": protein,
-        "photoQuery": format!("{} plate", title.to_lowercase()),
     })
 }
 
@@ -184,14 +182,12 @@ fn three_cards() -> String {
     .to_string()
 }
 
-/// The Menu writer `menu.writeMenu` uses, with photos off (no network).
+/// The Menu writer `menu.writeMenu` uses.
 async fn offline_writer(core: &Core) -> MenuWriter {
     MenuWriter {
         store: core.store().await.unwrap().clone(),
         runner: core.agent_runner(),
         agent: AgentKind::Claude,
-        photos: None,
-        pexels_key: None,
     }
 }
 
