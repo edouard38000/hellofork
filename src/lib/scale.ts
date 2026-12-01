@@ -2,11 +2,13 @@ import type { Ingredient, Recipe, ScaledRecipe, Unit } from "../contract";
 
 // Mirror of the core's scaler and unit ladder (crates/hellofork-core/src/recipes/scale.rs, `kitchen_amount`),
 // which `recipe.scale` and the Box answer with and is the source of truth; this copy serves the test fakes. Keep
-// the rules the same. The unit depends only on how much there is, so it never goes back down as servings go up:
-// volume under 1 tbsp in tsp (¼ ⅓ ½ ⅔ ¾, at least ¼), up to under ¼ cup in tbsp to the quarter, then cups
-// (¼ ⅓ ½ ⅔ ¾), each step taken on the amount rounded in the smaller unit; weight under 1 lb in oz (quarter under
-// 1, half under 4, else whole), then lb to the quarter; counts and cans to the half, cloves to the whole; g and ml
-// to the whole, to 5 from 100. Pinches and "to taste" stay.
+// the rules the same: src/data/fixtures/scaling-cases.json runs against both (tests/scaling_cases.rs and
+// lib.test.ts), so a change to one without the other fails a suite. The unit depends only on how much there is,
+// so it never goes back down as servings go up: volume under 1 tbsp in tsp (¼ ⅓ ½ ⅔ ¾, at least ¼), up to under
+// ¼ cup in tbsp to the quarter, then cups (¼ ⅓ ½ ⅔ ¾), each step taken on the amount rounded in the smaller unit;
+// weight under 1 lb in oz (quarter under 1 oz, else half: a stated 4½ oz reads 4½ oz), then lb to the quarter;
+// counts and cans to the half, cloves to the whole; g and ml to the whole, to 5 from 100. Pinches and "to taste"
+// stay.
 
 const FRACTIONS = [0, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1];
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -33,7 +35,7 @@ function volume(tsp: number): { amount: number; unit: Unit } {
 }
 
 function weight(oz: number): { amount: number; unit: Unit } {
-  const inOz = oz < 1 ? Math.max(0.25, roundTo(oz, 4)) : oz < 4 ? roundTo(oz, 2) : Math.round(oz);
+  const inOz = oz < 1 ? Math.max(0.25, roundTo(oz, 4)) : roundTo(oz, 2);
   if (inOz < 16) return { amount: inOz, unit: "oz" };
   return { amount: roundTo(oz / 16, 4), unit: "lb" };
 }

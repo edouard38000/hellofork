@@ -384,6 +384,90 @@ fn a_line_the_report_leaves_out_is_not_found_and_the_order_incomplete() {
     assert!(result.cart_emptied);
 }
 
+/// A Fill List line standing for several Box lines (one query) records every one of them, whatever happened.
+#[test]
+fn a_merged_fill_list_line_records_every_box_line_it_stands_for() {
+    let b = WeekBox {
+        week: "2026-W49".into(),
+        people: 2,
+        recipe_ids: vec!["r_1".into(), "r_2".into()],
+        lines: vec![
+            line("Onion", "onion", Some(1.0), Unit::Count, false),
+            line("Onion", "onion", Some(0.5), Unit::Cup, false),
+            line("Garlic", "garlic", Some(5.0), Unit::Clove, false),
+            line("Lemons", "lemons", Some(2.0), Unit::Count, false),
+            line("Lemons", "lemons", Some(1.0), Unit::Tbsp, false),
+            line("Honey", "honey", Some(2.0), Unit::Tbsp, false),
+            line("Honey", "honey", Some(1.0), Unit::Tsp, false),
+            line("Salt", "salt", None, Unit::ToTaste, true),
+        ],
+    };
+    let fill = fill_list(&run::fill_sources(&b));
+    assert_eq!(queries(&fill), ["onion", "garlic", "lemons", "honey"]);
+    let report: FillReport = serde_json::from_value(json!({
+        "added": [{"query": "onion", "count": 1, "product": {"name": "Yellow Onion", "size": null}},
+                  {"query": "garlic", "count": 1, "product": null}],
+        "alreadyInCart": ["lemons"],
+        "notFound": ["honey"],
+        "complete": true,
+        "checkoutUrl": null
+    }))
+    .unwrap();
+    let result = order_result(
+        "2026-W49",
+        &target(),
+        AgentKind::Claude,
+        &fill,
+        &report,
+        false,
+    );
+    let ids = |lines: Vec<&str>| lines.into_iter().map(String::from).collect::<Vec<_>>();
+    assert_eq!(
+        result
+            .added
+            .iter()
+            .map(|a| a.line_id.clone())
+            .collect::<Vec<_>>(),
+        ids(vec!["onion|count", "onion|cup", "garlic|clove"])
+    );
+    assert!(result.added[..2].iter().all(|a| a.search_phrase == "onion"
+        && a.product.as_ref().map(|p| p.name.as_str()) == Some("Yellow Onion")));
+    assert_eq!(
+        result
+            .already_in_cart
+            .iter()
+            .map(|m| m.line_id.clone())
+            .collect::<Vec<_>>(),
+        ids(vec!["lemons|count", "lemons|tbsp"])
+    );
+    assert_eq!(
+        result
+            .not_found
+            .iter()
+            .map(|m| m.line_id.clone())
+            .collect::<Vec<_>>(),
+        ids(vec!["honey|tbsp", "honey|tsp"])
+    );
+    assert!(result.complete);
+    // Every Order line of the Box is recorded once; the Pantry's salt is not.
+    let mut recorded: Vec<String> = result
+        .added
+        .iter()
+        .map(|a| a.line_id.clone())
+        .chain(result.already_in_cart.iter().map(|m| m.line_id.clone()))
+        .chain(result.not_found.iter().map(|m| m.line_id.clone()))
+        .collect();
+    recorded.sort();
+    let mut order: Vec<String> = b
+        .lines
+        .iter()
+        .filter(|l| !l.pantry)
+        .map(|l| l.id.clone())
+        .collect();
+    order.sort();
+    assert_eq!(recorded, order);
+}
+
 // ----- The Store list
 
 fn line(name: &str, phrase: &str, amount: Option<f64>, unit: Unit, pantry: bool) -> BoxLine {

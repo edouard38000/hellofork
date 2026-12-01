@@ -13,13 +13,15 @@
 //!   1 tbsp to under ¼ cup in tbsp, to the quarter (no thirds of a tablespoon); from ¼ cup in cups, kitchen
 //!   fractions. Each step is taken on the amount already rounded in the smaller unit, so "3 tsp" or "4 tbsp"
 //!   never shows: they read "1 tbsp" and "¼ cup";
-//! - weight (oz, lb): under 1 lb in oz (to the quarter under 1, the half under 4, else whole); from 1 lb in
-//!   pounds, to the quarter;
+//! - weight (oz, lb): under 1 lb in oz (to the quarter under 1 oz, else to the half, so a stated 4½ oz pack
+//!   reads 4½ oz); from 1 lb in pounds, to the quarter;
 //! - counts and cans to the nearest half, never below ½; garlic cloves to the whole clove;
 //! - grams and millilitres to the whole, to 5 from 100 (metric stays metric);
 //! - pinches and "to taste" stay as written.
 //!
-//! The front end's `src/lib/scale.ts` mirrors these rules for the test fakes; the core is the source of truth.
+//! The front end's `src/lib/scale.ts` mirrors these rules for the test fakes; the core is the source of truth. The
+//! shared cases in `src/data/fixtures/scaling-cases.json` run against both (`tests/scaling_cases.rs` and
+//! `src/lib/lib.test.ts`), so the two can't drift apart unnoticed.
 
 use crate::types::{Ingredient, Recipe, ScaledRecipe, Unit};
 
@@ -135,10 +137,8 @@ fn volume(tsp: f64) -> (f64, Unit) {
 fn weight(oz: f64) -> (f64, Unit) {
     let in_oz = if oz < 1.0 {
         round_to(oz, 4.0).max(0.25)
-    } else if oz < 4.0 {
-        round_to(oz, 2.0)
     } else {
-        oz.round()
+        round_to(oz, 2.0)
     };
     if in_oz < 16.0 {
         return (in_oz, Unit::Oz);
@@ -240,6 +240,12 @@ mod tests {
         assert_eq!(s(10.0, Unit::Oz, 1.5), (15.0, Unit::Oz));
         assert_eq!(s(1.5, Unit::Oz, 1.5), (2.5, Unit::Oz));
         assert_eq!(s(0.25, Unit::Oz, 1.0), (0.25, Unit::Oz));
+        // A stated half ounce stays a half ounce under 1 lb, at any size.
+        assert_eq!(s(4.5, Unit::Oz, 1.0), (4.5, Unit::Oz));
+        assert_eq!(s(9.5, Unit::Oz, 1.0), (9.5, Unit::Oz));
+        assert_eq!(s(4.5, Unit::Oz, 2.0), (9.0, Unit::Oz));
+        assert_eq!(s(9.5, Unit::Oz, 1.5), (14.5, Unit::Oz));
+        assert_eq!(s(5.0, Unit::Oz, 1.5), (7.5, Unit::Oz));
         // Under a pound reads in ounces, wherever it came from.
         assert_eq!(s(1.0, Unit::Lb, 0.5), (8.0, Unit::Oz));
         assert_eq!(s(1.0, Unit::Lb, 1.5), (1.5, Unit::Lb));
@@ -321,9 +327,9 @@ mod tests {
             kitchen_amount(4.0, Unit::FlOz),
             kitchen_amount(0.5, Unit::Cup)
         );
-        // Float noise from a round trip through grams does not move a rounding.
+        // Float noise from a round trip through grams does not move a rounding: 15¾ oz rounds up to 1 lb.
         assert_eq!(
-            kitchen_amount(15.5 * 1.000_000_000_1, Unit::Oz),
+            kitchen_amount(15.75 * 0.999_999_999_9, Unit::Oz),
             (1.0, Unit::Lb)
         );
     }

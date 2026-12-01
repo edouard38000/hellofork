@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use hellofork_core::recipes::{PEOPLE, scale_recipe};
 use hellofork_core::shopping::{BoxMarks, amount_label, build_box};
 use hellofork_core::types::*;
 use hellofork_core::{Core, CoreConfig, ErrorCode, weeks};
@@ -54,6 +55,76 @@ fn amounts_scale_to_the_plans_people() {
     assert_eq!(line(&b, "Garlic").amount, Some(10.0));
     assert_eq!(line(&b, "Jasmine rice").amount, Some(1.5));
     assert_eq!(b.people, 4);
+}
+
+/// Every Order line at 3 people, exactly: amounts and units off by a rounding step or a unit fail here.
+#[test]
+fn every_order_line_has_its_exact_amount_for_three_people() {
+    let b = week_box(3, &BoxMarks::default());
+    let expected: &[(&str, f64, Unit)] = &[
+        ("Boneless skinless chicken breasts", 1.25, Unit::Lb), // 18 oz
+        ("Jasmine rice", 1.0, Unit::Cup),                      // 1⅛ cups: a tie goes to the smaller
+        ("Broccoli florets", 12.0, Unit::Oz),
+        ("Garlic", 8.0, Unit::Clove), // 7½ cloves
+        ("Honey", 3.0, Unit::Tbsp),
+        ("Soy sauce", 3.0, Unit::Tbsp),
+        ("Rice vinegar", 1.5, Unit::Tbsp),
+        ("Scallions", 3.0, Unit::Count),
+        ("Cornstarch", 1.5, Unit::Tsp),
+        ("Sweet potato", 1.5, Unit::Count),
+        ("Black beans", 1.5, Unit::Can),
+        ("Flour tortillas", 9.0, Unit::Count),
+        ("Red onion", 1.5, Unit::Count),
+        ("Limes", 3.0, Unit::Count),
+        ("Sour cream", 0.33, Unit::Cup), // 6 tbsp
+        ("Shredded Monterey Jack cheese", 3.0, Unit::Oz),
+        ("Cilantro", 0.5, Unit::Oz), // ⅜ oz
+        ("Skin-on salmon fillets", 15.0, Unit::Oz),
+        ("Orzo", 1.0, Unit::Cup),
+        ("Green beans", 9.0, Unit::Oz),
+        ("Lemon", 1.5, Unit::Count),
+        ("Grated Parmesan cheese", 0.33, Unit::Cup), // ⅜ cup
+        ("Chicken broth", 0.75, Unit::Cup),          // 6 fl oz
+        ("Fresh dill", 1.5, Unit::Tbsp),
+    ];
+    let order: Vec<&BoxLine> = b.lines.iter().filter(|l| !l.pantry).collect();
+    assert_eq!(order.len(), expected.len(), "{order:#?}");
+    for (name, amount, unit) in expected {
+        let l = line(&b, name);
+        assert!(!l.pantry, "{name}");
+        assert_eq!((l.amount, l.unit), (Some(*amount), *unit), "{name}");
+    }
+}
+
+/// A Box line from one recipe reads exactly as that recipe's page does for the Plan's people (`scale_recipe`), at
+/// every people count the Plan offers.
+#[test]
+fn a_line_from_one_recipe_reads_as_its_recipe_page_at_every_people_count() {
+    let recipes = recipes();
+    for people in PEOPLE {
+        let b = week_box(people, &BoxMarks::default());
+        let mut checked = 0;
+        for l in b.lines.iter().filter(|l| l.recipe_ids.len() == 1) {
+            let Some(amount) = l.amount else { continue };
+            let r = recipes.iter().find(|r| r.id == l.recipe_ids[0]).unwrap();
+            let page = scale_recipe(r, people);
+            let ing = page
+                .recipe
+                .draft
+                .ingredients
+                .iter()
+                .find(|i| i.name == l.name)
+                .unwrap_or_else(|| panic!("{} not on {}", l.name, r.id));
+            assert_eq!(
+                (ing.amount, ing.unit),
+                (Some(amount), l.unit),
+                "{} for {people}",
+                l.name
+            );
+            checked += 1;
+        }
+        assert!(checked >= 20, "{checked} lines checked for {people}");
+    }
 }
 
 #[test]

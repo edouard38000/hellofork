@@ -168,9 +168,10 @@ pub fn store_list(week_box: &WeekBox, store: Option<&Store>) -> StoreList {
     }
 }
 
-/// The Order's result from the Agent's report, read against the Fill List it was given: each line once, in the
-/// list's order. A line the report doesn't name counts as not found (and the Order as incomplete); a query the
-/// report names that isn't on the list is ignored.
+/// The Order's result from the Agent's report, read against the Fill List it was given, in the list's order: one
+/// entry per Box line, so a Fill List line that stands for several Box lines (one search query) records each of
+/// them, with the same search, product and count. A line the report doesn't name counts as not found (and the
+/// Order as incomplete); a query the report names that isn't on the list is ignored.
 pub fn order_result(
     pending_week: &str,
     store: &Store,
@@ -198,26 +199,34 @@ pub fn order_result(
     };
     for line in fill {
         let key = norm(&line.query);
-        let line_id = line.line_ids.first().cloned().unwrap_or_default();
-        let missed = || MissedLine {
+        // A Fill List built without Box lines (the golden weeks) still gets its one entry.
+        let line_ids: &[String] = if line.line_ids.is_empty() {
+            &[String::new()]
+        } else {
+            &line.line_ids
+        };
+        let missed = |line_id: &String| MissedLine {
             line_id: line_id.clone(),
             search_phrase: line.query.clone(),
             search_url: search_url(Some(store), &line.query),
         };
         if let Some(a) = added.get(&key) {
-            result.added.push(AddedLine {
-                line_id: line_id.clone(),
-                search_phrase: line.query.clone(),
-                count: if a.count == 0 { line.count } else { a.count },
-                product: a.product.clone().filter(|p| !p.name.trim().is_empty()),
-            });
+            let product = a.product.clone().filter(|p| !p.name.trim().is_empty());
+            for line_id in line_ids {
+                result.added.push(AddedLine {
+                    line_id: line_id.clone(),
+                    search_phrase: line.query.clone(),
+                    count: if a.count == 0 { line.count } else { a.count },
+                    product: product.clone(),
+                });
+            }
         } else if already.contains(&key) {
-            result.already_in_cart.push(missed());
+            result.already_in_cart.extend(line_ids.iter().map(missed));
         } else {
             if !missing.contains(&key) {
                 result.complete = false;
             }
-            result.not_found.push(missed());
+            result.not_found.extend(line_ids.iter().map(missed));
         }
     }
     result
@@ -543,11 +552,17 @@ async fn fill_cart(db: Db, runner: AgentRunner, mut job: Job, pending: Pending, 
     if let Err(e) = db.save_order(&result).await {
         return fail(&db, job, e.message).await;
     }
+    // Counted in Fill List lines (what the Agent was asked to add), not in the Box lines they stand for.
     let n = pending.fill.len() as u32;
+    let added: HashSet<&str> = result
+        .added
+        .iter()
+        .map(|a| a.search_phrase.as_str())
+        .collect();
     job.status = JobStatus::Done;
     job.step_label = format!(
         "{} of {n} added to your {} cart",
-        result.added.len(),
+        added.len(),
         pending.store.name
     );
     job.progress = Some(Progress { done: n, total: n });

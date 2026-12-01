@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { Recipe } from "../contract";
+import type { Recipe, Unit } from "../contract";
 import recipesJson from "../data/fixtures/recipes.json";
+import scalingCasesJson from "../data/fixtures/scaling-cases.json";
 import { formatAmount, minutesLabel, num, sourceHost } from "./format";
 import { href, parseRoute } from "./router";
 import { kitchenAmount, scaleAmount, scaleQuantity, scaleRecipe } from "./scale";
 
 const recipes = recipesJson as Recipe[];
+
+interface ScalingCase {
+  amount: number | null;
+  unit: Unit;
+  baseServings: number;
+  people: number;
+  expected: { amount: number | null; unit: Unit };
+}
+const scalingCases = scalingCasesJson as ScalingCase[];
 
 describe("format", () => {
   it("reads amounts the way a US cook does", () => {
@@ -66,6 +76,25 @@ describe("scale", () => {
     // The Box's "7⅓ tbsp" of oil reads ½ cup.
     expect(kitchenAmount(22 / 3, "tbsp")).toEqual({ amount: 0.5, unit: "cup" });
     expect(kitchenAmount(20, "oz")).toEqual(kitchenAmount(1.25, "lb"));
+  });
+  it("keeps a stated half ounce under 1 lb", () => {
+    expect(scaleQuantity(4.5, "oz", 1)).toEqual({ amount: 4.5, unit: "oz" });
+    expect(scaleQuantity(9.5, "oz", 1)).toEqual({ amount: 9.5, unit: "oz" });
+    expect(scaleQuantity(9.5, "oz", 1.5)).toEqual({ amount: 14.5, unit: "oz" });
+  });
+  // The same file runs through the core's scaler (crates/hellofork-core/tests/scaling_cases.rs).
+  it("reads every shared scaling case as the core does", () => {
+    expect(scalingCases.length).toBeGreaterThanOrEqual(40);
+    const failed = scalingCases.flatMap((c) => {
+      const got = scaleQuantity(c.amount, c.unit, c.people / c.baseServings);
+      const same =
+        got.unit === c.expected.unit &&
+        (got.amount === null || c.expected.amount === null
+          ? got.amount === c.expected.amount
+          : Math.abs(got.amount - c.expected.amount) < 1e-9);
+      return same ? [] : [`${c.amount} ${c.unit} for ${c.baseServings} at ${c.people}: got ${got.amount} ${got.unit}`];
+    });
+    expect(failed).toEqual([]);
   });
   it("never steps a unit back down as servings go up", () => {
     const rung: Partial<Record<string, number>> = { tsp: 0, oz: 0, tbsp: 1, lb: 1, cup: 2 };
