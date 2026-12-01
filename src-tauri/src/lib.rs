@@ -139,6 +139,9 @@ pub fn run() {
         )
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // Share and print (ticket #109): the clipboard and the share sheet for the Recipe text.
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_sharekit::init())
         .setup(|app| {
             // ~/Library/Application Support/<identifier> on macOS, %APPDATA%\<identifier> on Windows, or the
             // absolute folder `HELLOFORK_DATA_DIR` names (a clean folder for a demo run or a test, leaving the real

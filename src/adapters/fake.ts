@@ -9,6 +9,7 @@ import { createFakeOrderAdapter } from "./order/fake";
 import { createFakePhoneAdapter } from "./phone/fake";
 import { createFakeRecipeAdapter } from "./recipe/fake";
 import { createFakeSettingsAdapter } from "./settings/fake";
+import { createFakeShareAdapter } from "./share/fake";
 import { createFakeVideoImportAdapter } from "./video-import/fake";
 
 export function createFakeAdapters(store: FakeStore = createFakeStore()): Adapters & { store: FakeStore } {
@@ -23,5 +24,6 @@ export function createFakeAdapters(store: FakeStore = createFakeStore()): Adapte
     settings: createFakeSettingsAdapter(store),
     jobs: createFakeJobsAdapter(store),
     cookbook: createFakeCookbookAdapter(store),
+    share: createFakeShareAdapter(store),
   };
 }

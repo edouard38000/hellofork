@@ -73,6 +73,14 @@ _Avoid_: photo, image, thumbnail
 The small picture next to an ingredient's name, from the bundled Noto Emoji set; a generic jar for a food HelloFork doesn't know.
 _Avoid_: thumbnail, emoji
 
+**Recipe text**:
+The clean plain-text version of a Recipe (title, servings, ingredients at those servings, numbered steps) that "Copy recipe" puts on the clipboard and "Share…" hands to the computer's share sheet. The core writes it, so Copy and Share always carry the same words.
+_Avoid_: export, plain recipe
+
+**Recipe card**:
+The printable two-page version of a Recipe, from "Print recipe card" on the Recipe page, the Box and the Cookbook: page 1 has the Dish picture, ingredients at the servings, allergens and nutrition; page 2 the numbered steps with their titles. It prints through the system print dialog, which also saves it as a PDF.
+_Avoid_: printout, PDF, recipe sheet
+
 **Goal**:
 What the person wants from their dinners overall (save money, save time, eat healthier…), up to 3, picked in the Plan. Goals steer the Agent's Menu; they never filter or badge a card.
 _Avoid_: objective, aim, preference (a Preference is a kind of food)

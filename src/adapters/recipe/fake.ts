@@ -4,6 +4,7 @@ import { CoreError } from "../../contract";
 import { scaleRecipe } from "../../lib/scale";
 import { cardOf, cookbookStatus, knownRecipe } from "../cookbook/fake";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
+import { fakeRecipeText } from "./fakeText";
 
 export function createFakeRecipeAdapter(store: FakeStore = createFakeStore()): RecipeAdapter {
   const recipe = (id: string) => {
@@ -32,6 +33,8 @@ export function createFakeRecipeAdapter(store: FakeStore = createFakeStore()): R
       store.ratings.set(id, stars);
       return cookbookStatus(store, id);
     },
+    // ticket #109
+    shareText: async (id, people) => fakeRecipeText(scaleRecipe(recipe(id), people)),
     // A rough stand-in for the core's score (ticket #110, ranked and tested in the core), looser than it: other
     // written Recipes with a Menu card sharing the main protein or any one main ingredient (the Agent's Pantry flag
     // aside), most shared first; never itself nor a dish rated 1-2; at most 8. The core needs more in common (one

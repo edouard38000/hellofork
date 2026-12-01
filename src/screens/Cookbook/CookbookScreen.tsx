@@ -7,6 +7,7 @@ import type { CookbookEntry, RecipeId, Stars, WeekSummary } from "../../contract
 import { useAdapters } from "../../adapters";
 import { PutOnWeekSheet } from "../../components/Cookbook/PutOnWeekSheet";
 import { StarRating } from "../../components/Cookbook/StarRating";
+import { RecipeShare } from "../../components/Share/RecipeShare";
 import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
@@ -65,6 +66,7 @@ function CookbookCard({
       </a>
       <div className="cbcard__foot">
         <StarRating recipeId={card.id} title={card.title} initial={entry.rating} size={20} onRated={(s) => onRated(s.rating)} />
+        {ready ? <RecipeShare recipeId={card.id} title={card.title} compact /> : null}
         {ready ? null : <p className="cbcard__note">Its recipe isn't written yet: open it to have your Agent write it.</p>}
         <div className="cbcard__actions">
           <a className={`btn btn--secondary${ready ? "" : " btn--disabled"}`} href={ready ? href({ screen: "cook", id: card.id }) : undefined} aria-disabled={!ready} aria-label={`Cook ${card.title}`}>

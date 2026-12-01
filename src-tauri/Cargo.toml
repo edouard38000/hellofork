@@ -29,3 +29,8 @@ tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-shell = "2.6.0"
 # Release updates (ticket #14): checks the GitHub release's `latest.json` and installs signed updates.
 tauri-plugin-updater = "2.14.1"
+# Share and print (ticket #109): "Copy recipe" puts the Recipe text on the clipboard (the official plugin) and
+# "Share…" opens the OS share sheet with it (sharekit, MIT, one maintainer: macOS and Windows, refused on Linux).
+# Both pinned exactly. Printing needs no plugin: the webview's own `window.print()`.
+tauri-plugin-clipboard-manager = "=2.5.0"
+tauri-plugin-sharekit = "=0.3.1"

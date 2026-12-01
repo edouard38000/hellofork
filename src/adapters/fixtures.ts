@@ -38,6 +38,9 @@ export interface FakeStore {
   cookbook: Map<string, { source: CookbookSource; savedAt: string }>;
   /** Ratings by Recipe id. */
   ratings: Map<string, Stars>;
+  /** ticket #109: what "Copy recipe" put on the clipboard and what "Share…" sent to the share sheet. */
+  clipboard: string[];
+  shared: string[];
   /** For new job ids and timestamps. */
   seq: number;
   now: () => string;
@@ -60,6 +63,8 @@ export function createFakeStore(): FakeStore {
     awake: false,
     cookbook: new Map(f.recipes.filter((r) => r.origin.kind === "video_import").map((r) => [r.id, { source: "imported" as const, savedAt: r.createdAt }])),
     ratings: new Map(),
+    clipboard: [],
+    shared: [],
     seq: 0,
     now: () => "2026-11-30T12:00:00Z",
   };

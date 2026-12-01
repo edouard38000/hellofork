@@ -26,6 +26,7 @@ import { createRecipeAdapter } from "./recipe";
 import { createSettingsAdapter } from "./settings";
 import { createHttpTransport, createTauriTransport, toCoreError } from "./transport";
 import { createVideoImportAdapter } from "./video-import";
+import { RECIPE_TEXT_CASES, mirrorRecipeText } from "./recipe/fakeText";
 import { invoke } from "@tauri-apps/api/core";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -80,6 +81,7 @@ async function callEverything(t: Transport) {
     settings: createSettingsAdapter(t),
     jobs: createJobsAdapter(t),
     cookbook: createCookbookAdapter(t),
+    share: createFakeAdapters().share,
   };
   const w = "2026-W49";
   const r = "r_honey_garlic_chicken";
@@ -123,6 +125,7 @@ async function callEverything(t: Transport) {
   await a.cookbook.unsave(r);
   await a.cookbook.putOnWeek(r, "2026-W50", null);
   await a.recipe.rate(r, 5);
+  await a.recipe.shareText(r, 4);
   await a.recipe.similar(r);
   await a.phone.start();
   await a.phone.stop();
@@ -162,6 +165,7 @@ describe("real adapters", () => {
     expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
     expect(args.get("cookbook.putOnWeek")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W50", swapOut: null });
     expect(args.get("recipe.rate")).toEqual({ id: "r_honey_garlic_chicken", stars: 5 });
+    expect(args.get("recipe.shareText")).toEqual({ id: "r_honey_garlic_chicken", people: 4 });
     expect(args.get("recipe.similar")).toEqual({ id: "r_honey_garlic_chicken" });
     expect(args.get("menu.markOrdered")).toEqual({ week: "2026-W49", ordered: true });
     expect(args.get("menu.listWeeks")).toBeUndefined();
@@ -249,5 +253,21 @@ describe("test-only fakes", () => {
     expect((await f.menu.getMenu("2026-W51")).status).toBe("writing");
     expect((await f.jobs.get(job.id)).kind).toBe("menu");
     await expect(f.jobs.get("nope")).rejects.toBeInstanceOf(CoreError);
+  });
+});
+
+// ticket #109: the fake's Recipe text answers the core's shared cases, and its mirror of the core's layout matches
+// the case at base servings (where the fakes' unscaled step text is the core's too).
+describe("Recipe text", () => {
+  it("is the core's for the shared cases, at 2 and 4 servings", async () => {
+    const f = createFakeAdapters();
+    expect(RECIPE_TEXT_CASES.map((c) => c.people)).toEqual([2, 4]);
+    for (const c of RECIPE_TEXT_CASES) expect(await f.recipe.shareText(c.recipeId, c.people as 2 | 4)).toBe(c.text);
+  });
+
+  it("is mirrored by the fake at base servings", async () => {
+    const f = createFakeAdapters();
+    const two = RECIPE_TEXT_CASES.find((c) => c.people === 2)!;
+    expect(mirrorRecipeText(await f.recipe.scale(two.recipeId, 2))).toBe(two.text);
   });
 });

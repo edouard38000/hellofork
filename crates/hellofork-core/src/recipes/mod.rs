@@ -17,9 +17,11 @@
 pub mod awake;
 pub mod scale;
 pub mod steps;
+pub mod text;
 
 pub use scale::{PEOPLE, scale_amount, scale_ingredient, scale_recipe};
 pub use steps::scale_step_text;
+pub use text::recipe_text;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};

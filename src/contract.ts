@@ -909,6 +909,10 @@ export interface RecipeAdapter {
   /** recipe.rate: the person's 1-5 stars (Cook's end screen, the Recipe page, Past weeks), replacing an earlier
    *  Rating. New Menus never bring back a dish rated 1-2 (ticket #108). */
   rate(id: RecipeId, stars: Stars): Promise<CookbookStatus>;
+  // ticket #109: Share and print
+  /** recipe.shareText: the Recipe text for `people` (title, servings, ingredients scaled to the servings, steps).
+   *  "Copy recipe" and "Share…" both carry it, so they match. */
+  shareText(id: RecipeId, people: People): Promise<string>;
   // ticket #110
   /** recipe.similar: the Recipe page's "Similar recipes" row: up to 8 written Recipes the person already has (past
    *  Menus, the Cookbook, this week), most similar first (shared main ingredients without Pantry items, protein,
@@ -988,6 +992,19 @@ export interface JobsAdapter {
   get(id: string): Promise<Job>;
 }
 
+// ticket #109: Share and print
+/** The clipboard and the OS share sheet, for the Recipe text. Not a core service: on the desktop it is the shell's
+ *  clipboard-manager and sharekit plugins, on the Phone companion the browser's own clipboard and share sheet.
+ *  Nothing is sent to an outside service; the person picks where the text goes. */
+export interface ShareAdapter {
+  /** Puts the text on the clipboard ("Copy recipe"). */
+  copy(text: string): Promise<void>;
+  /** Opens the OS share sheet with the text ("Share…"). */
+  share(text: string): Promise<void>;
+  /** Whether this device has a share sheet to open; "Share…" is hidden when not. */
+  canShare(): boolean;
+}
+
 /** Every adapter, as screens receive them (src/adapters/index.ts builds the real set; tests build fakes). */
 export interface Adapters {
   agent: AgentAdapter;
@@ -999,6 +1016,8 @@ export interface Adapters {
   settings: SettingsAdapter;
   jobs: JobsAdapter;
   cookbook: CookbookAdapter;
+  /** ticket #109 */
+  share: ShareAdapter;
 }
 
 // ---------------------------------------------------------------- 4. Core methods and transport
@@ -1045,6 +1064,8 @@ export const CORE_METHODS = [
   "cookbook.unsave",
   "cookbook.putOnWeek",
   "recipe.rate",
+  // ticket #109: Share and print
+  "recipe.shareText",
   // ticket #110
   "recipe.similar",
   "phone.start",

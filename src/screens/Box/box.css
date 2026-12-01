@@ -150,3 +150,18 @@
     min-width: 0;
   }
 }
+
+/* Your recipes, with Share and print (ticket #109). */
+.box-recipe {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+}
+.box-recipe + .box-recipe {
+  border-top: 1px solid var(--hf-line);
+}
+.box-recipe__title {
+  font: 600 var(--hf-text-body) / 1.3 var(--hf-font-display);
+  color: var(--hf-ink);
+  text-decoration: none;
+}

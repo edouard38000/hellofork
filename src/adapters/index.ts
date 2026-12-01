@@ -10,11 +10,12 @@ import { order } from "./order";
 import { phone } from "./phone";
 import { recipe } from "./recipe";
 import { settings } from "./settings";
+import { share } from "./share";
 import { videoImport } from "./video-import";
 
 export { isPhone } from "./transport";
 
-export const adapters: Adapters = { agent, menu, recipe, order, videoImport, phone, settings, jobs, cookbook };
+export const adapters: Adapters = { agent, menu, recipe, order, videoImport, phone, settings, jobs, cookbook, share };
 
 const AdaptersContext = createContext<Adapters>(adapters);
 

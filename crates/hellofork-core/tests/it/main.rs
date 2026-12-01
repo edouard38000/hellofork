@@ -23,6 +23,7 @@ mod order;
 mod ordered;
 mod past_weeks;
 mod pictures;
+mod recipe_text;
 mod recipes;
 mod scaling;
 mod scaling_cases;

@@ -91,6 +91,8 @@ core_methods! {
     "cookbook.unsave" => unsave_from_cookbook(recipe_id: RecipeId);
     "cookbook.putOnWeek" => put_on_week(recipe_id: RecipeId, week: WeekId, swap_out: Option<RecipeId>);
     "recipe.rate" => rate_recipe(id: RecipeId, stars: u8);
+    // Share and print (ticket #109)
+    "recipe.shareText" => recipe_share_text(id: RecipeId, people: u8);
     // Similar recipes (ticket #110)
     "recipe.similar" => similar_recipes(id: RecipeId);
     // Phone companion (ticket #13)

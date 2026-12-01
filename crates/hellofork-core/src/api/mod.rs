@@ -14,6 +14,7 @@ mod order;
 mod phone;
 mod recipe;
 mod settings;
+mod share;
 mod similar;
 mod video_import;
 

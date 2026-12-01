@@ -11,6 +11,7 @@ import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
 import { FoodIcon } from "../../ui/pictures";
 import { PickHoldNotice, usePickHold } from "./pickHold";
+import { BoxRecipes } from "./BoxRecipes";
 import "./box.css";
 
 /** The amount a line shows: the merged amount, or "to taste". */
@@ -124,6 +125,8 @@ function BoxView({ week }: { week: WeekId }) {
       </p>
 
       <PickHoldNotice hold={hold} week={week} />
+
+      <BoxRecipes recipeIds={data.recipeIds} titles={hold.titles} people={data.people} week={week} />
 
       <section className="box__section" aria-labelledby="box-order">
         <h2 id="box-order" className="box__heading">

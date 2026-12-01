@@ -12,6 +12,7 @@ import { minutesLabel } from "../../lib/format";
 import { href } from "../../lib/router";
 import { SaveButton } from "../../components/Cookbook/SaveButton";
 import { StarRating } from "../../components/Cookbook/StarRating";
+import { RecipeShare } from "../../components/Share/RecipeShare";
 import { Icon } from "../../ui/Icon";
 import { AppBar, ErrorState, Spinner } from "../../ui/components";
 import { DishPicture } from "../../ui/pictures";
@@ -95,6 +96,7 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
           <span className="muted">Your rating</span>
           <StarRating recipeId={recipe.id} title={recipe.title} />
         </div>
+        <RecipeShare recipeId={recipe.id} title={recipe.title} people={people} />
         <p className="rx-head__desc">{recipe.description}</p>
       </header>
 

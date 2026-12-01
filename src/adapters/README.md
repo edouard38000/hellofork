@@ -23,6 +23,11 @@ src/adapters/
 Services: `agent`, `menu` (Plan and Menu), `recipe`, `order` (Box and Order), `video-import`, `cookbook`, `phone`,
 `settings`, and `jobs` (shared by every long-running service).
 
+One adapter isn't a core service: `share` (ticket #109) puts the Recipe text on the clipboard and opens the share
+sheet. On the desktop it calls the shell's `clipboard-manager` and `sharekit` plugins, on the Phone companion the
+browser's own clipboard and share sheet; the text itself comes from the core (`recipe.shareText`). It sends nothing
+anywhere: the person picks where the text goes.
+
 ## Rules
 
 - **Screens use `useAdapters()`** (or import a service's `index.ts`). Never `real.ts`, `fake.ts`, `transport/`, `fetch`

@@ -1,0 +1,208 @@
+/* Share and print (ticket #109): the button row, and the print stylesheet for the two-page recipe card. */
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.share:not(.share--compact) {
+  margin-top: 12px;
+}
+.share-btn {
+  min-height: 44px;
+  font-size: var(--hf-text-small);
+  padding: 0 16px;
+}
+.share-btn--compact {
+  min-height: 36px;
+  padding: 0 10px;
+}
+.share__note {
+  font-size: var(--hf-text-caption);
+  color: var(--hf-success-text);
+}
+.share__note:empty {
+  /* Kept in the page (not display: none), so screen readers announce it when it fills. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.share__note--error {
+  color: var(--hf-red);
+}
+
+/* On screen the card is laid out off the page, so its pictures load before it prints. */
+.print-root {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 7.5in;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- The card */
+
+.pc {
+  color: #000;
+  background: #fff;
+  font: 400 10.5pt / 1.4 var(--hf-font-body);
+}
+.pc h1,
+.pc h2,
+.pc h3 {
+  font-family: var(--hf-font-display);
+  color: #000;
+  margin: 0;
+}
+.pc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10pt;
+}
+.pc-head {
+  border-bottom: 1.5pt solid #000;
+  padding-bottom: 6pt;
+}
+.pc-title {
+  font-size: 22pt;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.pc-subtitle {
+  margin: 2pt 0 0;
+  font-size: 12pt;
+}
+.pc-facts {
+  margin: 4pt 0 0;
+  font-size: 9.5pt;
+  color: #333;
+}
+/* `.pc` raises it above the global `.dish-picture { height: 100% }`. */
+.pc .pc-picture {
+  display: block;
+  width: 100%;
+  height: 2.2in;
+  border-radius: 8pt;
+}
+.pc-cols {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16pt;
+}
+.pc-cols h2 {
+  font-size: 12pt;
+  margin-bottom: 4pt;
+}
+.pc-cols h3 {
+  font-size: 10pt;
+  margin: 8pt 0 2pt;
+}
+.pc-ing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pc-ing {
+  display: grid;
+  grid-template-columns: 20px 5.2em 1fr;
+  align-items: center;
+  gap: 6pt;
+  padding: 2pt 0;
+  border-bottom: 0.5pt solid #ccc;
+  break-inside: avoid;
+}
+.pc-ing__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pc-ing__note {
+  color: #444;
+}
+.pc-side h2 + * {
+  margin-top: 0;
+}
+.pc-allergens {
+  margin: 0 0 10pt;
+}
+.pc .rx-nutrition {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+.pc .rx-nutrition th,
+.pc .rx-nutrition td {
+  padding: 1.5pt 0;
+  border-bottom: 0.5pt solid #ccc;
+  text-align: left;
+  font-weight: 400;
+}
+.pc .rx-nutrition td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pc-steps-title {
+  font-size: 18pt;
+  font-weight: 800;
+}
+.pc-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10pt;
+}
+.pc-step {
+  display: grid;
+  grid-template-columns: 22pt 1fr;
+  gap: 8pt;
+  break-inside: avoid;
+}
+.pc-step__num {
+  display: grid;
+  place-items: center;
+  width: 20pt;
+  height: 20pt;
+  border: 1.25pt solid #000;
+  border-radius: 50%;
+  font: 700 11pt / 1 var(--hf-font-display);
+}
+.pc-step__title {
+  font-size: 11.5pt;
+  margin-bottom: 2pt;
+}
+.pc-step p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- Print */
+
+@media print {
+  /* The printer's own paper size (Letter or A4). */
+  @page {
+    margin: 0.5in;
+  }
+  /* While a card prints, only the card: no app bar, tabs, buttons or coloured page. */
+  html:has(body.printing-card),
+  body.printing-card {
+    background: #fff !important;
+  }
+  body.printing-card > :not(.print-root) {
+    display: none !important;
+  }
+  body.printing-card .print-root {
+    position: static;
+    width: auto;
+    visibility: visible;
+  }
+  .pc-page--steps {
+    break-before: page;
+  }
+  .pc-picture {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
