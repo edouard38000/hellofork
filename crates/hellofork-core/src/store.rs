@@ -79,10 +79,11 @@ fn recipe_body(row: &SqliteRow) -> Result<Recipe> {
 
 /// A stored card with its `cooked` mark from its column and its picture drawn now: its written Recipe's picture
 /// when the row carries one (`recipe_body`, so the two always match), else from the card's own words
-/// ([`crate::pictures::dress_card`]). Its badges are every nutrition goal that written Recipe meets, from its
-/// nutrition worked out now ([`crate::goals::badges`]); none before the Recipe is written. A Menu keeps only the
-/// Plan's ([`crate::menu::annotate`]).
-fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
+/// ([`crate::pictures::dress_card`]). Its badges are the Plan's nutrition goals (`nutrition_goals`) that written
+/// Recipe meets, from its nutrition worked out now ([`crate::goals::badges`]); none before the Recipe is written.
+/// Ticket #142: this is the one place badges are kept to the Plan, so every screen that shows a stored card (the
+/// Menu, Past weeks, the Cookbook, Similar recipes) gets the same ones.
+fn card_row(row: &SqliteRow, nutrition_goals: &[NutritionGoal]) -> Result<RecipeCard> {
     let mut card: RecipeCard = body(row)?;
     card.cooked = row.get::<i64, _>("cooked") != 0;
     // A Recipe body that doesn't read fails its own page, never the Menu: the card then draws from its words.
@@ -93,7 +94,7 @@ fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
         Some(mut recipe) => {
             card.picture = crate::pictures::recipe_picture(&recipe.draft);
             crate::nutrition::derive(&mut recipe.draft);
-            card.badges = crate::goals::badges(&recipe.draft.nutrition);
+            card.badges = crate::goals::plan_badges(&recipe.draft.nutrition, nutrition_goals);
             card.price_estimate = crate::prices::recipe_estimate(&recipe.draft);
         }
         None => {
@@ -270,6 +271,16 @@ impl Store {
             .await
             .map_err(db)?;
         row.as_ref().map(body).transpose()
+    }
+
+    /// The saved Plan's nutrition goals, in its order; none before the Plan picker (ticket #142: the badges a
+    /// stored card wears, see `card_row`).
+    pub async fn nutrition_goals(&self) -> Result<Vec<NutritionGoal>> {
+        Ok(self
+            .plan()
+            .await?
+            .map(|p| p.nutrition_goals)
+            .unwrap_or_default())
     }
 
     /// Saves the Plan (checked with [`validate_plan`]).
@@ -470,7 +481,8 @@ impl Store {
         .fetch_all(&self.pool)
         .await
         .map_err(db)?;
-        rows.iter().map(card_row).collect()
+        let goals = self.nutrition_goals().await?;
+        rows.iter().map(|row| card_row(row, &goals)).collect()
     }
 
     /// One card of a week's Menu.
@@ -484,7 +496,8 @@ impl Store {
         .fetch_optional(&self.pool)
         .await
         .map_err(db)?;
-        row.as_ref().map(card_row).transpose()
+        let goals = self.nutrition_goals().await?;
+        row.as_ref().map(|row| card_row(row, &goals)).transpose()
     }
 
     /// The newest week's card with this Recipe id, with its week (ticket #9: the Recipe writer reads the card).
@@ -1047,6 +1060,8 @@ impl Store {
         };
         let mut card: RecipeCard = from_json(&text)?;
         crate::pictures::dress_card(&mut card);
+        // A copy keeps the badges it had when saved: keep them to today's Plan, as `card_row` does (ticket #142).
+        card.badges = crate::goals::for_plan(&card.badges, &self.nutrition_goals().await?);
         Ok(Some(card))
     }
 

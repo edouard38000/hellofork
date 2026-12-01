@@ -788,8 +788,7 @@ pub async fn view(store: &Store, week: &str) -> Result<Menu> {
     annotate(store, menu).await
 }
 
-/// Adds to a stored Menu what its rows don't hold: each card's label ([`card_label`]), its badges kept to the Plan's
-/// nutrition goals ([`crate::goals::for_plan`]), the "Pick for me" order
+/// Adds to a stored Menu what its rows don't hold: each card's label ([`card_label`]), the "Pick for me" order
 /// ([`suggested_picks`]) and, for a failed Menu, why it failed. Every Menu the API returns goes through it.
 pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
     let cooked_before: HashSet<RecipeId> = store
@@ -809,14 +808,7 @@ pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
         .as_ref()
         .map(|p| p.preferences.clone())
         .unwrap_or_default();
-    // Badges for the Plan's nutrition goals only (ticket #106); none without a Plan.
-    let nutrition_goals = plan
-        .as_ref()
-        .map(|p| p.nutrition_goals.clone())
-        .unwrap_or_default();
-    for card in &mut menu.cards {
-        card.badges = crate::goals::for_plan(&card.badges, &nutrition_goals);
-    }
+    // The cards' badges are already the Plan's nutrition goals only: the store keeps them (ticket #142).
     // Ticket #107: the Save money goal takes the cheapest Price estimates first.
     let save_money = plan
         .as_ref()

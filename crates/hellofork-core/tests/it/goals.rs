@@ -9,7 +9,7 @@ use hellofork_core::agent::{AgentRunner, Finder};
 use hellofork_core::goals::{self, badges};
 use hellofork_core::menu::{self, MenuWriter};
 use hellofork_core::types::*;
-use hellofork_core::{ErrorCode, Store, recipes, weeks};
+use hellofork_core::{ErrorCode, Store, cookbook, recipes, similar, weeks};
 use serde_json::json;
 
 fn plan() -> Plan {
@@ -308,6 +308,40 @@ async fn a_demo_menu_shows_the_badges_of_the_plans_nutrition_goals() {
         "a high-protein demo recipe wears its badge"
     );
 
+    // Ticket #142: the Cookbook and Similar recipes show the same badges as the Menu, never every goal met. At
+    // least one Recipe meets a goal outside the Plan, so a card that kept every badge would show it.
+    let mut outside = 0;
+    for card in &menu.cards {
+        let recipe = w.store.recipe(&card.id).await.unwrap().unwrap();
+        outside += badges(&recipe.draft.nutrition).len() - card.badges.len();
+        cookbook::save(&w.store, &card.id).await.unwrap();
+    }
+    assert!(
+        outside > 0,
+        "some Recipe meets a nutrition goal the Plan doesn't have"
+    );
+    let kept = cookbook::list(&w.store).await.unwrap();
+    assert_eq!(kept.len(), menu.cards.len());
+    for entry in &kept {
+        let on_menu = menu.cards.iter().find(|c| c.id == entry.card.id).unwrap();
+        assert_eq!(
+            entry.card.badges, on_menu.badges,
+            "Cookbook: {}",
+            entry.card.title
+        );
+    }
+    let alike = similar::similar(&w.store, &menu.cards[0].id).await.unwrap();
+    assert!(!alike.is_empty(), "the demo Menu has similar Recipes");
+    for card in &alike {
+        let recipe = w.store.recipe(&card.id).await.unwrap().unwrap();
+        let expected: Vec<GoalBadge> = plan
+            .nutrition_goals
+            .iter()
+            .filter_map(|g| g.badge(&recipe.draft.nutrition))
+            .collect();
+        assert_eq!(card.badges, expected, "Similar: {}", card.title);
+    }
+
     // Without nutrition goals, the same Menu shows none.
     w.store
         .save_plan(&Plan {
@@ -318,4 +352,6 @@ async fn a_demo_menu_shows_the_badges_of_the_plans_nutrition_goals() {
         .unwrap();
     let bare = menu::view(&w.store, &week).await.unwrap();
     assert!(bare.cards.iter().all(|c| c.badges.is_empty()));
+    let kept = cookbook::list(&w.store).await.unwrap();
+    assert!(kept.iter().all(|e| e.card.badges.is_empty()));
 }

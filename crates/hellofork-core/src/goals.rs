@@ -117,6 +117,11 @@ pub fn badges(n: &Nutrition) -> Vec<GoalBadge> {
         .collect()
 }
 
+/// The badges a card wears (ticket #142): the Plan's nutrition goals that per-serving `n` meets, in the Plan's order.
+pub fn plan_badges(n: &Nutrition, goals: &[NutritionGoal]) -> Vec<GoalBadge> {
+    for_plan(&badges(n), goals)
+}
+
 /// `badges` kept to the Plan's nutrition goals, in the Plan's order.
 pub fn for_plan(badges: &[GoalBadge], goals: &[NutritionGoal]) -> Vec<GoalBadge> {
     goals

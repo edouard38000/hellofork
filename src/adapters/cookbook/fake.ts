@@ -2,14 +2,14 @@
 // (cooked mark cleared); "Put on a week" is Video import's "Add to my Box", within the Plan's recipes per week.
 import type { CookbookAdapter, CookbookStatus, RecipeCard, RecipeId } from "../../contract";
 import { CoreError } from "../../contract";
-import { type FakeStore, createFakeStore } from "../fixtures";
+import { type FakeStore, createFakeStore, planBadges } from "../fixtures";
 import { createFakeVideoImportAdapter } from "../video-import/fake";
 
-/** The newest card stored for a Recipe, in any week. */
+/** The newest card stored for a Recipe, in any week, with the Plan's badges only (ticket #142). */
 export function cardOf(store: FakeStore, id: RecipeId): RecipeCard | null {
   const cards = [...store.menus.values()].reverse().flatMap((m) => m.cards);
   const card = cards.find((c) => c.id === id);
-  return card ? { ...card, cooked: false } : null;
+  return card ? planBadges(store, { ...card, cooked: false }) : null;
 }
 
 export function cookbookStatus(store: FakeStore, recipeId: RecipeId): CookbookStatus {

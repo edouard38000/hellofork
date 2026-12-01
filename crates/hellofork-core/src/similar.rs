@@ -241,6 +241,7 @@ pub async fn similar(store: &Store, recipe_id: &str) -> Result<Vec<RecipeCard>> 
     ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
     ranked.truncate(MAX_SIMILAR);
 
+    let goals = store.nutrition_goals().await?;
     let mut cards = Vec::with_capacity(ranked.len());
     for (_, other) in ranked {
         let mut card = match store.find_card(&other.id).await? {
@@ -249,7 +250,11 @@ pub async fn similar(store: &Store, recipe_id: &str) -> Result<Vec<RecipeCard>> 
                 recipe_status: RecipeStatus::Ready,
                 ..card
             },
-            None => card_for(&other.id, &other.draft, other.origin.clone()),
+            // Built from the written Recipe: the Plan's badges, as a stored card wears them (ticket #142).
+            None => RecipeCard {
+                badges: crate::goals::plan_badges(&other.draft.nutrition, &goals),
+                ..card_for(&other.id, &other.draft, other.origin.clone())
+            },
         };
         card.label = card_label(&card, false);
         cards.push(card);

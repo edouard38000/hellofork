@@ -1,7 +1,7 @@
 // TEST-ONLY fake MenuAdapter over the shared fixtures.
 import type { Menu, MenuAdapter, PastWeek, Plan, Taste, WeekId } from "../../contract";
 import { CoreError, MAX_GOALS, proteinsFor } from "../../contract";
-import { type FakeStore, PLAN_PER_SERVING_USD, addJob, createFakeStore } from "../fixtures";
+import { type FakeStore, PLAN_PER_SERVING_USD, addJob, createFakeStore, planBadges } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
   return { week, status: "empty", cards: [], picks: [], pickLimit: store.plan?.recipesPerWeek ?? 3, jobId: null, error: null, suggestedPicks: [], note: null };
@@ -37,10 +37,9 @@ function tastesProblem(plan: Plan): string | null {
   return null;
 }
 
-/** Like the core when it reads a Menu: each card keeps only the badges of the Plan's nutrition goals, in its order. */
+/** Like the core when it reads a Menu: each card keeps only the badges of the Plan's nutrition goals (`planBadges`). */
 function withBadges(store: FakeStore, menu: Menu): Menu {
-  const goals = store.plan?.nutritionGoals ?? [];
-  return { ...menu, cards: menu.cards.map((c) => ({ ...c, badges: goals.flatMap((g) => c.badges.filter((b) => b.goal === g)) })) };
+  return { ...menu, cards: menu.cards.map((c) => planBadges(store, c)) };
 }
 
 export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): MenuAdapter {
@@ -98,7 +97,7 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
         .map((week): PastWeek => {
           // The fixtures hold one Menu; a past week shows its cards as that week's picks.
           const cards = [...store.menus.values()][0]?.cards ?? [];
-          return { week, picks: cards.slice(0, week.picks), order: store.orders.get(week.id) ?? null };
+          return { week, picks: cards.slice(0, week.picks).map((c) => planBadges(store, c)), order: store.orders.get(week.id) ?? null };
         }),
     addToWeek: async (recipeId, week) => {
       const source = [...store.menus.values()].flatMap((m) => m.cards).find((c) => c.id === recipeId);

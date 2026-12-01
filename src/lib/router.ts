@@ -4,7 +4,8 @@ import { SCREENS } from "../contract";
 
 // Hash routing (lifted from the earlier recipe-video project): the Phone companion only has to serve index.html, deep links still work.
 //   #/menu?week=2026-W49   #/recipe/r_7f3a?week=2026-W49   #/cook/r_7f3a?week=2026-W49   #/settings
-//   #/plan?step=3 (the Plan picker's step, 1-based; read with useStep, written with stepHref / goToStep)
+//   #/plan?step=diet (the Plan picker's step by name; read with useStep, written with stepHref / goToStep; the picker
+//   also reads an old numbered link, #/plan?step=3, ticket #142)
 
 const IDS = new Set<ScreenId>(SCREENS.map((s) => s.id));
 const HOME: Route = { screen: "menu" };
@@ -67,22 +68,20 @@ export function useRoute(): Route {
   return route;
 }
 
-/** The `step` parameter of a hash ("#/plan?step=3" → 3); null when missing or not a whole number above 0. */
-export function parseStep(hash: string): number | null {
+/** The `step` parameter of a hash as written ("#/plan?step=diet" → "diet"); null when missing or empty. The Plan
+ *  picker decides what it names (a step name, or an old link's number). */
+export function parseStep(hash: string): string | null {
   const query = hash.split("?")[1] ?? "";
-  const raw = new URLSearchParams(query).get("step");
-  if (!raw || !/^\d+$/.test(raw)) return null;
-  const n = Number(raw);
-  return n >= 1 ? n : null;
+  return new URLSearchParams(query).get("step") || null;
 }
 
-/** The Plan picker at one step. */
-export function stepHref(step: number): string {
-  return `#/plan?step=${step}`;
+/** The Plan picker at one step, by its name. */
+export function stepHref(step: string): string {
+  return `#/plan?step=${encodeURIComponent(step)}`;
 }
 
 /** Go to a Plan picker step; `replace` swaps the history entry (opening the picker on its first step). */
-export function goToStep(step: number, opts: { replace?: boolean } = {}) {
+export function goToStep(step: string, opts: { replace?: boolean } = {}) {
   const target = stepHref(step);
   if (opts.replace) {
     history.replaceState(null, "", target);
@@ -93,7 +92,7 @@ export function goToStep(step: number, opts: { replace?: boolean } = {}) {
 }
 
 /** The current hash's `step` parameter, following hash changes. */
-export function useStep(): number | null {
+export function useStep(): string | null {
   const [step, setStep] = useState(() => parseStep(location.hash));
   useEffect(() => {
     const on = () => setStep(parseStep(location.hash));

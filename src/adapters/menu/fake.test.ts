@@ -2,6 +2,7 @@
 import planJson from "../../data/fixtures/plan.json";
 import type { Plan } from "../../contract";
 import { proteinsFor } from "../../contract";
+import { createFakeAdapters } from "../fake";
 import { createFakeStore } from "../fixtures";
 import { createFakeMenuAdapter } from "./fake";
 
@@ -51,4 +52,32 @@ test("Menu badges follow the Plan's nutrition goals, and a Plan change brings th
   await menu.swapCard(week, "r_sweet_potato_tacos");
   const swapped = (await menu.getMenu(week)).cards.find((c) => c.title === "Swapped Black Bean & Sweet Potato Tacos")!;
   expect(swapped.badges).toEqual([]);
+});
+
+test("Past weeks, Cookbook and Similar cards wear only the Plan's badges, like the Menu (#142)", async () => {
+  const { menu, cookbook, recipe, store } = createFakeAdapters();
+  await menu.savePlan({ ...base, nutritionGoals: ["high_protein"] });
+  // The stored tacos card meets more goals than the Plan has, so a card that kept every badge would show them.
+  const stored = [...store.menus.values()].flatMap((m) => m.cards).find((c) => c.id === "r_sweet_potato_tacos")!;
+  expect(stored.badges.map((b) => b.goal)).toContain("high_fiber");
+  const onlyPlan = (cards: { badges: { goal: string }[] }[]) => cards.flatMap((c) => c.badges.map((b) => b.goal)).every((g) => g === "high_protein");
+  // The same cards as stored carry a badge outside the Plan, so the checks below would catch every badge kept.
+  const storedCards = [...store.menus.values()].flatMap((m) => m.cards);
+  const offPlanStored = (cards: { id: string }[]) => !onlyPlan(cards.map((c) => storedCards.find((s) => s.id === c.id)!));
+
+  const past = (await menu.listPastWeeks()).flatMap((w) => w.picks);
+  expect(past.length).toBeGreaterThan(0);
+  expect(offPlanStored(past)).toBe(true);
+  expect(onlyPlan(past)).toBe(true);
+
+  await cookbook.save("r_sweet_potato_tacos");
+  const kept = (await cookbook.list()).find((e) => e.card.id === "r_sweet_potato_tacos")!;
+  expect(kept.card.badges.map((b) => b.goal)).toEqual(["high_protein"]);
+
+  const ids = [...store.recipes.keys()];
+  const alike = (await Promise.all(ids.map((id) => recipe.similar(id)))).flat();
+  expect(alike.length).toBeGreaterThan(0);
+  // No fixture Recipe is similar to the tacos, so this only checks the row stays on the Plan; Similar cards come from
+  // the Cookbook fake's `cardOf`, checked above with the tacos.
+  expect(onlyPlan(alike)).toBe(true);
 });

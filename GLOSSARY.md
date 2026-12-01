@@ -86,7 +86,7 @@ What the person wants from their dinners overall (save money, save time, eat hea
 _Avoid_: objective, aim, preference (a Preference is a kind of food)
 
 **Nutrition goal**:
-A per-serving target the person picks in the Plan (High protein, Calorie smart, Lower carb, High fiber, Lower sodium), up to 3. The core checks each written Recipe's own nutrition against the targets and the card wears a badge for each goal it meets.
+A per-serving target the person picks in the Plan (High protein, Calorie smart, Lower carb, High fiber, Lower sodium), up to 3. The core checks each written Recipe's own nutrition against the targets and the card wears a badge for each of the Plan's goals it meets, on every screen that shows the card (Menu, Past weeks, Cookbook, Similar recipes).
 _Avoid_: diet (a Diet is how they eat), macro target, nutrition tag
 
 **Salt to taste**:

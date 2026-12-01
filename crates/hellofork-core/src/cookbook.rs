@@ -49,7 +49,14 @@ async fn card_of(store: &Store, recipe_id: &str) -> Result<Option<RecipeCard>> {
             cooked: false,
             ..card
         },
-        (None, Some(recipe)) => card_for(&recipe.id, &recipe.draft, recipe.origin.clone()),
+        // A card built from the written Recipe wears the Plan's badges, as a stored one does (ticket #142).
+        (None, Some(recipe)) => RecipeCard {
+            badges: crate::goals::plan_badges(
+                &recipe.draft.nutrition,
+                &store.nutrition_goals().await?,
+            ),
+            ..card_for(&recipe.id, &recipe.draft, recipe.origin.clone())
+        },
         (None, None) => match store.saved_card(recipe_id).await? {
             // No Menu holds it, so no Recipe write is under way that its status could show.
             Some(card) => RecipeCard {

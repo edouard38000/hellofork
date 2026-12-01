@@ -449,7 +449,12 @@ async fn cards_recipes_pictures_and_swaps() {
         store.recipe(&card.id).await.unwrap().unwrap().picture,
         card.picture
     );
-    // Once written, the card wears every nutrition goal its Recipe meets (a Menu keeps the Plan's).
+    // Once written, the card wears the Plan's nutrition goals its Recipe meets (ticket #142): none without a Plan.
+    let written = store.card("2026-W50", &card.id).await.unwrap().unwrap();
+    assert!(written.badges.is_empty(), "{:?}", written.badges);
+    let mut plan: Plan = fixture("plan.json");
+    plan.nutrition_goals = vec![NutritionGoal::HighProtein];
+    store.save_plan(&plan).await.unwrap();
     let written = store.card("2026-W50", &card.id).await.unwrap().unwrap();
     assert!(
         written

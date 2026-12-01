@@ -1,5 +1,5 @@
 // The Plan picker (tickets #8, #58): one question per step, a progress bar and sticky Back / Next. The step lives in
-// the hash (#/plan?step=N); the answers live in session storage until the Plan is saved, so Back, Next and a reload
+// the hash by name (#/plan?step=diet; old numbered links still open their step, #142); the answers live in session storage until the Plan is saved, so Back, Next and a reload
 // keep them and nothing reaches the core before Save. Saving the Plan (menu.savePlan) goes to the Menu, where the
 // Agent writes the week from it.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -49,11 +49,30 @@ const DEFAULT_PLAN: Plan = {
 };
 
 /** The steps in order, after a meal-kit service's: goals and their reassurance after the household size, nutrition goals
- *  after the avoid step (#106). The URL's step number is the index + 1. */
-const STEPS = ["preferences", "size", "goals", "goals_reassurance", "diet", "avoid", "nutrition_goals", "cuisines", "proteins", "dish_types", "summary"] as const;
+ *  after the avoid step (#106). The URL names the step (#/plan?step=diet, ticket #142); its number is the index + 1. */
+export const STEPS = ["preferences", "size", "goals", "goals_reassurance", "diet", "avoid", "nutrition_goals", "cuisines", "proteins", "dish_types", "summary"] as const;
 type StepId = (typeof STEPS)[number];
 export const SUMMARY_STEP = STEPS.length;
 const stepOf = (id: StepId) => STEPS.indexOf(id) + 1;
+
+/** The 8 steps before goals came in (#106): an old link numbers its step against these (#142). */
+const NUMBERED_STEPS: readonly StepId[] = ["preferences", "size", "diet", "avoid", "cuisines", "proteins", "dish_types", "summary"];
+
+/** The URL's step parameter as a step number: a step's name, or an old link's number. 1 to 8 are read against the
+ *  8-step picker most such links were written for (#/plan?step=3 is still the diet step); 9 to 11 can only come from
+ *  the 11-step picker of #106, so they keep that meaning; past that, the summary. Null when it names none. */
+export function stepFromParam(raw: string | null): number | null {
+  if (raw === null) return null;
+  const named = (STEPS as readonly string[]).indexOf(raw);
+  if (named >= 0) return named + 1;
+  if (!/^\d+$/.test(raw) || Number(raw) < 1) return null;
+  const n = Number(raw);
+  if (n > NUMBERED_STEPS.length) return Math.min(n, SUMMARY_STEP);
+  return stepOf(NUMBERED_STEPS[n - 1]);
+}
+
+/** Go to step `n` (1-based) by its name. */
+const goTo = (n: number, opts?: { replace?: boolean }) => goToStep(STEPS[Math.min(Math.max(n, 1), SUMMARY_STEP) - 1], opts);
 
 /** Quick chips on the avoid step: common dislikes that fill the dislike list (HelloFork's own pick). */
 export const QUICK_DISLIKES: readonly string[] = ["Pork", "Beef", "Mushrooms", "Cilantro", "Olives", "Onions", "Spicy food", "Coconut"];
@@ -247,7 +266,7 @@ function LimitNote({ message, tap }: { message: string | null; tap: number }) {
   );
 }
 
-function Fact({ term, value, edit }: { term: string; value: string; edit?: number }) {
+function Fact({ term, value, edit }: { term: string; value: string; edit?: StepId }) {
   return (
     <div>
       <dt>{term}</dt>
@@ -314,7 +333,8 @@ function PlanSteps({ initial }: { initial: Draft }) {
     setLimitWhat(what);
     if (what) setLimitTap((n) => n + 1);
   };
-  const urlStep = useStep();
+  const rawStep = useStep();
+  const urlStep = stepFromParam(rawStep);
   const step = Math.min(Math.max(urlStep ?? 1, 1), SUMMARY_STEP);
   const id: StepId = STEPS[step - 1];
   const { plan, avoidText, nothingToAvoid } = draft;
@@ -333,8 +353,12 @@ function PlanSteps({ initial }: { initial: Draft }) {
   // The "Your plan" nav link drops the step: put it back (summary when editing) instead of losing the draft on reload.
   useEffect(() => {
     // Only while the hash is still the picker: Save moves on to the Menu, which has no step either.
-    if (urlStep === null && location.hash.split("?")[0] === "#/plan") goToStep(draft.first ? 1 : SUMMARY_STEP, { replace: true });
+    if (urlStep === null && location.hash.split("?")[0] === "#/plan") goTo(draft.first ? 1 : SUMMARY_STEP, { replace: true });
   }, [urlStep, draft.first]);
+  // An old numbered link (#142) is rewritten to its step's name, so Back, Next and a reload keep the same step.
+  useEffect(() => {
+    if (urlStep !== null && rawStep !== STEPS[step - 1]) goTo(step, { replace: true });
+  }, [rawStep, urlStep, step]);
 
   const set = (patch: Partial<Plan>) => setDraft((d) => ({ ...d, plan: { ...d.plan, ...patch } }));
   const valid = plan.preferences.length > 0;
@@ -609,15 +633,15 @@ function PlanSteps({ initial }: { initial: Draft }) {
           <div className="plan__summary" role="region" aria-label="Plan summary">
             <p className="plan__big">{sum.meals}</p>
             <dl className="plan__facts">
-              <Fact term="Total servings" value={String(sum.servings)} edit={stepOf("size")} />
-              {priceText ? <Fact term="Price" value={priceText} edit={stepOf("size")} /> : null}
-              <Fact term="Preferences" value={sum.preferences} edit={stepOf("preferences")} />
-              <Fact term="Goals" value={sum.goals} edit={stepOf("goals")} />
-              <Fact term="Nutrition goals" value={sum.nutritionGoals} edit={stepOf("nutrition_goals")} />
-              <Fact term="Diet" value={sum.diet} edit={stepOf("diet")} />
-              <Fact term="Likes" value={sum.likes} edit={stepOf("cuisines")} />
-              <Fact term="Dislikes" value={sum.dislikes} edit={stepOf("cuisines")} />
-              <Fact term="Avoid" value={sum.avoid} edit={stepOf("avoid")} />
+              <Fact term="Total servings" value={String(sum.servings)} edit="size" />
+              {priceText ? <Fact term="Price" value={priceText} edit="size" /> : null}
+              <Fact term="Preferences" value={sum.preferences} edit="preferences" />
+              <Fact term="Goals" value={sum.goals} edit="goals" />
+              <Fact term="Nutrition goals" value={sum.nutritionGoals} edit="nutrition_goals" />
+              <Fact term="Diet" value={sum.diet} edit="diet" />
+              <Fact term="Likes" value={sum.likes} edit="cuisines" />
+              <Fact term="Dislikes" value={sum.dislikes} edit="cuisines" />
+              <Fact term="Avoid" value={sum.avoid} edit="avoid" />
             </dl>
             {priceNote}
           </div>
@@ -683,7 +707,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
           </p>
         )}
         <div className="plan__nav-btns">
-          <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goToStep(back)}>
+          <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goTo(back)}>
             <Icon name="back" size={18} /> Back
           </button>
           {/* The last step's primary action sits where Next was, so it is in view at any window height (#101). */}
@@ -692,7 +716,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
               {saving ? <Spinner /> : null} {draft.first ? "Select this plan" : "Save plan"}
             </button>
           ) : (
-            <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goToStep(next)}>
+            <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goTo(next)}>
               {answered[id] ? "Next" : "Skip"}
             </button>
           )}
@@ -710,11 +734,11 @@ export function PlanPicker() {
   const [initial, setInitial] = useState<Draft | null>(null);
   useEffect(() => {
     if (initial || saved.loading || saved.error) return;
-    const step = parseStep(location.hash);
+    const step = stepFromParam(parseStep(location.hash));
     const draft = step ? readDraft() : null;
     if (!draft) clearDraft();
     setInitial(draft ?? draftFrom(saved.data));
-    if (!step) goToStep(saved.data ? SUMMARY_STEP : 1, { replace: true });
+    if (!step) goTo(saved.data ? SUMMARY_STEP : 1, { replace: true });
   }, [initial, saved.loading, saved.error, saved.data]);
   if (saved.error) return <ErrorState message={saved.error} onRetry={saved.reload} />;
   if (!initial) return <Spinner label="Loading your plan" />;

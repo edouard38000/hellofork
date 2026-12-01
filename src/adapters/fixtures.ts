@@ -1,6 +1,6 @@
 // TEST-ONLY: the shared fixtures (src/data/fixtures, also parsed by the Rust tests) as one mutable store the fakes
 // share. Never imported by the app.
-import type { Box, Companion, CookbookSource, Job, Menu, OrderResult, Plan, Recipe, Settings, Stars, WeekSummary } from "../contract";
+import type { Box, Companion, CookbookSource, Job, Menu, OrderResult, Plan, Recipe, RecipeCard, Settings, Stars, WeekSummary } from "../contract";
 import boxJson from "../data/fixtures/box.json";
 import jobsJson from "../data/fixtures/jobs.json";
 import menuJson from "../data/fixtures/menu.json";
@@ -101,4 +101,12 @@ export function advanceJob(store: FakeStore, id: string, patch: Partial<Job> = {
   const next = { ...job, ...patch, updatedAt: store.now() };
   store.jobs.set(id, next);
   return next;
+}
+
+/** Ticket #142, like the core's `card_row`: a stored card wears only the badges of the Plan's nutrition goals, in the
+ *  Plan's order. The store keeps every badge; each fake that hands out a card (Menu, Past weeks, Cookbook, Similar)
+ *  goes through this one place. */
+export function planBadges(store: FakeStore, card: RecipeCard): RecipeCard {
+  const goals = store.plan?.nutritionGoals ?? [];
+  return { ...card, badges: goals.flatMap((g) => card.badges.filter((b) => b.goal === g)) };
 }

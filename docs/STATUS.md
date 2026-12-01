@@ -94,10 +94,6 @@ and message the orchestrator instead of editing it.
 - Demo mode (#94): "Try it without an Agent" on Choose your AI. The core's Demo Agent answers Menus, swaps and
   Recipes from `crates/hellofork-core/demo/recipes.json` (24 original 2-serving recipes) through the same checks as
   an Agent's answers; no Instacart (Store list only), no Video import; a Demo badge in the header.
-- Badges are computed on every card (`store.rs` `card_row`) and filtered to the Plan's nutrition goals only on
-  the Menu (`menu::annotate`). Past weeks, Cookbook and Similar cards carry every badge the Recipe meets; no screen
-  draws them outside the Menu yet.
-- Old `#/plan?step=N` links open a different step since the Plan picker went to 11 steps (#106); no mapping exists.
 - Photo plumbing left from #104: the companion's `/files/photos` route, `Transport.fileUrl` (no caller outside
   tests), the CSP `img-src https: http:` in `src-tauri/tauri.conf.json`, `PEXELS_KEY` in `.env.example`.
 - Tofu and tempeh are drawn as beans (`pictures.rs`); a test pins it.

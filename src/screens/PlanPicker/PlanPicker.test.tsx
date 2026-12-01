@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { DIETS, GOALS } from "../../contract";
-import { DRAFT_KEY, PlanPicker, SUMMARY_STEP, limitMessage, proteinsLead, setTaste, splitAvoid } from "./PlanPicker";
+import { DRAFT_KEY, PlanPicker, STEPS, SUMMARY_STEP, limitMessage, proteinsLead, setTaste, splitAvoid, stepFromParam } from "./PlanPicker";
 
 function renderPicker({ noPlan = false, fakes = createFakeAdapters() } = {}) {
   if (noPlan) fakes.store.plan = null;
@@ -20,7 +20,7 @@ function renderPicker({ noPlan = false, fakes = createFakeAdapters() } = {}) {
 const next = () => fireEvent.click(screen.getByRole("button", { name: /^(Next|Skip)$/ }));
 const back = () => fireEvent.click(screen.getByRole("button", { name: /Back/ }));
 const onStep = async (n: number, title: string | RegExp) => {
-  await waitFor(() => expect(location.hash).toBe(`#/plan?step=${n}`));
+  await waitFor(() => expect(location.hash).toBe(`#/plan?step=${STEPS[n - 1]}`));
   expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
   const bar = screen.getByRole("progressbar", { name: "Plan progress" });
   expect(bar).toHaveAttribute("aria-valuenow", String(n));
@@ -189,7 +189,7 @@ test("answers survive Back, Next and a reload until the Plan is saved", async ()
 });
 
 test("'Nothing to avoid' clears the other answers and any of them clears it", async () => {
-  location.hash = "#/plan?step=6";
+  location.hash = "#/plan?step=avoid";
   renderPicker({ noPlan: true });
   await onStep(6, "Anything to avoid?");
   const nothing = screen.getByRole("button", { name: "Nothing to avoid" });
@@ -217,7 +217,7 @@ test("'Nothing to avoid' clears the other answers and any of them clears it", as
 });
 
 test("like and dislike are exclusive, and tapping the active one returns to neutral", async () => {
-  location.hash = "#/plan?step=8";
+  location.hash = "#/plan?step=cuisines";
   renderPicker({ noPlan: true });
   await onStep(8, "Which cuisines?");
   const like = screen.getByRole("button", { name: "Like Korean" });
@@ -237,7 +237,7 @@ test("like and dislike are exclusive, and tapping the active one returns to neut
 
 test("the protein list follows the diet answer, and a diet change drops proteins it rules out", async () => {
   // The saved Plan is flexitarian and dislikes lamb.
-  location.hash = "#/plan?step=9";
+  location.hash = "#/plan?step=proteins";
   renderPicker();
   await onStep(9, "Which proteins?");
   const proteins = () =>
@@ -266,7 +266,7 @@ test("the protein list follows the diet answer, and a diet change drops proteins
   await onStep(9, "Which proteins?");
   expect(proteins()).toEqual(["Tofu", "Tempeh", "Beans & lentils"]);
 
-  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  location.hash = "#/plan?step=summary";
   await onStep(SUMMARY_STEP, "Your plan");
   const summary = within(screen.getByRole("region", { name: "Plan summary" }));
   expect(summary.getByText("Vegetarian")).toBeInTheDocument();
@@ -294,7 +294,7 @@ test("editing a saved Plan opens on the summary with every answer, and saves it"
   expect(screen.getByRole("button", { name: "Peanuts" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Mushrooms" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "Soy" }));
-  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  location.hash = "#/plan?step=summary";
   await onStep(SUMMARY_STEP, "Your plan");
 
   const saved = structuredClone(fakes.store.plan);
@@ -307,7 +307,7 @@ test("the nav link to the picker (no step) goes back to the summary and keeps th
   const fakes = createFakeAdapters();
   const first = renderPicker({ fakes });
   await onStep(SUMMARY_STEP, "Your plan");
-  location.hash = "#/plan?step=2";
+  location.hash = "#/plan?step=size";
   await onStep(2, "How many are you cooking for?");
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "4" }));
   location.hash = "#/plan";
@@ -322,7 +322,7 @@ test("the nav link to the picker (no step) goes back to the summary and keeps th
 
 test("a draft of another shape is dropped, not trusted", async () => {
   sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ plan: { preferences: ["veggie"] } }));
-  location.hash = "#/plan?step=8";
+  location.hash = "#/plan?step=cuisines";
   renderPicker();
   await onStep(8, "Which cuisines?");
   expect(screen.getByRole("button", { name: "Like Mexican" })).toHaveAttribute("aria-pressed", "true");
@@ -333,7 +333,7 @@ test("a draft from before goals keeps its answers, with no goals picked (#106)",
     DRAFT_KEY,
     JSON.stringify({ plan: { preferences: ["veggie"], people: 2, recipesPerWeek: 3, diet: null, tastes: { likes: [], dislikes: [] }, avoidAllergens: [], avoidIngredients: [], notes: "" }, avoidText: "" }),
   );
-  location.hash = "#/plan?step=3";
+  location.hash = "#/plan?step=goals";
   renderPicker({ noPlan: true });
   await onStep(3, "What do you want from your dinners?");
   for (const g of GOALS) expect(screen.getByRole("button", { name: new RegExp(g.label) })).toHaveAttribute("aria-pressed", "false");
@@ -371,7 +371,7 @@ test("the proteins step's lead reads as a sentence for every diet and for none (
   fireEvent.click(screen.getByRole("button", { name: /I eat everything/ }));
   next();
   for (const n of [6, 7, 8]) {
-    await waitFor(() => expect(location.hash).toBe(`#/plan?step=${n}`));
+    await waitFor(() => expect(location.hash).toBe(`#/plan?step=${STEPS[n - 1]}`));
     next();
   }
   await onStep(9, "Which proteins?");
@@ -409,7 +409,7 @@ test("goals and nutrition goals stop at 3 with the limit message; Skip and Back 
   expect(assure.getAllByRole("listitem").map((li) => li.querySelector("strong")?.textContent)).toEqual(["Save money", "Cook as a family", "Waste less food"]);
 
   // Nutrition goals: the same limit.
-  location.hash = "#/plan?step=7";
+  location.hash = "#/plan?step=nutrition_goals";
   await onStep(7, "Any nutrition goals?");
   for (const g of [/High protein/, /Calorie smart/, /Lower carb/]) fireEvent.click(screen.getByRole("button", { name: g }));
   fireEvent.click(screen.getByRole("button", { name: /High fiber/ }));
@@ -417,7 +417,7 @@ test("goals and nutrition goals stop at 3 with the limit message; Skip and Back 
   expect(screen.getByRole("button", { name: /High fiber/ })).toHaveAttribute("aria-pressed", "false");
 
   // Clearing the goals: Skip on the goals step goes straight to the diet step, and Back from it returns.
-  location.hash = "#/plan?step=3";
+  location.hash = "#/plan?step=goals";
   await onStep(3, "What do you want from your dinners?");
   for (const g of [/Save money/, /Cook as a family/, /Waste less food/]) fireEvent.click(screen.getByRole("button", { name: g }));
   expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled();
@@ -426,12 +426,12 @@ test("goals and nutrition goals stop at 3 with the limit message; Skip and Back 
   back();
   await onStep(3, "What do you want from your dinners?");
 
-  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  location.hash = "#/plan?step=summary";
   await onStep(SUMMARY_STEP, "Here's your plan");
   const summary = within(screen.getByRole("region", { name: "Plan summary" }));
   expect(summary.getByText("High protein, Calorie smart, Lower carb")).toBeInTheDocument();
-  expect(summary.getByRole("link", { name: "Change goals" })).toHaveAttribute("href", "#/plan?step=3");
-  expect(summary.getByRole("link", { name: "Change nutrition goals" })).toHaveAttribute("href", "#/plan?step=7");
+  expect(summary.getByRole("link", { name: "Change goals" })).toHaveAttribute("href", "#/plan?step=goals");
+  expect(summary.getByRole("link", { name: "Change nutrition goals" })).toHaveAttribute("href", "#/plan?step=nutrition_goals");
   fireEvent.click(screen.getByRole("button", { name: "Select this plan" }));
   await waitFor(() => expect(fakes.store.plan?.nutritionGoals).toEqual(["high_protein", "calorie_smart", "lower_carb"]));
   expect(fakes.store.plan?.goals).toEqual([]);
@@ -442,7 +442,7 @@ test("splits the avoid list on commas and lines", () => {
 });
 
 test("the size step and the summary show the plan's typical week as a Price estimate (#107)", async () => {
-  location.hash = "#/plan?step=2";
+  location.hash = "#/plan?step=size";
   renderPicker();
   await onStep(2, "How many are you cooking for?");
   // 2 people × 3 recipes × the core's typical $3.15 a serving.
@@ -451,8 +451,26 @@ test("the size step and the summary show the plan's typical week as a Price esti
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "4" }));
   expect(await screen.findByText("About $37.80 a week · $3.15 per serving · estimate")).toBeInTheDocument();
 
-  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  location.hash = "#/plan?step=summary";
   await onStep(SUMMARY_STEP, "Your plan");
   const summary = within(screen.getByRole("region", { name: "Plan summary" }));
   expect(summary.getByText("$37.80 a week · $3.15 per serving · estimate")).toBeInTheDocument();
+});
+
+test("an old numbered link opens the step it was written for, by name (#142)", async () => {
+  // The 8-step picker before goals (#106): 3 was the diet step, 5 the cuisines, 8 the summary.
+  expect(stepFromParam("3")).toBe(STEPS.indexOf("diet") + 1);
+  expect(stepFromParam("5")).toBe(STEPS.indexOf("cuisines") + 1);
+  expect(stepFromParam("8")).toBe(SUMMARY_STEP);
+  expect(stepFromParam("10")).toBe(STEPS.indexOf("dish_types") + 1);
+  expect(stepFromParam("12")).toBe(SUMMARY_STEP);
+  expect(stepFromParam("goals")).toBe(3);
+  for (const bad of [null, "0", "-1", "2.5", "nope"]) expect(stepFromParam(bad)).toBeNull();
+
+  location.hash = "#/plan?step=3";
+  renderPicker();
+  await onStep(5, "How do you eat?");
+  // Back goes to the step before diet in today's picker, by name.
+  back();
+  await waitFor(() => expect(location.hash).toMatch(/^#\/plan\?step=(goals|goals_reassurance)$/));
 });
