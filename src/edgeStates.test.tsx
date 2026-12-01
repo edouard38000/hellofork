@@ -1,5 +1,5 @@
 // Edge states through the whole App (ticket #63, the parity list): each state is reached by URL against the
-// test-only fake adapters, set up the way the core leaves it (crates/hellofork-core/tests/edge_states.rs walks the
+// test-only fake adapters, set up the way the core leaves it (crates/hellofork-core/tests/it/edge_states.rs walks the
 // same states through the core). Covered: an empty Menu with and without a Plan, a Menu failed because the Agent
 // isn't installed (also after a reload), the Store step with no stores, the Order screen with a pick still being
 // written, and the Menu a restart cut off.

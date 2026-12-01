@@ -4,7 +4,7 @@ import { scaleRecipe } from "./scale";
 
 // The whole-Recipe scaling tables (crates/hellofork-core/tests/fixtures/scaling/*.json, HelloFork's own test
 // Recipes) through the front end's mirror (`scaleRecipe`) and `formatAmount`. The core runs the same files
-// (tests/scaling.rs), so the two scalers can't drift apart. Step text is scaled by the core alone (`recipe.scale`):
+// (tests/it/scaling.rs), so the two scalers can't drift apart. Step text is scaled by the core alone (`recipe.scale`):
 // its table is checked there.
 
 interface Fixture {

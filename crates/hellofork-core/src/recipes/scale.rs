@@ -20,7 +20,7 @@
 //! - pinches and "to taste" stay as written.
 //!
 //! The front end's `src/lib/scale.ts` mirrors these rules for the test fakes; the core is the source of truth. The
-//! shared cases in `src/data/fixtures/scaling-cases.json` run against both (`tests/scaling_cases.rs` and
+//! shared cases in `src/data/fixtures/scaling-cases.json` run against both (`tests/it/scaling_cases.rs` and
 //! `src/lib/lib.test.ts`), so the two can't drift apart unnoticed.
 
 use crate::types::{Ingredient, Recipe, ScaledRecipe, Unit};

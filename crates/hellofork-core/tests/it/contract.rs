@@ -133,7 +133,7 @@ fn sample_args(method: &str) -> Value {
 
 /// Methods a ticket has filled in (they have their own tests). One line per method, so tickets merge cleanly.
 const BUILT: &[&str] = &[
-    // Ticket #3 (storage): tests/storage.rs.
+    // Ticket #3 (storage): tests/it/storage.rs.
     "settings.get",
     "settings.update",
     "menu.getPlan",
@@ -146,7 +146,7 @@ const BUILT: &[&str] = &[
     "jobs.get",
     "photos.find",           // ticket #6 (calls Pexels/Openverse: no network in tests)
     "settings.setPexelsKey", // ticket #6
-    // Ticket #5 (Agent runner, onboarding): tests/agent_runner.rs. They run an Agent CLI or open the browser.
+    // Ticket #5 (Agent runner, onboarding): tests/it/agent_runner.rs. They run an Agent CLI or open the browser.
     "agent.detectAll",
     "agent.detect",
     "agent.install",
@@ -154,30 +154,30 @@ const BUILT: &[&str] = &[
     "agent.checkInstacart",
     "agent.listStores",
     "settings.openExternal",
-    // Ticket #7 (Box): tests/week_box.rs.
+    // Ticket #7 (Box): tests/it/week_box.rs.
     "order.getBox",
     "order.setPantry",
     "order.setChecked",
-    // Ticket #10 (Order): tests/order.rs. order.start and order.answer run an Agent CLI.
+    // Ticket #10 (Order): tests/it/order.rs. order.start and order.answer run an Agent CLI.
     "order.start",
     "order.answer",
     "order.getResult",
     "order.storeList",
-    // Ticket #9 (Recipe page, cook mode): tests/recipes.rs. recipe.write runs the Agent; keepAwake holds a
+    // Ticket #9 (Recipe page, cook mode): tests/it/recipes.rs. recipe.write runs the Agent; keepAwake holds a
     // real power assertion.
     "recipe.write",
     "recipe.scale",
     "recipe.markCooked",
     "recipe.keepAwake",
-    // Ticket #8 (Menu writing, swap): tests/menu.rs. They run the person's Agent.
+    // Ticket #8 (Menu writing, swap): tests/it/menu.rs. They run the person's Agent.
     "menu.writeMenu",
     "menu.swapCard",
-    // Ticket #12 (Video import): tests/video_import.rs. They run yt-dlp, ffmpeg and the Agent.
+    // Ticket #12 (Video import): tests/it/video_import.rs. They run yt-dlp, ffmpeg and the Agent.
     "videoImport.start",
     "videoImport.list",
-    // Ticket #11 (Past weeks re-add): tests/past_weeks.rs.
+    // Ticket #11 (Past weeks re-add): tests/it/past_weeks.rs.
     "menu.addToWeek",
-    // Ticket #13 (Phone companion): tests/companion.rs. phone.start opens a server on the network.
+    // Ticket #13 (Phone companion): tests/it/companion.rs. phone.start opens a server on the network.
     "phone.start",
     "phone.stop",
     "phone.status",

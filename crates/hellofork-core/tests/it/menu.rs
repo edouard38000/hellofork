@@ -1,9 +1,8 @@
-//! Menu writing and swaps (ticket #8) against a fake Agent CLI (the same shell-script fake as
-//! tests/agent_runner.rs) and a local stand-in for Openverse: Plan in, valid cards out with photos, the
+//! Menu writing and swaps (ticket #8) against a fake Agent CLI (the shell-script fake of
+//! tests/common/mod.rs) and a local stand-in for Openverse: Plan in, valid cards out with photos, the
 //! avoid-list in the prompt, picks surviving a swap, failures ending the job.
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -15,15 +14,7 @@ use hellofork_core::{ErrorCode, Store, weeks};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-const SCRIPT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
-cat > "$DIR/prompt.$n"
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
-exit 0
-"#;
+use crate::common::link_agent;
 
 struct Fake {
     dir: tempfile::TempDir,
@@ -32,9 +23,7 @@ struct Fake {
 impl Fake {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("claude");
-        std::fs::write(&path, SCRIPT).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        link_agent(dir.path(), "claude");
         Self { dir }
     }
     fn path(&self) -> &Path {
@@ -123,7 +112,7 @@ fn six_cards() -> String {
 
 /// A stand-in for Openverse: every request gets the fixture search answer.
 async fn openverse() -> String {
-    let body = include_str!("fixtures/photos/openverse_search.json");
+    let body = include_str!("../fixtures/photos/openverse_search.json");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move {
@@ -266,7 +255,8 @@ async fn a_swap_replaces_one_card_and_keeps_its_pick() {
         &json!({"cards": [card("Lemon Herb Cod", "cod", 25)]}).to_string(),
     );
     let w = writer(&fake, false).await;
-    let week = this_week();
+    // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
+    let week = weeks::shift(&this_week(), 4).unwrap();
     let job = w.start_menu(&week).await.unwrap();
     finish(&w.store, &job.id).await;
     let before = w.store.menu(&week).await.unwrap();
@@ -309,7 +299,8 @@ async fn a_swap_that_repeats_the_menu_fails_and_changes_nothing() {
         &json!({"cards": [card("Turkey Chili", "turkey", 40)]}).to_string(),
     );
     let w = writer(&fake, false).await;
-    let week = this_week();
+    // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
+    let week = weeks::shift(&this_week(), 5).unwrap();
     let job = w.start_menu(&week).await.unwrap();
     finish(&w.store, &job.id).await;
     let before = w.store.menu(&week).await.unwrap();
@@ -388,12 +379,16 @@ async fn a_menu_left_writing_by_a_closed_app_becomes_failed() {
     assert_eq!(dead.status, JobStatus::Failed);
     assert!(dead.error.unwrap().contains("closed"));
 
-    // Writing it again starts a new job instead of handing back the dead one.
+    // Writing it again starts a new job instead of handing back the dead one. The fake Agent holds its answer
+    // until the swap below is refused, so the write is still running then (in one test binary with every other
+    // test, a quick write could otherwise end first).
+    std::fs::write(fake.path().join("hold"), "").unwrap();
     let again = w.start_menu(&week).await.unwrap();
     assert_ne!(again.id, job.id);
     // No swap while the Menu is being written.
     let err = w.start_swap(&week, "r_any").await.unwrap_err();
     assert_eq!(err.code, ErrorCode::Invalid);
+    std::fs::remove_file(fake.path().join("hold")).unwrap();
     assert_eq!(finish(&w.store, &again.id).await.status, JobStatus::Done);
 }
 
@@ -594,7 +589,7 @@ fn snapshot(name: &str, actual: &str) {
     let committed = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
         committed == actual,
-        "{} is stale: run `UPDATE_SNAPSHOTS=1 cargo test -p hellofork-core --test menu`\n--- rendered:\n{actual}",
+        "{} is stale: run `UPDATE_SNAPSHOTS=1 cargo test -p hellofork-core --test it menu::`\n--- rendered:\n{actual}",
         path.display()
     );
 }
@@ -679,8 +674,8 @@ async fn a_swap_breaking_the_diet_is_retried_then_dropped() {
     fake.answer(2, &shrimp);
     fake.answer(3, &shrimp);
     let w = writer(&fake, false).await;
-    // Three weeks out: a running swap blocks Menu writes of its week in every test.
-    let week = weeks::shift(&this_week(), 3).unwrap();
+    // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
+    let week = weeks::shift(&this_week(), 6).unwrap();
     let job = w.start_menu(&week).await.unwrap();
     finish(&w.store, &job.id).await;
     w.store

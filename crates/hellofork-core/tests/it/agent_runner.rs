@@ -1,19 +1,10 @@
-//! The Agent runner against a fake Agent CLI: a small shell script named `claude`, `codex` or `gemini` in a temp
-//! folder the runner searches instead of PATH. For its n-th run the script prints `out.<n>` (else `out`), saves
-//! the prompt it got on stdin as `prompt.<n>`, and exits with `exit.<n>` (else 0). `--version` prints a version.
-//! Covers: good JSON, bad JSON then the retry, bad twice, not signed in, not installed, the Instacart reach
-//! check and the Store list. The script also saves its pid as `pid.<n>`, and hangs when `hang` (or `hang.<n>`)
-//! exists: ticket #54's tests check a run never outlives HelloFork (killed, or restarted on the same data).
-//!
-//! The script is written once per test process and each test links to it from its own folder: an executable
-//! written while another test thread forks a child can't be run until that child execs ("Text file busy" on
-//! Linux), so no test writes a script once spawning has started.
+//! The Agent runner against the fake Agent CLI of `tests/common/mod.rs` (named `claude`, `codex` or `gemini` in a
+//! temp folder the runner searches instead of PATH). Covers: good JSON, bad JSON then the retry, bad twice, not
+//! signed in, not installed, the Instacart reach check and the Store list, and ticket #54's checks that a run never
+//! outlives HelloFork (killed, or restarted on the same data).
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-
 use std::time::{Duration, Instant};
 
 use hellofork_core::agent::{AgentRunner, Finder, RunRequest, schema_of};
@@ -23,42 +14,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const SCRIPT_TEXT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then cat "$DIR/version" 2>/dev/null || echo "1.0.0"; exit 0; fi
-LAST=""
-while [ $# -gt 0 ]; do
-  if [ "$1" = "--output-last-message" ]; then LAST="$2"; fi
-  echo "$1" >> "$DIR/args"
-  shift
-done
-# Count runs (mkdir is atomic, so parallel runs from one test get distinct numbers).
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
-echo $$ > "$DIR/pid.$n"
-cat > "$DIR/prompt.$n"
-if [ -f "$DIR/last.$n" ] && [ -n "$LAST" ]; then cp "$DIR/last.$n" "$LAST"; fi
-if [ -f "$DIR/hang" ] || [ -f "$DIR/hang.$n" ]; then sleep 30; fi
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
-if [ -f "$DIR/err.$n" ]; then cat "$DIR/err.$n" >&2; fi
-if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
-exit 0
-"#;
-
-/// The fake Agent CLI, written and closed once, before any test can spawn it: every spawn goes through a
-/// [`Fake`], and [`Fake::new`] waits here. It lives in Cargo's test temp folder, removed by `cargo clean`.
-fn shared_script() -> &'static Path {
-    static SCRIPT: OnceLock<(tempfile::TempDir, PathBuf)> = OnceLock::new();
-    &SCRIPT
-        .get_or_init(|| {
-            let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-            let path = dir.path().join("fake-agent");
-            std::fs::write(&path, SCRIPT_TEXT).unwrap();
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-            (dir, path)
-        })
-        .1
-}
+use crate::common::{alive, link_agent, wait_until};
 
 struct Fake {
     dir: tempfile::TempDir,
@@ -69,7 +25,7 @@ impl Fake {
     /// next to the link it was run through (`$0`), so tests don't share runs.
     fn new(binary: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        std::os::unix::fs::symlink(shared_script(), dir.path().join(binary)).unwrap();
+        link_agent(dir.path(), binary);
         Self { dir }
     }
 
@@ -112,32 +68,6 @@ impl Fake {
             .parse()
             .ok()
     }
-}
-
-/// Whether the process runs (a zombie, ended but not yet reaped by its parent, counts as gone).
-fn alive(pid: u32) -> bool {
-    use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
-    let pid = Pid::from_u32(pid);
-    let mut sys = System::new();
-    sys.refresh_processes_specifics(
-        ProcessesToUpdate::Some(&[pid]),
-        true,
-        ProcessRefreshKind::nothing(),
-    );
-    sys.process(pid)
-        .is_some_and(|p| p.status() != ProcessStatus::Zombie)
-}
-
-/// Waits up to `limit` for `done`.
-fn wait_until(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
-    let start = Instant::now();
-    while start.elapsed() < limit {
-        if done() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    done()
 }
 
 /// Claude Code's stream-json for one answer, after an init event listing `tools`.

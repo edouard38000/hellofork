@@ -2,7 +2,7 @@ import type { Ingredient, Recipe, ScaledRecipe, Unit } from "../contract";
 
 // Mirror of the core's scaler and unit ladder (crates/hellofork-core/src/recipes/scale.rs, `kitchen_amount`),
 // which `recipe.scale` and the Box answer with and is the source of truth; this copy serves the test fakes. Keep
-// the rules the same: src/data/fixtures/scaling-cases.json runs against both (tests/scaling_cases.rs and
+// the rules the same: src/data/fixtures/scaling-cases.json runs against both (tests/it/scaling_cases.rs and
 // lib.test.ts), so a change to one without the other fails a suite. The unit depends only on how much there is,
 // so it never goes back down as servings go up: volume under 1 tbsp in tsp (¼ ⅓ ½ ⅔ ¾, at least ¼), up to under
 // ¼ cup in tbsp to the quarter, then cups (¼ ⅓ ½ ⅔ ¾), each step taken on the amount rounded in the smaller unit;

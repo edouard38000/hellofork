@@ -2,7 +2,7 @@
 //! `tests/fixtures/scaling/*.json` (HelloFork's own test Recipes, base servings 2): every ingredient's amount and
 //! unit, and every step's text, through [`recipes::scale_recipe`]. `src/lib/scaling.test.ts` runs the same files
 //! through the front end's mirror and `formatAmount`, so the two can't drift apart. Single amounts live in
-//! `src/data/fixtures/scaling-cases.json` (`tests/scaling_cases.rs`); these tables are whole Recipes.
+//! `src/data/fixtures/scaling-cases.json` (`tests/it/scaling_cases.rs`); these tables are whole Recipes.
 //!
 //! Also the never-blank rule: every line of every fixture Recipe at every servings value reads a non-empty amount
 //! or "to taste", and a draft with a null amount on any unit other than `to_taste` is refused by

@@ -9,7 +9,6 @@
 #![cfg(unix)]
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -25,6 +24,8 @@ use hellofork_core::types::{
     StoreSource, Unit, WeekBox,
 };
 use serde_json::{Value, json};
+
+use crate::common::link_agent;
 
 // ----- Golden tests: the earlier shopping tool's W46–W48 Fill Lists
 
@@ -540,17 +541,6 @@ fn the_store_list_has_one_working_search_link_per_order_line() {
 
 // ----- The Order run against a fake Agent CLI
 
-const SCRIPT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
-for a in "$@"; do echo "$a" >> "$DIR/args.$n"; done
-cat > "$DIR/prompt.$n"
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; fi
-exit 0
-"#;
-
 const INSTACART: &[&str] = &[
     "Read",
     "mcp__claude_ai_Instacart__cart",
@@ -568,9 +558,7 @@ struct Fake {
 impl Fake {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("claude");
-        std::fs::write(&path, SCRIPT).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        link_agent(dir.path(), "claude");
         Self { dir }
     }
     fn runner(&self) -> AgentRunner {
@@ -983,7 +971,7 @@ async fn two_answers_fill_the_cart_once() {
 /// LIVE: writes to the real Instacart cart through the person's Claude Code. Never runs by default; run it only
 /// with the cart owner's yes:
 ///   HELLOFORK_LIVE_STORE=Safeway HELLOFORK_LIVE_ANSWER=keep_items \
-///     cargo test -p hellofork-core --test order live_order_fills_a_two_line_box -- --ignored --nocapture
+///     cargo test -p hellofork-core --test it order::live_order_fills_a_two_line_box -- --ignored --nocapture
 /// It quick-adds "garlic" and "lemons" at that Store. If the cart already has items it answers
 /// HELLOFORK_LIVE_ANSWER (keep_items, empty_cart or cancel; default cancel). It prints the job and the OrderResult.
 /// It never checks out or pays.

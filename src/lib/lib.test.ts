@@ -82,7 +82,7 @@ describe("scale", () => {
     expect(scaleQuantity(9.5, "oz", 1)).toEqual({ amount: 9.5, unit: "oz" });
     expect(scaleQuantity(9.5, "oz", 1.5)).toEqual({ amount: 14.5, unit: "oz" });
   });
-  // The same file runs through the core's scaler (crates/hellofork-core/tests/scaling_cases.rs).
+  // The same file runs through the core's scaler (crates/hellofork-core/tests/it/scaling_cases.rs).
   it("reads every shared scaling case as the core does", () => {
     expect(scalingCases.length).toBeGreaterThanOrEqual(40);
     const failed = scalingCases.flatMap((c) => {

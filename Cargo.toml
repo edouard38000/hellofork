@@ -30,3 +30,12 @@ reqwest = { version = "0.13.5", features = ["json", "query"] }
 # Box (ticket #7): the earlier shopping tool regexes use lookarounds; NFC/NFKD for accent folding.
 fancy-regex = "0.14"
 unicode-normalization = "0.1"
+
+# Ticket #87: lighter debug info for dev and test builds (`test` inherits `dev`). Line tables keep file and line in
+# panics and backtraces; dependencies carry none. Full debug info made each test binary 0.5-0.8 GB to link, which
+# swapped the CI runner. Set `debug = true` locally when a debugger needs variables.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

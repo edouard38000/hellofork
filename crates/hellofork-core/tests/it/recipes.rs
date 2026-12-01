@@ -1,9 +1,8 @@
-//! Recipes (ticket #9) against a fake Agent CLI (the same script as `tests/agent_runner.rs`): a full Recipe is
+//! Recipes (ticket #9) against a fake Agent CLI (the script of `tests/common/mod.rs`): a full Recipe is
 //! written, validated and stored; a bad answer is retried; a week's Recipes are written picked cards first;
 //! `recipe.scale` takes 2 → 4 → 6 people in US units; `recipe.markCooked` is saved.
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -14,16 +13,7 @@ use hellofork_core::{Core, CoreConfig, ErrorCode, Store};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-const SCRIPT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
-cat > "$DIR/prompt.$n"
-while [ -f "$DIR/hold" ]; do sleep 0.01; done
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
-exit 0
-"#;
+use crate::common::link_agent;
 
 struct Fake {
     dir: tempfile::TempDir,
@@ -32,9 +22,7 @@ struct Fake {
 impl Fake {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("claude");
-        std::fs::write(&path, SCRIPT).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        link_agent(dir.path(), "claude");
         Self { dir }
     }
 

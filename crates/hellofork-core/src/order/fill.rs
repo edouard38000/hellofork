@@ -3,7 +3,7 @@
 //! Lifted from the earlier shopping tool `src/cart_fill.py` (ADR-0006 and its amendments, #114 to #139), ported to Rust:
 //! `clean_query` (preparation, form, peel, filler words, "whole", the bell pepper rule), `fill_line` (count and
 //! `needs`) and `_listed` (Order lines giving one query go in as one line). The rules were tuned on three live
-//! fills at Target (2026-W46 to W48); `tests/order.rs` replays those weeks' Fill Lists as golden tests.
+//! fills at Target (2026-W46 to W48); `tests/it/order.rs` replays those weeks' Fill Lists as golden tests.
 //!
 //! - `query`: the name cleaned for a store's search: "chopped fresh cilantro" is "fresh cilantro", "garlic clove"
 //!   "garlic", "fresh dill leaves" "fresh dill", "whole chicken breasts" "chicken breasts", "lemon slice" "lemon",

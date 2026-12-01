@@ -3,19 +3,16 @@
 //! state. Covered: an empty Menu (no Plan, then a Plan), the Agent not installed, the Agent failing mid-run, no Store
 //! at a ZIP code, an Order with a pick still unwritten, and a restart in the middle of a job.
 //!
-//! The fake Agent CLI is the one of `tests/agent_runner.rs` (a shell script named `claude`; for its n-th run it
-//! prints `out.<n>`, writes `err.<n>` to stderr, exits with `exit.<n>`, and saves its prompt and pid), with one
-//! change: instead of a fixed 30-second hang it waits while a `hold` file exists, so a test decides when a run
-//! ends. Integration test files can't share code without a module another ticket owns, hence the copy.
+//! The fake Agent CLI is the one of `tests/common/mod.rs` (a shell script named `claude`; for its n-th run it
+//! prints `out.<n>`, writes `err.<n>` to stderr, exits with `exit.<n>`, and saves its prompt and pid); it waits
+//! while a `hold` file exists, so a test decides when a run ends.
 //!
 //! A Menu write that succeeds goes through `MenuWriter` with photos off instead of `menu.writeMenu`: the core's
 //! writer looks photos up on Openverse, and these tests never reach the network. Writes that fail never get that
 //! far, so they go through `menu.writeMenu`.
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use hellofork_core::menu::MenuWriter;
@@ -24,38 +21,7 @@ use hellofork_core::{Core, CoreConfig, CoreError, ErrorCode, Store, jobs, weeks}
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-const SCRIPT_TEXT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
-# Count runs (mkdir is atomic); give up if the test's folder is gone.
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do
-  n=$((n+1))
-  if [ $n -gt 200 ]; then exit 1; fi
-done
-echo $$ > "$DIR/pid.$n"
-cat > "$DIR/prompt.$n"
-while [ -f "$DIR/hold" ]; do sleep 0.05; done
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; fi
-if [ -f "$DIR/err.$n" ]; then cat "$DIR/err.$n" >&2; fi
-if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
-exit 0
-"#;
-
-/// The script, written and closed once before any test spawns it (an executable written while another thread
-/// forks can't be run until that child execs: "Text file busy" on Linux). Each test links to it.
-fn shared_script() -> &'static Path {
-    static SCRIPT: OnceLock<(tempfile::TempDir, PathBuf)> = OnceLock::new();
-    &SCRIPT
-        .get_or_init(|| {
-            let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-            let path = dir.path().join("fake-agent");
-            std::fs::write(&path, SCRIPT_TEXT).unwrap();
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-            (dir, path)
-        })
-        .1
-}
+use crate::common::{alive, link_agent, wait_until};
 
 /// A fake `claude` in a folder of its own: the script keeps its state next to the link it ran through.
 struct Fake {
@@ -65,7 +31,7 @@ struct Fake {
 impl Fake {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        std::os::unix::fs::symlink(shared_script(), dir.path().join("claude")).unwrap();
+        link_agent(dir.path(), "claude");
         Self { dir }
     }
 
@@ -120,32 +86,6 @@ impl Fake {
             .parse()
             .ok()
     }
-}
-
-/// Whether the process runs (a zombie, ended but not yet reaped, counts as gone).
-fn alive(pid: u32) -> bool {
-    use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
-    let pid = Pid::from_u32(pid);
-    let mut sys = System::new();
-    sys.refresh_processes_specifics(
-        ProcessesToUpdate::Some(&[pid]),
-        true,
-        ProcessRefreshKind::nothing(),
-    );
-    sys.process(pid)
-        .is_some_and(|p| p.status() != ProcessStatus::Zombie)
-}
-
-/// Waits up to `limit` for `done` (blocking: for checks outside a runtime).
-fn wait_until(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
-    let start = Instant::now();
-    while start.elapsed() < limit {
-        if done() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    done()
 }
 
 async fn call<T: DeserializeOwned>(core: &Core, method: &str, args: Value) -> T {

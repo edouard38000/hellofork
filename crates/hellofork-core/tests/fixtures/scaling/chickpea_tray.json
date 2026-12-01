@@ -1,5 +1,5 @@
 {
-  "_comment": "HelloFork's own test data, written for this test: the title, ingredients, amounts and steps are invented for HelloFork and not taken from any meal-kit site. Base servings 2; `expected` is the whole table at 2, 3, 4 and 6 people (amounts and units from the core's unit ladder, `label` as the recipe page shows it via formatAmount, and the step text). Run by crates/hellofork-core/tests/scaling.rs and src/lib/scaling.test.ts.",
+  "_comment": "HelloFork's own test data, written for this test: the title, ingredients, amounts and steps are invented for HelloFork and not taken from any meal-kit site. Base servings 2; `expected` is the whole table at 2, 3, 4 and 6 people (amounts and units from the core's unit ladder, `label` as the recipe page shows it via formatAmount, and the step text). Run by crates/hellofork-core/tests/it/scaling.rs and src/lib/scaling.test.ts.",
   "recipe": {
     "id": "fx_chickpea_tray",
     "title": "Sheet-Pan Chickpeas with Herb Yogurt",

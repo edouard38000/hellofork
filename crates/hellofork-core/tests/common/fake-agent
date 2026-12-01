@@ -1,0 +1,25 @@
+#!/bin/sh
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ "$1" = "--version" ]; then cat "$DIR/version" 2>/dev/null || echo "1.0.0"; exit 0; fi
+# Count runs (mkdir is atomic, so parallel runs from one test get distinct numbers); give up if the folder is gone.
+n=1
+while ! mkdir "$DIR/run.$n" 2>/dev/null; do
+  n=$((n+1))
+  if [ $n -gt 200 ]; then exit 1; fi
+done
+echo $$ > "$DIR/pid.$n"
+LAST=""; PREV=""
+for a in "$@"; do
+  if [ "$PREV" = "--output-last-message" ]; then LAST="$a"; fi
+  PREV="$a"
+  printf '%s\n' "$a" >> "$DIR/args"
+  printf '%s\n' "$a" >> "$DIR/args.$n"
+done
+cat > "$DIR/prompt.$n"
+if [ -f "$DIR/last.$n" ] && [ -n "$LAST" ]; then cp "$DIR/last.$n" "$LAST"; fi
+while [ -f "$DIR/hold" ]; do sleep 0.01; done
+if [ -f "$DIR/hang" ] || [ -f "$DIR/hang.$n" ]; then sleep 30; fi
+if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
+if [ -f "$DIR/err.$n" ]; then cat "$DIR/err.$n" >&2; fi
+if [ -f "$DIR/exit.$n" ]; then exit "$(cat "$DIR/exit.$n")"; fi
+exit 0

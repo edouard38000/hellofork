@@ -1,10 +1,9 @@
 //! Video import (ticket #12), offline: a video ffmpeg generates in the test, a fake yt-dlp that "downloads" it,
-//! and a fake Agent CLI (the same script as `tests/recipes.rs`). Covers the keyframes (lifted from the earlier recipe-video project's
+//! and a fake Agent CLI (the script of `tests/common/mod.rs`). Covers the keyframes (lifted from the earlier recipe-video project's
 //! `media/tests/extract.rs`), a link that becomes a Recipe on the week's Menu with its dish frame, a video with no
 //! recipe, a failed download, and browser cookies read only when the Setting is on. Skipped without ffmpeg.
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -14,6 +13,8 @@ use hellofork_core::types::*;
 use hellofork_core::video::{self, Ffmpeg, Importer};
 use hellofork_core::{Core, CoreConfig, ErrorCode, Store, weeks};
 use serde_json::{Value, json};
+
+use crate::common::{link_agent, script};
 
 /// The installed ffmpeg. Tests that need it skip without it on a dev machine, but CI must have it: a silent skip
 /// there would hide the whole pipeline.
@@ -123,18 +124,6 @@ async fn a_missing_video_is_not_found() {
 
 // ---------------------------------------------------------------- the import
 
-/// A fake Agent CLI: records each prompt and its arguments, answers `out.<n>` or `out`.
-const AGENT: &str = r#"#!/bin/sh
-DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ "$1" = "--version" ]; then echo "1.0.0"; exit 0; fi
-n=1
-while ! mkdir "$DIR/run.$n" 2>/dev/null; do n=$((n+1)); done
-printf '%s\n' "$@" > "$DIR/args.$n"
-cat > "$DIR/prompt.$n"
-if [ -f "$DIR/out.$n" ]; then cat "$DIR/out.$n"; elif [ -f "$DIR/out" ]; then cat "$DIR/out"; fi
-exit 0
-"#;
-
 /// A fake yt-dlp: the download pass copies `video` into the `-P` folder with `info.json`, prints the file's path
 /// and records its arguments in `ytdlp.<n>`; the extras pass (`--skip-download`) writes nothing. `fail` makes the
 /// download fail like a private post.
@@ -163,19 +152,10 @@ struct Fakes {
     dir: tempfile::TempDir,
 }
 
-/// Writes `text` as an executable script, without the "text file busy" race against tests forking in parallel:
-/// write a temp file, close it, then rename it into place.
-fn script(path: &Path, text: &str) {
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, text).unwrap();
-    std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).unwrap();
-    std::fs::rename(&tmp, path).unwrap();
-}
-
 impl Fakes {
     fn new(info: Value) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        script(&dir.path().join("claude"), AGENT);
+        link_agent(dir.path(), "claude");
         script(&dir.path().join("yt-dlp"), YT_DLP);
         std::fs::write(dir.path().join("info.json"), info.to_string()).unwrap();
         std::fs::write(
