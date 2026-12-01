@@ -787,3 +787,45 @@ async fn cut_off_recipe_writes_start_again_and_a_cut_off_menu_stays_failed() {
     assert_eq!(next.status, MenuStatus::Failed);
     assert_eq!(next.cards[0].recipe_status, RecipeStatus::Failed);
 }
+
+/// A result saved before #101 without a checkout link still gets one from `order.getResult`: the Store's Instacart
+/// page, so the person always has the "Review and pay on Instacart" button. A saved link is kept as it is.
+#[tokio::test]
+async fn a_saved_order_without_a_checkout_link_reads_back_with_the_store_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = core(dir.path());
+    let mut order: OrderResult = fixture("order-result.json");
+    order.checkout_url = None;
+    core.store()
+        .await
+        .unwrap()
+        .save_order(&order)
+        .await
+        .unwrap();
+    let read = core
+        .get_order_result(order.week.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        read.checkout_url.as_deref(),
+        Some("https://www.instacart.com/store/safeway/storefront")
+    );
+
+    let kept: OrderResult = fixture("order-result.json");
+    let mut later = kept.clone();
+    later.id = "o_later".into();
+    later.finished_at = "2030-01-01T00:00:00Z".into();
+    core.store()
+        .await
+        .unwrap()
+        .save_order(&later)
+        .await
+        .unwrap();
+    let read = core
+        .get_order_result(kept.week.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(read.checkout_url, kept.checkout_url);
+}

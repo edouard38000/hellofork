@@ -13,7 +13,8 @@ pub mod links;
 pub mod run;
 
 pub use fill::{FillLine, FillSource, clean_query, fill_line, fill_list, query_of};
-pub use links::search_url;
+pub use links::{search_url, store_url};
 pub use run::{
-    CLAUDE_CART_TOOL, CartCheck, FillReport, ReportedAdd, fill_sources, order_result, store_list,
+    CLAUDE_CART_TOOL, CartCheck, FillReport, ReportedAdd, checkout_or_store, fill_sources,
+    order_result, store_list,
 };

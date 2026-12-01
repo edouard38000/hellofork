@@ -4,7 +4,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
-import { DRAFT_KEY, PlanPicker, SUMMARY_STEP, setTaste, splitAvoid } from "./PlanPicker";
+import { DIETS } from "../../contract";
+import { DRAFT_KEY, PlanPicker, SUMMARY_STEP, proteinsLead, setTaste, splitAvoid } from "./PlanPicker";
 
 function renderPicker({ noPlan = false, fakes = createFakeAdapters() } = {}) {
   if (noPlan) fakes.store.plan = null;
@@ -21,7 +22,11 @@ const back = () => fireEvent.click(screen.getByRole("button", { name: /Back/ }))
 const onStep = async (n: number, title: string | RegExp) => {
   await waitFor(() => expect(location.hash).toBe(`#/plan?step=${n}`));
   expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-  expect(screen.getByRole("progressbar", { name: "Plan progress" })).toHaveAttribute("aria-valuenow", String(n));
+  const bar = screen.getByRole("progressbar", { name: "Plan progress" });
+  expect(bar).toHaveAttribute("aria-valuenow", String(n));
+  // The bar fills step / total: one filled segment per step so far (#101).
+  expect(bar.querySelectorAll(".plan__seg")).toHaveLength(SUMMARY_STEP);
+  expect(bar.querySelectorAll(".plan__seg.is-done")).toHaveLength(n);
 };
 
 beforeEach(() => {
@@ -91,7 +96,12 @@ test("a first Plan walks every step with Back / Next and saves, then goes to the
   // Nothing reached the core before Save.
   expect(fakes.store.plan).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Select this plan" }));
+  // "Select this plan" sits in the sticky bar, where Next was, so it is in view at any window height (#101).
+  const select = screen.getByRole("button", { name: "Select this plan" });
+  expect(select.closest(".plan__nav")).not.toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Next|Skip)$/ })).not.toBeInTheDocument();
+  expect(summary.queryByRole("button", { name: "Select this plan" })).not.toBeInTheDocument();
+  fireEvent.click(select);
   await waitFor(() => expect(location.hash).toBe("#/menu"));
   expect(fakes.store.plan).toEqual({
     preferences: ["meat_and_veggies", "quick_and_easy"],
@@ -273,6 +283,42 @@ test("a draft of another shape is dropped, not trusted", async () => {
   renderPicker();
   await onStep(5, "Which cuisines?");
   expect(screen.getByRole("button", { name: "Like Mexican" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the proteins step's lead reads as a sentence for every diet and for none (#101)", async () => {
+  expect(proteinsLead(null)).toBe("Like the ones you want more of, dislike the ones to leave out. Tap again to undo.");
+  const first: Record<string, string> = {
+    everything: "Every protein is on your Plan.",
+    flexitarian: "Your flexitarian Plan cooks mostly plant proteins, with meat or fish now and then.",
+    pescatarian: "The fish, seafood and plant proteins your pescatarian Plan cooks with.",
+    vegetarian: "The plant proteins your vegetarian Plan cooks with.",
+  };
+  for (const d of DIETS) {
+    const lead = proteinsLead(d.id);
+    expect(lead).toBe(`${first[d.id]} Like the ones you want more of, dislike the ones to leave out. Tap again to undo.`);
+    // Never the diet's label pasted into the sentence ("The ones a i eat everything Plan cooks with").
+    expect(lead).not.toContain(`a ${d.label.toLowerCase()} Plan`);
+  }
+
+  // On screen: the lead follows the diet answer.
+  const fakes = createFakeAdapters();
+  fakes.store.plan = null;
+  renderPicker({ fakes });
+  await onStep(1, "What should your Menu lean towards?");
+  next();
+  await onStep(2, "How many are you cooking for?");
+  next();
+  await onStep(3, "How do you eat?");
+  fireEvent.click(screen.getByRole("button", { name: /I eat everything/ }));
+  next();
+  for (const n of [4, 5]) {
+    await waitFor(() => expect(location.hash).toBe(`#/plan?step=${n}`));
+    next();
+  }
+  await onStep(6, "Which proteins?");
+  const step = within(screen.getByRole("region", { name: "Which proteins?" }));
+  expect(step.getByText(proteinsLead("everything"))).toBeInTheDocument();
+  expect(step.queryByText(/i eat everything/i)).not.toBeInTheDocument();
 });
 
 test("splits the avoid list on commas and lines", () => {

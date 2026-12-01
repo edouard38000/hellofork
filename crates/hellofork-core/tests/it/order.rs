@@ -344,7 +344,12 @@ fn w48s_real_report_is_read_into_added_already_in_cart_not_found_and_the_link() 
             "{q}"
         );
     }
-    assert_eq!(result.checkout_url, report.checkout_url);
+    // W48's report gave no checkout link: the button opens the Store's Instacart page instead (#101).
+    assert!(report.checkout_url.is_none());
+    assert_eq!(
+        result.checkout_url.as_deref(),
+        Some("https://www.instacart.com/store/target/storefront")
+    );
     assert_eq!(result.complete, report.complete && reported == fill.len());
     assert!(!result.cart_emptied);
 }
@@ -378,8 +383,10 @@ fn a_line_the_report_leaves_out_is_not_found_and_the_order_incomplete() {
         "https://www.instacart.com/store/target/s?k=jasmine+rice"
     );
     assert!(!result.complete);
-    assert!(
-        result.checkout_url.is_none(),
+    // The Agent's link isn't on instacart.com: never kept, the Store's Instacart page stands in (#101).
+    assert_eq!(
+        result.checkout_url.as_deref(),
+        Some("https://www.instacart.com/store/target/storefront"),
         "only an Instacart link is kept"
     );
     assert!(result.cart_emptied);

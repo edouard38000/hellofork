@@ -1,14 +1,16 @@
 // The Order (ticket #10), laid out like a meal-kit service's checkout. An Agent with full cart fill gets "Fill my cart":
-// order.start runs the Agent's Order run (a Job, polled with jobs.get); a cart that already has items asks first
-// (keep them, empty it, or stop) and nothing is added until the person answers. When it is done, the OrderResult
-// lists what was added, what was already there and what wasn't found, and the big button opens Instacart's checkout
-// in the browser (settings.openExternal). HelloFork never checks out or pays. A list-only Agent gets the Store list:
-// one Instacart search link per Order line, no Agent run. While a picked Recipe isn't in the Box yet (still being
-// written, or failed), the Order holds however the screen is reached: the same waiting text as the Box, the fill
-// button disabled and no Store list (ticket #52; the core refuses order.start too).
-// The OrderResult has one entry per Box line, so a Fill List line that stands for several Box lines (one search)
-// comes in several times; the screen shows each Fill List line once and counts them the way the job label does
-// (ticket #75).
+// order.start runs the Agent's Order run (a Job, polled with jobs.get); a cart that already has items asks first (keep
+// them, empty it, or stop) and nothing is added until the person answers. When it is done, the OrderResult lists what
+// was added, what was already there and what wasn't found, and the big button opens Instacart's checkout in the browser
+// (settings.openExternal). The Order ends on Instacart (ticket #101): when an Order finishes, its checkout link opens
+// by itself, once per Order (never again on a later visit), and the button stays. The core always gives a link: the
+// Agent's checkout link when it is a safe instacart.com one, else the Store's Instacart page. HelloFork never checks
+// out or pays. A list-only Agent, and Demo mode (which never opens Instacart), gets the Store list: one Instacart
+// search link per Order line, no Agent run. While a picked Recipe isn't in the Box yet (still being written, or
+// failed), the Order holds however the screen is reached: the same waiting text as the Box, the fill button disabled
+// and no Store list (ticket #52; the core refuses order.start too).
+// The OrderResult has one entry per Box line, so a Fill List line that stands for several Box lines (one search) comes
+// in several times; the screen shows each Fill List line once and counts them the way the job label does (ticket #75).
 import { useEffect, useRef, useState } from "react";
 import type { CartAnswer, Job, MissedLine, OrderResult, StoreList, WeekId } from "../../contract";
 import { useAdapters } from "../../adapters";
@@ -23,6 +25,8 @@ const POLL_MS = 1000;
 const POLL_MAX_MS = 8000;
 /** The running Order's job id, so leaving the screen and coming back picks it up again. */
 const JOB_KEY = "hellofork.order.job";
+/** The Order jobs whose checkout link already opened by itself, so it opens once per Order. */
+const OPENED_KEY = "hellofork.order.opened";
 
 function savedJob(week: WeekId): string | null {
   try {
@@ -38,6 +42,20 @@ function saveJob(week: WeekId, id: string | null) {
     else sessionStorage.removeItem(JOB_KEY);
   } catch {
     // Storage off: the Order still runs, it just isn't picked up again after leaving the screen.
+  }
+}
+
+/** True the first time it is asked for `jobId`: the Order's checkout link opens by itself only then. */
+function firstOpen(jobId: string): boolean {
+  try {
+    const opened = JSON.parse(sessionStorage.getItem(OPENED_KEY) ?? "[]") as unknown;
+    const ids = Array.isArray(opened) ? opened.filter((x): x is string => typeof x === "string") : [];
+    if (ids.includes(jobId)) return false;
+    sessionStorage.setItem(OPENED_KEY, JSON.stringify([...ids, jobId].slice(-20)));
+    return true;
+  } catch {
+    // Storage off: a finished Order is taken once anyway (its saved job is dropped), so this is still one open.
+    return true;
   }
 }
 
@@ -208,23 +226,36 @@ function CartSheet({ job, onAnswer, busy }: { job: Job; onAnswer: (a: CartAnswer
 }
 
 function FillView({ week, storeName, held }: { week: WeekId; storeName: string; held: boolean }) {
-  const { order, jobs } = useAdapters();
+  const { order, jobs, settings } = useAdapters();
   const previous = useAsync(() => order.getResult(week), [week]);
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<{ text: string; retry: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
   const [pollErrors, setPollErrors] = useState(0);
   const alive = useRef(true);
-  useEffect(() => () => void (alive.current = false), []);
-  const reload = previous.reload;
-  // Take the Job's latest state; a finished Order shows its saved result.
+  // Set again on mount: StrictMode (debug builds) mounts, cleans up and mounts again.
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
+  const { reload, setData: setResult } = previous;
+  // Take the Job's latest state; a finished Order shows its saved result and, the first time, lands the person on
+  // Instacart to review and pay.
   const take = (next: Job) => {
     if (!alive.current) return;
     setJob(next);
     setError(null);
     setPollErrors(0);
     saveJob(week, FINAL.has(next.status) ? null : next.id);
-    if (next.status === "done") reload();
+    if (next.status !== "done") return;
+    order.getResult(week).then(
+      (r) => {
+        // Claimed only once there is a link to open, so a failed read doesn't use up the one automatic open.
+        if (r?.checkoutUrl && firstOpen(next.id)) void settings.openExternal(r.checkoutUrl);
+        if (alive.current) setResult(r);
+      },
+      () => alive.current && reload(),
+    );
   };
 
   // An Order started before leaving the screen: pick it up again.
@@ -365,7 +396,8 @@ export function OrderScreen({ week }: { week?: WeekId }) {
   const current = week ?? weeks.data?.find((w) => w.kind === "current")?.id ?? weeks.data?.[0]?.id;
   const label = weeks.data?.find((w) => w.id === current)?.label;
   const s = prefs.data;
-  const full = !!s?.agent && s.reach?.agent === s.agent && s.reach.reach === "full_cart_fill" && !!s.store;
+  // Demo mode never fills a cart nor opens Instacart: its Order is the Store list, whatever its reach says.
+  const full = !!s?.agent && s.agent !== "demo" && s.reach?.agent === s.agent && s.reach.reach === "full_cart_fill" && !!s.store;
 
   let body;
   if (weeks.error) body = <ErrorState message={weeks.error} onRetry={weeks.reload} />;

@@ -1,9 +1,13 @@
 // TEST-ONLY fake OrderAdapter over the shared fixtures: the cart question, then a done Order.
-import type { Box, OrderAdapter, StoreList, WeekId } from "../../contract";
+import type { Box, OrderAdapter, OrderResult, Store, StoreList, WeekId } from "../../contract";
 import { CoreError } from "../../contract";
 import { formatAmount } from "../../lib/format";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
+/** Like the core's `store_url`: the Store's Instacart storefront for an Instacart slug, else Instacart's home page. */
+const storeUrl = (s: Store) => (s.source === "instacart" && /^[a-z0-9][a-z0-9_-]*$/.test(s.id) ? `https://www.instacart.com/store/${s.id}/storefront` : "https://www.instacart.com/");
+/** Like the core's `order.getResult`: a result without a checkout link reads back with the Store's page (#101). */
+const withLink = (r: OrderResult | null): OrderResult | null => (r && !r.checkoutUrl ? { ...r, checkoutUrl: storeUrl(r.store) } : r);
 const searchUrl = (phrase: string) => `https://www.instacart.com/store/s?k=${encodeURIComponent(phrase)}`;
 
 export function createFakeOrderAdapter(store: FakeStore = createFakeStore()): OrderAdapter {
@@ -32,7 +36,7 @@ export function createFakeOrderAdapter(store: FakeStore = createFakeStore()): Or
       store.jobs.set(jobId, next);
       return next;
     },
-    getResult: async (week) => store.orders.get(week) ?? null,
+    getResult: async (week) => withLink(store.orders.get(week) ?? null),
     storeList: async (week): Promise<StoreList> => ({
       week,
       store: store.settings.store,

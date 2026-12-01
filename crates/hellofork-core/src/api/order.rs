@@ -114,7 +114,13 @@ impl Core {
     /// `order.getResult`: The week's last Order result, or `None`.
     pub async fn get_order_result(&self, week: WeekId) -> Result<Option<OrderResult>> {
         check_week(&week)?;
-        self.store().await?.latest_order(&week).await
+        let mut result = self.store().await?.latest_order(&week).await?;
+        // A result saved before #101 may have no link: give it the Store's Instacart page, like a new one.
+        if let Some(r) = result.as_mut() {
+            let url = order::checkout_or_store(r.checkout_url.as_deref(), &r.store);
+            r.checkout_url = Some(url);
+        }
+        Ok(result)
     }
 
     /// `order.storeList`: The Store list: one Instacart search link per Order line (no Agent run).

@@ -124,7 +124,9 @@ pub struct OrderResult {
     pub cart_emptied: bool,
     /// False when the Agent stopped partway.
     pub complete: bool,
-    /// Instacart's checkout link: the person reviews and pays there.
+    /// Where the person reviews and pays on Instacart: the cart tool's checkout link when it was an https
+    /// instacart.com link, else the Store's Instacart page. Always set by the core (null only in a result saved
+    /// before #101, which `order.getResult` fills in on read).
     pub checkout_url: Option<String>,
     pub finished_at: Timestamp,
 }

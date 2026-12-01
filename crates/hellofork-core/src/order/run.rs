@@ -29,7 +29,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::fill::{FillLine, FillSource, fill_list, norm};
-use super::links::search_url;
+use super::links::{search_url, store_url};
 use crate::agent::prompts::{JSON_ONLY, ORDER_CART_CHECK, ORDER_FILL, ORDER_REPORT};
 use crate::agent::{AgentRunner, NO_TOOLS, RunRequest, extract_json, schema_of};
 use crate::error::{CoreError, ErrorCode, Result};
@@ -194,7 +194,7 @@ pub fn order_result(
         already_in_cart: Vec::new(),
         cart_emptied,
         complete: report.complete,
-        checkout_url: checkout_link(report.checkout_url.as_deref()),
+        checkout_url: Some(checkout_or_store(report.checkout_url.as_deref(), store)),
         finished_at: now(),
     };
     for line in fill {
@@ -230,6 +230,12 @@ pub fn order_result(
         }
     }
     result
+}
+
+/// The link the screen opens for the person to review and pay: the Agent's checkout link when [`checkout_link`]
+/// keeps it, else the Store's Instacart page ([`store_url`]). Never a link the filter rejected.
+pub fn checkout_or_store(url: Option<&str>, store: &Store) -> String {
+    checkout_link(url).unwrap_or_else(|| store_url(store))
 }
 
 /// Only an https link on instacart.com is kept: the screen opens it in the person's browser.
@@ -610,5 +616,31 @@ mod tests {
         assert!(checkout_link(Some("https://instacart.com.evil.example/checkout")).is_none());
         assert!(checkout_link(Some("javascript:alert(1)")).is_none());
         assert!(checkout_link(None).is_none());
+    }
+
+    #[test]
+    fn a_rejected_or_missing_checkout_link_falls_back_to_the_store_page() {
+        let costco = Store {
+            id: "costco".into(),
+            name: "Costco".into(),
+            logo_url: None,
+            source: crate::types::StoreSource::Instacart,
+        };
+        assert_eq!(
+            checkout_or_store(Some("https://www.instacart.com/store/checkout_v3"), &costco),
+            "https://www.instacart.com/store/checkout_v3"
+        );
+        for bad in [
+            None,
+            Some("http://www.instacart.com/store/checkout"),
+            Some("https://instacart.com.evil.example/checkout"),
+            Some("javascript:alert(1)"),
+        ] {
+            assert_eq!(
+                checkout_or_store(bad, &costco),
+                "https://www.instacart.com/store/costco/storefront",
+                "{bad:?}"
+            );
+        }
     }
 }

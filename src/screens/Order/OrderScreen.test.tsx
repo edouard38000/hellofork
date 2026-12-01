@@ -1,6 +1,7 @@
 // The Order screen against the test-only fake adapters (shared fixtures): the cart question before anything is
 // added, the result with its checkout button, and the Store list for a list-only Agent. Links open through
 // settings.openExternal, never in the app.
+import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
@@ -230,4 +231,61 @@ test("a Fill List line merged from two Box lines shows once in added and once in
   } finally {
     errors.mockRestore();
   }
+});
+
+// The Order ends on Instacart (#101): the checkout link opens by itself once, when the Order finishes.
+test("when the Order finishes its checkout link opens once by itself, and not again on a later visit", async () => {
+  const fakes = createFakeAdapters();
+  // StrictMode, like the debug build: mount, clean up, mount again.
+  const view = (
+    <StrictMode>
+      <AdaptersProvider value={fakes}>
+        <OrderScreen week="2026-W49" />
+      </AdaptersProvider>
+    </StrictMode>
+  );
+  const first = render(view);
+  fireEvent.click(await screen.findByRole("button", { name: "Fill my Safeway cart again" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep them and add my box" }));
+  await waitFor(() => expect(fakes.store.opened).toEqual(["https://www.instacart.com/store/checkout_v3"]));
+  // The button stays, for when the browser tab was closed.
+  expect(await screen.findByRole("button", { name: /Review and pay on Instacart/ })).toBeInTheDocument();
+
+  // A later visit that picks the same finished Order up again (its job still saved) doesn't open it again.
+  const done = lastOrderJob(fakes)!;
+  expect(done.status).toBe("done");
+  first.unmount();
+  sessionStorage.setItem("hellofork.order.job", JSON.stringify({ week: "2026-W49", id: done.id }));
+  const jobsGet = vi.spyOn(fakes.jobs, "get");
+  render(view);
+  expect(await screen.findByRole("button", { name: /Review and pay on Instacart/ })).toBeInTheDocument();
+  await waitFor(() => expect(jobsGet).toHaveBeenCalledWith(done.id));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(fakes.store.opened).toHaveLength(1);
+});
+
+test("with no checkout link from the Agent the button still opens Instacart, at the Store's page", async () => {
+  const fakes = renderOrder((f) => {
+    const r = f.store.orders.get("2026-W49")!;
+    f.store.orders.set("2026-W49", { ...r, checkoutUrl: null });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Review and pay on Instacart/ }));
+  await waitFor(() => expect(fakes.store.opened).toEqual(["https://www.instacart.com/store/safeway/storefront"]));
+
+  // A new Order without a link lands there by itself too.
+  fireEvent.click(await screen.findByRole("button", { name: "Fill my Safeway cart again" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep them and add my box" }));
+  await waitFor(() => expect(fakes.store.opened).toEqual(["https://www.instacart.com/store/safeway/storefront", "https://www.instacart.com/store/safeway/storefront"]));
+});
+
+test("Demo mode keeps its Store list and never opens Instacart by itself", async () => {
+  const fakes = renderOrder((f) => {
+    // Even with a full-fill reach on file, Demo's Order is the Store list.
+    f.store.settings = { ...f.store.settings, agent: "demo", reach: { ...f.store.settings.reach!, agent: "demo", reach: "full_cart_fill" } };
+  });
+  expect(await screen.findByRole("region", { name: "Store list" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Fill my/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Review and pay on Instacart/ })).not.toBeInTheDocument();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(fakes.store.opened).toEqual([]);
 });

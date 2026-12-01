@@ -25,6 +25,21 @@ pub fn search_url(store: Option<&Store>, query: &str) -> String {
     url.to_string()
 }
 
+/// Where the person reviews and pays when the Agent gave no usable checkout link: the Store's Instacart storefront
+/// when Instacart listed it with a slug (`https://www.instacart.com/store/costco/storefront`), else Instacart's home
+/// page, where the cart is one click away. Always built here, never taken from the Agent.
+pub fn store_url(store: &Store) -> String {
+    let mut url = Url::parse("https://www.instacart.com/").expect("a valid base URL");
+    if store.source == StoreSource::Instacart && is_slug(&store.id) {
+        url.path_segments_mut()
+            .expect("an http URL has a path")
+            .push("store")
+            .push(&store.id)
+            .push("storefront");
+    }
+    url.to_string()
+}
+
 fn is_slug(id: &str) -> bool {
     id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
         && id
@@ -68,6 +83,25 @@ mod tests {
             assert_eq!(
                 search_url(Some(&store(id, StoreSource::Instacart)), "x&y"),
                 "https://www.instacart.com/store/s?k=x%26y",
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_store_link_is_its_storefront_or_instacart_home() {
+        assert_eq!(
+            store_url(&store("costco", StoreSource::Instacart)),
+            "https://www.instacart.com/store/costco/storefront"
+        );
+        assert_eq!(
+            store_url(&store("my-corner-shop", StoreSource::Typed)),
+            "https://www.instacart.com/"
+        );
+        for id in ["Safeway", "CVS®", "a/b?c", "", "-x"] {
+            assert_eq!(
+                store_url(&store(id, StoreSource::Instacart)),
+                "https://www.instacart.com/",
                 "{id}"
             );
         }

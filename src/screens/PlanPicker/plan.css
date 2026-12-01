@@ -1,5 +1,6 @@
 /* The Plan picker (tickets #8, #58): one question per step, a progress bar, preference cards, segmented plan size,
-   like / dislike rows, a summary panel (a one-line summary at narrow widths) and sticky Back / Next.
+   like / dislike rows, a summary panel (a one-line summary at narrow widths) and sticky Back / Next (Back / "Select
+   this plan" on the last step).
    Tokens from src/styles.css. */
 
 .plan {
@@ -35,18 +36,21 @@
   gap: 8px;
   padding-top: 8px;
 }
+/* One segment per step; the segments up to the current step are filled (step / total of the bar). */
 .plan__bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
   height: 8px;
+}
+.plan__seg {
   border-radius: var(--hf-radius-pill);
   background: var(--hf-sunk);
-  overflow: hidden;
+  transition: background 240ms var(--hf-ease-out);
 }
-.plan__bar span {
-  display: block;
-  height: 100%;
+.plan__seg.is-done {
   background: var(--hf-success);
-  border-radius: inherit;
-  transition: width 240ms var(--hf-ease-out);
 }
 .plan__count {
   font-size: var(--hf-text-small);
@@ -266,10 +270,6 @@
   margin: 0;
   font-size: var(--hf-text-body);
   font-weight: 600;
-}
-.plan__save {
-  min-height: 56px;
-  font-size: var(--hf-text-h2);
 }
 .plan__edit {
   margin-left: 10px;

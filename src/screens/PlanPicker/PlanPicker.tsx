@@ -143,6 +143,20 @@ function fitDiet(tastes: Tastes, diet: Diet | null): Tastes {
   return { likes: tastes.likes.filter(keep), dislikes: tastes.dislikes.filter(keep) };
 }
 
+const TAP_HINT = "Like the ones you want more of, dislike the ones to leave out. Tap again to undo.";
+
+/** The proteins step's lead for each diet: a sentence of its own, never the diet's label pasted into one (#101). */
+const PROTEINS_LEAD: Record<Diet, string> = {
+  everything: "Every protein is on your Plan.",
+  flexitarian: "Your flexitarian Plan cooks mostly plant proteins, with meat or fish now and then.",
+  pescatarian: "The fish, seafood and plant proteins your pescatarian Plan cooks with.",
+  vegetarian: "The plant proteins your vegetarian Plan cooks with.",
+};
+
+export function proteinsLead(diet: Diet | null): string {
+  return diet ? `${PROTEINS_LEAD[diet]} ${TAP_HINT}` : TAP_HINT;
+}
+
 function tasteLabel(t: Taste): string {
   const list: readonly { id: string; label: string }[] = t.kind === "cuisine" ? CUISINES : t.kind === "protein" ? PROTEINS : DISH_TYPES;
   return list.find((x) => x.id === t.option)?.label ?? t.option;
@@ -419,25 +433,21 @@ function PlanSteps({ initial }: { initial: Draft }) {
       break;
     case "cuisines":
       body = (
-        <Question titleRef={titleRef} title="Which cuisines?" lead="Like the ones you want more of, dislike the ones to leave out. Tap again to undo.">
+        <Question titleRef={titleRef} title="Which cuisines?" lead={TAP_HINT}>
           <TasteList kind="cuisine" label="Cuisines" items={CUISINES} tastes={plan.tastes} onChange={setTastes} />
         </Question>
       );
       break;
     case "proteins":
       body = (
-        <Question
-          titleRef={titleRef}
-          title="Which proteins?"
-          lead={plan.diet ? `The ones a ${DIETS.find((d) => d.id === plan.diet)?.label.toLowerCase()} Plan cooks with. Tap again to undo.` : "Like the ones you want more of, dislike the ones to leave out. Tap again to undo."}
-        >
+        <Question titleRef={titleRef} title="Which proteins?" lead={proteinsLead(plan.diet)}>
           <TasteList kind="protein" label="Proteins" items={PROTEINS.filter((p) => offered.has(p.id))} tastes={plan.tastes} onChange={setTastes} />
         </Question>
       );
       break;
     case "dish_types":
       body = (
-        <Question titleRef={titleRef} title="What kinds of dishes?" lead="Like the ones you want more of, dislike the ones to leave out. Tap again to undo.">
+        <Question titleRef={titleRef} title="What kinds of dishes?" lead={TAP_HINT}>
           <TasteList kind="dish_type" label="Dish types" items={DISH_TYPES} tastes={plan.tastes} onChange={setTastes} />
         </Question>
       );
@@ -455,11 +465,6 @@ function PlanSteps({ initial }: { initial: Draft }) {
               <Fact term="Dislikes" value={sum.dislikes} edit={stepOf("cuisines")} />
               <Fact term="Avoid" value={sum.avoid} edit={stepOf("avoid")} />
             </dl>
-            {error ? <ErrorState message={error} /> : null}
-            <button type="button" className="btn btn--primary btn--block plan__save" disabled={!valid || saving} onClick={save}>
-              {saving ? <Spinner /> : null} {draft.first ? "Select this plan" : "Save plan"}
-            </button>
-            {!valid ? <p className="muted">Pick at least one preference.</p> : null}
           </div>
         </Question>
       );
@@ -479,7 +484,10 @@ function PlanSteps({ initial }: { initial: Draft }) {
           aria-valuenow={step}
           aria-valuetext={`Step ${step} of ${SUMMARY_STEP}`}
         >
-          <span style={{ width: `${(step / SUMMARY_STEP) * 100}%` }} />
+          {/* One segment per step, filled up to this one: classes only, no inline width (#101). */}
+          {STEPS.map((s, i) => (
+            <span key={s} className={i < step ? "plan__seg is-done" : "plan__seg"} />
+          ))}
         </div>
         <p className="plan__count">
           Step {step} of {SUMMARY_STEP}
@@ -504,7 +512,13 @@ function PlanSteps({ initial }: { initial: Draft }) {
       )}
 
       <footer className="plan__nav">
-        {last ? null : (
+        {last ? (
+          // Next to the button it is about, so a failed save shows in view (#101).
+          <>
+            {error ? <ErrorState message={error} /> : null}
+            {!valid ? <p className="muted">Pick at least one preference.</p> : null}
+          </>
+        ) : (
           <p className="plan__line">
             {sum.meals} · {sum.servings} servings
           </p>
@@ -513,7 +527,12 @@ function PlanSteps({ initial }: { initial: Draft }) {
           <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goToStep(step - 1)}>
             <Icon name="back" size={18} /> Back
           </button>
-          {last ? null : (
+          {/* The last step's primary action sits where Next was, so it is in view at any window height (#101). */}
+          {last ? (
+            <button type="button" className="btn btn--primary plan__next" disabled={!valid || saving} onClick={save}>
+              {saving ? <Spinner /> : null} {draft.first ? "Select this plan" : "Save plan"}
+            </button>
+          ) : (
             <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goToStep(step + 1)}>
               {answered[id] ? "Next" : "Skip"}
             </button>

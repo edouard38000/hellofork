@@ -1278,7 +1278,7 @@
         "type": "boolean"
       },
       "checkoutUrl": {
-        "description": "Instacart's checkout link: the person reviews and pays there.",
+        "description": "Where the person reviews and pays on Instacart: the cart tool's checkout link when it was an https\ninstacart.com link, else the Store's Instacart page. Always set by the core (null only in a result saved\nbefore #101, which `order.getResult` fills in on read).",
         "type": [
           "string",
           "null"
@@ -1488,7 +1488,7 @@
             "type": "boolean"
           },
           "checkoutUrl": {
-            "description": "Instacart's checkout link: the person reviews and pays there.",
+            "description": "Where the person reviews and pays on Instacart: the cart tool's checkout link when it was an https\ninstacart.com link, else the Store's Instacart page. Always set by the core (null only in a result saved\nbefore #101, which `order.getResult` fills in on read).",
             "type": [
               "string",
               "null"
