@@ -525,7 +525,7 @@
     {
       "id": "sugar|tsp",
       "name": "Sugar",
-      "icon": "spice",
+      "icon": "sugar",
       "amount": 1,
       "unit": "tsp",
       "recipeIds": [

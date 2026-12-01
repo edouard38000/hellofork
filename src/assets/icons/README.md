@@ -13,9 +13,11 @@ emoji for.
   whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged, except
   two tools (ticket #148): `frying_pan.svg` is Noto's frying pan with its egg taken out, and `pot.svg` Noto's pot of
   food with the food taken out and the broth coloured as water. One food is changed too (ticket #154):
-  `cauliflower.svg` is Noto's broccoli with its florets recoloured cream and its stalk a paler green.
-- Total size: about 355 KB for 95 icons (ticket #148 added 12 tool icons, about 20 KB; ticket #154 added 8 food
-  icons, about 11 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+  `cauliflower.svg` is Noto's broccoli with its florets recoloured cream and its stalk a paler green. Three more
+  are recoloured in ticket #158: `red_bell_pepper.svg`, `yellow_bell_pepper.svg` and `orange_bell_pepper.svg` are
+  Noto's green bell pepper with its body in that colour and its stem a green one.
+- Total size: about 366 KB for 101 icons (ticket #148 added 12 tool icons, about 20 KB; ticket #154 added 8 food
+  icons, about 11 KB; ticket #158 added 6 food icons, about 11.8 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
   checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
 
 Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
@@ -40,6 +42,7 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `chicken.svg` | `emoji_u1f357.svg` | `#d8924a` |
 | `beef.svg` | `emoji_u1f969.svg` | `#c2463c` |
 | `meat.svg` | `emoji_u1f356.svg` | `#b5603d` |
+| `ground_meat.svg` | drawn for HelloFork | `#c8534a` |
 | `bacon.svg` | `emoji_u1f953.svg` | `#d0574a` |
 | `sausage.svg` | `emoji_u1f32d.svg` | `#c66a3e` |
 | `fish.svg` | `emoji_u1f41f.svg` | `#5b9bd5` |
@@ -63,7 +66,11 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `cauliflower.svg` | `emoji_u1f966.svg` (recoloured cream) | `#e8dcb8` |
 | `tomato.svg` | `emoji_u1f345.svg` | `#e2412f` |
 | `cucumber.svg` | `emoji_u1f952.svg` | `#6aa84f` |
+| `zucchini.svg` | drawn for HelloFork | `#2e6b2a` |
 | `bell_pepper.svg` | `emoji_u1fad1.svg` | `#4caf50` |
+| `red_bell_pepper.svg` | `emoji_u1fad1.svg` (recoloured red) | `#e53935` |
+| `yellow_bell_pepper.svg` | `emoji_u1fad1.svg` (recoloured yellow) | `#fdd835` |
+| `orange_bell_pepper.svg` | `emoji_u1fad1.svg` (recoloured orange) | `#fb8c00` |
 | `leafy_greens.svg` | `emoji_u1f96c.svg` | `#63a844` |
 | `peas.svg` | `emoji_u1fadb.svg` | `#7cb342` |
 | `green_beans.svg` | drawn for HelloFork | `#6fa83a` |
@@ -101,6 +108,7 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `grain.svg` | `emoji_u1f33e.svg` | `#d9b860` |
 | `flour.svg` | drawn for HelloFork | `#d9bc8f` |
 | `spice.svg` | `emoji_u1f9c2.svg` | `#c9c3bb` |
+| `sugar.svg` | drawn for HelloFork | `#f48fb1` |
 | `sauce.svg` | `emoji_u1fad7.svg` | `#a9773f` |
 | `oil.svg` | drawn for HelloFork | `#e9b92c` |
 | `vinegar.svg` | drawn for HelloFork | `#d9963f` |
@@ -147,6 +155,20 @@ the same MIT licence and with no meal-kit service content. Together they are abo
 - `flour.svg`: an open kraft-paper bag heaped with white powder, a plain label on its front. Flour and cornstarch use it.
 - `scallions.svg`: a bunch of green onions, long green tops fanning out of white bulbs tied with a band, roots below.
   Scallions, green and spring onions and chives use it; a leek row does too, as a lookalike kept off Dish pictures.
+
+### Zucchini, ground meat and sugar (ticket #158)
+
+Noto Emoji has none of these three foods. Its cucumber is not a zucchini, its poultry leg, steak and meat on the bone
+are whole cuts, not mince, and its salt shaker is not sugar. So these three were drawn for HelloFork in the same flat
+style, under the same MIT licence and with no meal-kit service content. Together they are about 4 KB.
+
+- `zucchini.svg`: a whole zucchini on a slant, dark green with paler stripes and specks and a woody stem, and a round
+  slice in front showing its pale flesh and seeds. Zucchini and courgette use it.
+- `ground_meat.svg`: a white tray heaped with red mince, its strands drawn in lighter and darker curls. Ground or
+  minced beef, turkey, pork, chicken and lamb use it, and so does a Recipe's main protein on its Dish picture when
+  the Recipe uses that meat ground ("turkey" with "Ground turkey" in its ingredients).
+- `sugar.svg`: a pink bowl heaped with sparkling white sugar, two sugar cubes in front. White, brown, powdered and
+  other sugars use it. Like the salt shaker, it never goes on a Dish picture.
 
 ### Cooking tools (ticket #148)
 

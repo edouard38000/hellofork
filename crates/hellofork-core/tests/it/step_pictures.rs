@@ -324,6 +324,105 @@ async fn pantry_items_show_only_when_nothing_else_does_and_each_food_draws_itsel
     }
 }
 
+/// Ticket #158: zucchini, a red, yellow or orange pepper, ground meat and sugar each draw as themselves: on the
+/// ingredient rows, on Step pictures and on the Recipe's Dish picture.
+#[tokio::test]
+async fn zucchini_coloured_peppers_ground_meat_and_sugar_draw_as_themselves() {
+    let ingredients = vec![
+        line("turkey", "Ground turkey", false),
+        line("beef", "Ground beef", false),
+        line("pork", "Ground pork", false),
+        line("chicken", "Ground chicken", false),
+        line("zucchini", "Zucchini", false),
+        line("courgette", "Courgette", false),
+        line("red", "Red bell pepper", false),
+        line("yellow", "Yellow bell peppers", false),
+        line("orange", "Orange bell pepper", false),
+        line("green", "Green bell pepper", false),
+        line("sugar", "Sugar", true),
+        line("brown", "Brown sugar", false),
+        line("powdered", "Powdered sugar", false),
+        line("flakes", "Red pepper flakes", true),
+        line("salt", "Salt", true),
+    ];
+    let steps = vec![
+        step(
+            1,
+            Some("Sear the meat"),
+            "Sear the ground turkey and ground beef with a pinch of salt.",
+            &["turkey", "beef", "salt"],
+        ),
+        step(
+            2,
+            Some("Chop the vegetables"),
+            "Chop the zucchini and the peppers.",
+            &["zucchini", "red", "yellow", "orange"],
+        ),
+        step(
+            3,
+            Some("Make the glaze"),
+            "Whisk the sugar, brown sugar and powdered sugar.",
+            &["sugar", "brown", "powdered"],
+        ),
+    ];
+    let mut d = draft(ingredients, steps);
+    // The title says only "Turkey": the ground turkey in the ingredients makes it the mince, not a poultry leg.
+    d.title = "Turkey & Zucchini Skillet".into();
+    // The subtitle names the turkey again: still the mince alone, no poultry leg beside it.
+    d.subtitle = "with Red Peppers, Seasoned Turkey & a Brown Sugar Glaze".into();
+    d.main_protein = "turkey".into();
+    let (_dir, core) = core_with(&[recipe("r_158", d)]).await;
+
+    let v = core
+        .call("recipe.get", json!({ "id": "r_158" }))
+        .await
+        .unwrap();
+    for (id, want) in [
+        ("turkey", "ground_meat"),
+        ("beef", "ground_meat"),
+        ("pork", "ground_meat"),
+        ("chicken", "ground_meat"),
+        ("zucchini", "zucchini"),
+        ("courgette", "zucchini"),
+        ("red", "red_bell_pepper"),
+        ("yellow", "yellow_bell_pepper"),
+        ("orange", "orange_bell_pepper"),
+        ("green", "bell_pepper"),
+        ("sugar", "sugar"),
+        ("brown", "sugar"),
+        ("powdered", "sugar"),
+        ("flakes", "spice"),
+        ("salt", "spice"),
+    ] {
+        assert_eq!(v["ingredientIcons"][id], json!(want), "{id}");
+    }
+
+    let read: Recipe = serde_json::from_value(v).unwrap();
+    let got: Vec<Option<StepPicture>> =
+        read.draft.steps.iter().map(|s| s.picture.clone()).collect();
+    assert_eq!(
+        got,
+        vec![
+            tool("frying_pan", Some("fire"), &["ground_meat"]),
+            tool(
+                "cutting_board",
+                Some("knife"),
+                &["zucchini", "red_bell_pepper", "yellow_bell_pepper"],
+            ),
+            tool("whisk", None, &["sugar"]),
+        ]
+    );
+
+    // The Dish picture shows the mince, the zucchini and the red pepper, never a poultry leg, a cucumber or sugar.
+    let icons = &read.picture.icons;
+    for want in ["ground_meat", "zucchini", "red_bell_pepper"] {
+        assert!(icons.iter().any(|i| i == want), "{want} in {icons:?}");
+    }
+    for never in ["chicken", "cucumber", "bell_pepper", "sugar", "spice"] {
+        assert!(!icons.iter().any(|i| i == never), "{never} in {icons:?}");
+    }
+}
+
 #[tokio::test]
 async fn the_same_recipe_always_draws_the_same_step_pictures() {
     let r = the_ticket_recipe();

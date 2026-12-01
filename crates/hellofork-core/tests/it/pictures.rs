@@ -97,6 +97,14 @@ fn every_known_recipes_picture_shows_that_recipe() {
         let protein = protein
             .last()
             .unwrap_or_else(|| panic!("{t}: {} has no icon", r.main_protein));
+        // Ticket #158: a main protein the Recipe uses ground ("turkey" and "Ground turkey") is the mince.
+        let ground = r.ingredients.iter().any(|i| {
+            pictures::known_icon(&i.name) == Some("ground_meat")
+                && i.name
+                    .to_lowercase()
+                    .contains(&r.main_protein.to_lowercase())
+        });
+        let protein = if ground { &"ground_meat" } else { protein };
         assert!(
             p.icons.iter().any(|i| i == protein),
             "{t}: {:?} lacks {protein}",

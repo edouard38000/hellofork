@@ -10,8 +10,8 @@
 //! - [`dish`]: a card's title, subtitle and main protein → its [`DishPicture`]: the dish itself when the title
 //!   names one ("tacos", "curry"; never a bare container like a bowl, see [`CONTAINERS`]), then its main protein and the sides named, flavours last, at most [`MAX_ICONS`];
 //!   the background and rim take those ingredients' colours, and the arrangement's turn comes from a hash of the
-//!   title and subtitle. Every icon is a food those words name: a [`LOOKALIKE`] (zucchini drawn as a cucumber)
-//!   and the icons in [`NOT_ON_A_DISH`] (a jar, a shaker) never go on a dish.
+//!   title and subtitle. Every icon is a food those words name: a [`LOOKALIKE`] (couscous drawn as rice) and
+//!   the icons in [`NOT_ON_A_DISH`] (a jar, a shaker) never go on a dish.
 //! - [`recipe_picture`]: the same for a full Recipe, which falls back to its own main ingredients (heaviest
 //!   non-Pantry protein, vegetable, starch) when its words name no food. The store gives a card whose Recipe is
 //!   written the Recipe's picture, so a card and its Recipe always match, and the same Recipe always draws the
@@ -56,8 +56,8 @@ pub enum Source {
     /// A Noto Emoji file, `emoji_u<codepoint>.svg` (Apache-2.0).
     Noto(&'static str),
     /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh; ticket
-    /// #154: green beans, oil, vinegar, yogurt, flour, scallions), or a cooking tool it has none for (ticket #148:
-    /// oven, cutting board, whisk, grill).
+    /// #154: green beans, oil, vinegar, yogurt, flour, scallions; ticket #158: zucchini, ground meat, sugar), or a
+    /// cooking tool it has none for (ticket #148: oven, cutting board, whisk, grill).
     Drawn,
 }
 
@@ -112,6 +112,8 @@ pub const ICONS: &[Icon] = &[
     entry("chicken", "1f357", "#d8924a", Protein),
     entry("beef", "1f969", "#c2463c", Protein),
     entry("meat", "1f356", "#b5603d", Protein),
+    // ticket #158: ground meat as a tray of mince, not a whole cut or a leg.
+    drawn("ground_meat", "#c8534a", Protein),
     entry("bacon", "1f953", "#d0574a", Protein),
     entry("sausage", "1f32d", "#c66a3e", Protein),
     entry("fish", "1f41f", "#5b9bd5", Protein),
@@ -138,7 +140,13 @@ pub const ICONS: &[Icon] = &[
     entry("cauliflower", "1f966", "#e8dcb8", Side),
     entry("tomato", "1f345", "#e2412f", Side),
     entry("cucumber", "1f952", "#6aa84f", Side),
+    // ticket #158: a zucchini as itself, not a cucumber.
+    drawn("zucchini", "#2e6b2a", Side),
     entry("bell_pepper", "1fad1", "#4caf50", Side),
+    // ticket #158: Noto's bell pepper recoloured, so a red, yellow or orange pepper is no longer green.
+    entry("red_bell_pepper", "1fad1", "#e53935", Side),
+    entry("yellow_bell_pepper", "1fad1", "#fdd835", Side),
+    entry("orange_bell_pepper", "1fad1", "#fb8c00", Side),
     entry("leafy_greens", "1f96c", "#63a844", Side),
     entry("peas", "1fadb", "#7cb342", Side),
     // ticket #154: green beans as themselves, not pea pods.
@@ -181,6 +189,8 @@ pub const ICONS: &[Icon] = &[
     // ticket #154: a bag of flour, not a sheaf of wheat (cornstarch is no wheat).
     drawn("flour", "#d9bc8f", Flavour),
     entry("spice", "1f9c2", "#c9c3bb", Flavour),
+    // ticket #158: a bowl of sugar with sugar cubes, not the salt shaker.
+    drawn("sugar", "#f48fb1", Flavour),
     entry("sauce", "1fad7", "#a9773f", Flavour),
     // ticket #154: a bottle of oil and a cruet of vinegar, not a pouring sauce.
     drawn("oil", "#e9b92c", Flavour),
@@ -256,6 +266,31 @@ pub const TABLE: &[(&str, &str)] = &[
     ("meatball", "meat"),
     ("veal", "meat"),
     ("carnita", "meat"),
+    // ticket #158: ground meat is mince, whatever animal it comes from ("ground turkey" is no poultry leg). "Beef,
+    // Ground" is how a store names it.
+    ("ground meat", "ground_meat"),
+    ("ground beef", "ground_meat"),
+    ("ground turkey", "ground_meat"),
+    ("ground pork", "ground_meat"),
+    ("ground chicken", "ground_meat"),
+    ("ground lamb", "ground_meat"),
+    ("ground veal", "ground_meat"),
+    ("ground bison", "ground_meat"),
+    ("beef ground", "ground_meat"),
+    ("turkey ground", "ground_meat"),
+    ("pork ground", "ground_meat"),
+    ("chicken ground", "ground_meat"),
+    ("minced meat", "ground_meat"),
+    ("minced beef", "ground_meat"),
+    ("minced pork", "ground_meat"),
+    ("minced lamb", "ground_meat"),
+    ("minced turkey", "ground_meat"),
+    ("minced chicken", "ground_meat"),
+    ("beef mince", "ground_meat"),
+    ("pork mince", "ground_meat"),
+    ("lamb mince", "ground_meat"),
+    ("turkey mince", "ground_meat"),
+    ("chicken mince", "ground_meat"),
     ("bacon", "bacon"),
     ("pancetta", "bacon"),
     ("prosciutto", "bacon"),
@@ -403,10 +438,26 @@ pub const TABLE: &[(&str, &str)] = &[
     ("salsa", "tomato"),
     ("cucumber", "cucumber"),
     ("pickle", "cucumber"),
-    ("zucchini", "cucumber"),
-    ("courgette", "cucumber"),
+    ("zucchini", "zucchini"),
+    ("zucchini squash", "zucchini"),
+    ("courgette", "zucchini"),
     ("bellpepper", "bell_pepper"),
     ("bell pepper", "bell_pepper"),
+    // ticket #158: a red, yellow or orange pepper in its own colour. "Red peppers" read as "red bellpepper"
+    // ([`tokens`]); "red pepper flakes" and "crushed red pepper" stay the spice (below).
+    ("red bell pepper", "red_bell_pepper"),
+    ("red bellpepper", "red_bell_pepper"),
+    ("red pepper", "red_bell_pepper"),
+    ("yellow bell pepper", "yellow_bell_pepper"),
+    ("yellow bellpepper", "yellow_bell_pepper"),
+    ("yellow pepper", "yellow_bell_pepper"),
+    ("orange bell pepper", "orange_bell_pepper"),
+    ("orange bellpepper", "orange_bell_pepper"),
+    ("orange pepper", "orange_bell_pepper"),
+    // A store's "Bell Peppers, Red".
+    ("bell pepper red", "red_bell_pepper"),
+    ("bell pepper yellow", "yellow_bell_pepper"),
+    ("bell pepper orange", "orange_bell_pepper"),
     ("poblano", "bell_pepper"),
     ("spinach", "leafy_greens"),
     ("kale", "leafy_greens"),
@@ -528,6 +579,9 @@ pub const TABLE: &[(&str, &str)] = &[
     ("black pepper", "spice"),
     ("peppercorn", "spice"),
     ("pepper flake", "spice"),
+    ("red pepper flake", "spice"),
+    ("crushed red pepper", "spice"),
+    ("ground red pepper", "spice"),
     ("paprika", "spice"),
     ("cumin", "spice"),
     ("coriander", "spice"),
@@ -547,8 +601,20 @@ pub const TABLE: &[(&str, &str)] = &[
     ("dried basil", "spice"),
     ("dried dill", "spice"),
     ("italian seasoning", "spice"),
-    ("sugar", "spice"),
-    ("brown sugar", "spice"),
+    // ticket #158: sugar is sugar, not the salt shaker. A sugar snap pea is a pea.
+    ("sugar", "sugar"),
+    ("brown sugar", "sugar"),
+    ("white sugar", "sugar"),
+    ("granulated sugar", "sugar"),
+    ("cane sugar", "sugar"),
+    ("caster sugar", "sugar"),
+    ("coconut sugar", "sugar"),
+    ("powdered sugar", "sugar"),
+    ("icing sugar", "sugar"),
+    ("confectioners sugar", "sugar"),
+    ("sugar cube", "sugar"),
+    ("sugar snap", "peas"),
+    ("sugar snap pea", "peas"),
     ("baking soda", "spice"),
     ("baking powder", "spice"),
     // ticket #154: an oil or a vinegar is its own bottle, whatever it's made from ("rice vinegar" is no rice,
@@ -590,7 +656,7 @@ pub const TABLE: &[(&str, &str)] = &[
     ("relish", "jar"),
 ];
 
-/// Table phrases whose icon only looks like the food (zucchini drawn as a cucumber, couscous as rice, a skillet as
+/// Table phrases whose icon only looks like the food (celery drawn as a cucumber, couscous as rice, a skillet as
 /// a stir-fry box). They give an ingredient row its icon, but never put an icon on a dish picture, where a person
 /// would read it as the dish's content.
 pub const LOOKALIKE: &[&str] = &[
@@ -603,8 +669,6 @@ pub const LOOKALIKE: &[&str] = &[
     "brussels sprout",
     "leek",
     "chive",
-    "zucchini",
-    "courgette",
     "celery",
     "squash",
     "butternut",
@@ -638,11 +702,11 @@ pub const LOOKALIKE: &[&str] = &[
 ];
 
 /// Icons that never go on a dish picture: they show no food a person would recognise there (a jar, a shaker, a
-/// pouring liquid, a bottle of oil or vinegar, a sheaf, a bag of flour, a glass of milk or pot of yogurt next to the
-/// plate, the plate itself).
+/// pouring liquid, a bottle of oil or vinegar, a sheaf, a bag of flour, a bowl of sugar, a glass of milk or pot of
+/// yogurt next to the plate, the plate itself).
 const NOT_ON_A_DISH: &[&str] = &[
-    GENERIC, "water", "spice", "sauce", "oil", "vinegar", "grain", "flour", "milk", "yogurt",
-    PLATE, "bowl",
+    GENERIC, "water", "spice", "sugar", "sauce", "oil", "vinegar", "grain", "flour", "milk",
+    "yogurt", PLATE, "bowl",
 ];
 
 /// Icons that are only a container ("a bowl", "a plate", "a jar"): never the centre of a dish picture, since an
@@ -693,7 +757,8 @@ fn tokens(text: &str) -> Vec<String> {
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
         .collect();
-    // "Peppers" alone, or after a colour, are bell peppers; "jalapeño peppers" and the like are chilies.
+    // "Peppers" alone, or after a colour, are bell peppers; "jalapeño peppers" and the like are chilies; "bell
+    // peppers" stay "bell pepper", so "red bell peppers" read as "red bell pepper" (ticket #158).
     const HOT: &[&str] = &[
         "chili",
         "chile",
@@ -712,6 +777,7 @@ fn tokens(text: &str) -> Vec<String> {
         .enumerate()
         .map(|(k, w)| match *w {
             "peppers" if k > 0 && HOT.contains(&marked[k - 1]) => "chili",
+            "peppers" if k > 0 && marked[k - 1] == "bell" => "pepper",
             "peppers" => "bellpepper",
             w => w,
         })
@@ -844,6 +910,32 @@ pub fn recipe_picture(draft: &RecipeDraft) -> DishPicture {
     )
 }
 
+/// The icon of ground meat (ticket #158).
+const GROUND: &str = "ground_meat";
+
+/// Whole-cut icons whose animal also comes ground: a poultry leg, a steak, a joint.
+const GROUNDABLE: &[&str] = &["chicken", "beef", "meat"];
+
+/// A main protein's icon `found` as [`GROUND`] when one of `texts` (the title, subtitle or an ingredient name)
+/// names that animal ground ("turkey" and "Ground turkey", "beef" and "Beef, Ground"), else `found` itself.
+fn ground_or<'a>(
+    found: &'static str,
+    main_protein: &str,
+    texts: impl IntoIterator<Item = &'a str>,
+) -> &'static str {
+    if !GROUNDABLE.contains(&found) {
+        return found;
+    }
+    let animal = words(main_protein);
+    let ground = texts.into_iter().any(|t| {
+        named(t).contains(&GROUND) && {
+            let w = words(t);
+            animal.iter().all(|a| w.contains(a))
+        }
+    });
+    if ground { GROUND } else { found }
+}
+
 /// The picture from a dish's words, then its ingredients: the dish named in the title first, then the main
 /// protein, the other foods named, and flavours last, at most [`MAX_ICONS`]; every icon is a food the title,
 /// subtitle, main protein or ingredient list names.
@@ -855,6 +947,8 @@ fn dish_with(
 ) -> DishPicture {
     // (role order, reading order, name): the dish named in the title, the main protein, then the rest.
     let mut ranked: Vec<(u8, usize, &'static str)> = Vec::new();
+    // The whole cut a main protein used ground stands in for (ticket #158): never drawn next to its mince.
+    let mut minced: Option<&'static str> = None;
     fn add(ranked: &mut Vec<(u8, usize, &'static str)>, rank: u8, name: &'static str) {
         if !ranked.iter().any(|(_, _, n)| *n == name) {
             let at = ranked.len();
@@ -872,9 +966,15 @@ fn dish_with(
     }
     // The main protein, ahead of any other food, behind the dish ("feta" or "halloumi" count too). A cheese
     // "protein" yields to the base the title names: "Lemony Spinach Orzo" centres the orzo, not the feta.
-    if let Some(protein) = named_on_a_dish(main_protein).last().copied()
-        && matches!(role(protein), Some(Protein) | Some(Side))
+    if let Some(cut) = named_on_a_dish(main_protein).last().copied()
+        && matches!(role(cut), Some(Protein) | Some(Side))
     {
+        // Ticket #158: a turkey the Recipe uses ground ("Ground turkey") is the mince, not a poultry leg.
+        let texts = [title, subtitle]
+            .into_iter()
+            .chain(ingredients.iter().map(|i| i.name.as_str()));
+        let protein = ground_or(cut, main_protein, texts);
+        minced = (protein != cut).then_some(cut);
         let base = (role(protein) != Some(Protein))
             .then(|| {
                 ranked
@@ -883,13 +983,16 @@ fn dish_with(
                     .find(|n| BASES.contains(n))
             })
             .flatten();
-        ranked.retain(|(_, _, n)| *n != protein && Some(*n) != base);
+        ranked.retain(|(_, _, n)| *n != protein && *n != cut && Some(*n) != base);
         if let Some(base) = base {
             add(&mut ranked, 1, base);
         }
         add(&mut ranked, 1, protein);
     }
     for name in named_on_a_dish(subtitle) {
+        if Some(name) == minced {
+            continue;
+        }
         add(&mut ranked, role_rank(name, false), name);
     }
     // Words that name only flavours, or nothing: the Recipe's own main ingredients.
@@ -1310,7 +1413,38 @@ mod tests {
             ("Corn tortillas", "flatbread"),
             ("Frozen corn", "corn"),
             ("Green bell pepper", "bell_pepper"),
-            ("Red peppers", "bell_pepper"),
+            ("Red peppers", "red_bell_pepper"),
+            ("Red bell pepper", "red_bell_pepper"),
+            ("Red bell peppers", "red_bell_pepper"),
+            ("Roasted red peppers", "red_bell_pepper"),
+            ("Yellow bell pepper", "yellow_bell_pepper"),
+            ("Orange bell peppers", "orange_bell_pepper"),
+            ("Mini sweet peppers", "bell_pepper"),
+            ("Crushed red pepper", "spice"),
+            ("Zucchini", "zucchini"),
+            ("Courgettes", "zucchini"),
+            ("Zucchini squash", "zucchini"),
+            ("Bell Peppers, Red", "red_bell_pepper"),
+            ("Bell Pepper, Yellow", "yellow_bell_pepper"),
+            ("Ground turkey", "ground_meat"),
+            (
+                "Good & Gather All Natural 99/1 Ground Turkey",
+                "ground_meat",
+            ),
+            ("Market Pantry Beef, Ground, 93/7", "ground_meat"),
+            ("Lean ground beef", "ground_meat"),
+            ("Ground pork", "ground_meat"),
+            ("Ground chicken", "ground_meat"),
+            ("Beef mince", "ground_meat"),
+            ("Turkey breast", "chicken"),
+            ("Ground cumin", "spice"),
+            ("Spice World Garlic, Minced", "garlic"),
+            ("Sugar", "sugar"),
+            ("Brown sugar", "sugar"),
+            ("Powdered sugar", "sugar"),
+            ("Confectioners' sugar", "sugar"),
+            ("Sugar snap peas", "peas"),
+            ("Salt", "spice"),
             ("Jalapeño peppers", "chili"),
             ("Chipotle peppers in adobo", "chili"),
             ("Black pepper", "spice"),
@@ -1455,6 +1589,43 @@ mod tests {
         ] {
             assert_eq!(named_on_a_dish(text), want, "{text}");
         }
+    }
+
+    /// Ticket #158: a zucchini, a coloured pepper and ground meat draw as themselves on a dish, and sugar, like the
+    /// salt shaker, stays off it.
+    #[test]
+    fn zucchini_peppers_and_ground_meat_go_on_a_dish_and_sugar_stays_off() {
+        for (text, want) in [
+            ("Zucchini Fritters", vec!["zucchini"]),
+            ("with Roasted Courgette", vec!["zucchini"]),
+            ("with Red Peppers", vec!["red_bell_pepper"]),
+            (
+                "Yellow Pepper & Zucchini Saute",
+                vec!["yellow_bell_pepper", "zucchini"],
+            ),
+            ("with Charred Peppers", vec!["bell_pepper"]),
+            ("Ground Turkey Tacos", vec!["ground_meat", "taco"]),
+            ("Turkey Burgers", vec!["chicken", "burger"]),
+            ("Brown Sugar Glazed Carrots", vec!["carrot"]),
+            ("with Red Pepper Flakes", vec![]),
+            ("with Sugar Snap Peas", vec!["peas"]),
+        ] {
+            assert_eq!(named_on_a_dish(text), want, "{text}");
+        }
+        // A main protein the title names ground is the mince; a turkey burger with no word of mince keeps the leg.
+        assert_eq!(
+            dish("Ground Turkey Tacos", "", "turkey").icons,
+            ["taco", "ground_meat"]
+        );
+        assert_eq!(
+            dish("Turkey Burgers", "", "turkey").icons,
+            ["burger", "chicken"]
+        );
+        // A subtitle naming the same turkey doesn't bring the poultry leg back next to the mince.
+        assert_eq!(
+            dish("Ground Turkey Tacos", "with Seasoned Turkey", "turkey").icons,
+            ["taco", "ground_meat"]
+        );
     }
 
     #[test]
