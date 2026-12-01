@@ -141,7 +141,7 @@ test("Nutrition Values say which figures are HelloFork's and which are the Agent
   await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
   const table = screen.getByRole("table");
   expect(within(table).queryByText("Agent's estimate")).not.toBeInTheDocument();
-  expect(screen.getByText(/Worked out by HelloFork from the ingredients, with USDA data\.$/)).toBeInTheDocument();
+  expect(screen.getByText(/^Worked out by HelloFork from the ingredients, with USDA data\. Salt/)).toBeInTheDocument();
 });
 
 test("a figure the core couldn't work out is labelled as the Agent's estimate", async () => {
@@ -161,6 +161,31 @@ test("a figure the core couldn't work out is labelled as the Agent's estimate", 
   expect(within(sugar).getByText("Agent's estimate")).toBeInTheDocument();
   expect(within(screen.getByRole("row", { name: /Protein/ })).queryByText("Agent's estimate")).not.toBeInTheDocument();
   expect(screen.getByText(/Figures marked “Agent's estimate” are your Agent's/)).toBeInTheDocument();
+});
+
+test("HelloFork's sodium says when it counts salt to taste (ticket #125)", async () => {
+  // The chicken has "Salt, to taste": the core counts ¼ tsp a serving and says so.
+  renderRecipe();
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  expect(within(screen.getByRole("row", { name: /Sodium/ })).getByText("Includes ¼ tsp salt (to taste)")).toBeInTheDocument();
+  expect(within(screen.getByRole("row", { name: /Protein/ })).queryByText(/salt/)).not.toBeInTheDocument();
+  expect(screen.getByText(/sodium counts ¼ teaspoon of salt per serving\.$/)).toBeInTheDocument();
+});
+
+test("without salt to taste the sodium has no salt note", async () => {
+  const fakes = createFakeAdapters();
+  const get = fakes.recipe.get;
+  const scale = fakes.recipe.scale;
+  const unsalted = <T extends Recipe>(r: T): T => ({ ...r, saltAssumed: undefined });
+  fakes.recipe.get = async (id) => {
+    const r = await get(id);
+    return r && unsalted(r);
+  };
+  fakes.recipe.scale = async (id, people) => unsalted(await scale(id, people));
+  renderRecipe(undefined, fakes);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  expect(within(screen.getByRole("table")).queryByText(/salt/)).not.toBeInTheDocument();
+  expect(screen.getByText(/^Worked out by HelloFork from the ingredients, with USDA data\.$/)).toBeInTheDocument();
 });
 
 test("a recipe whose figures are all the Agent's says so", async () => {

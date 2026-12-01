@@ -58,6 +58,7 @@ fn recipe(id: &str, servings: u8, ingredients: Vec<Ingredient>) -> Recipe {
             nutrition: agent_figures(),
             nutrition_sources: NutritionSources::default(),
             agent_nutrition: None,
+            salt_assumed: false,
             steps: vec![],
         },
         picture: DishPicture::default(),
@@ -116,7 +117,8 @@ fn check(r: &Recipe, kcal: f64, fat: f64, carb: f64, protein: f64, sodium: f64) 
 ///   2 tbsp olive oil = 27 g × (884, 100, 0, 0, 2)                                      [171413, tbsp 13.5 g]
 ///   2 cloves garlic = 6 g × (149, 0.5, 33.06, 6.36, 17)                                [169230, clove 3 g]
 ///   1 lemon = 58 g × (29, 0.3, 9.32, 1.1, 2)                                           [167746, fruit 58 g]
-///   Total 1218.6 kcal, 30.8 g fat, 155.3 g carb, 74.9 g protein, 195.6 mg Na; per serving:
+///   salt to taste = ¼ tsp a serving (ticket #125), 2 × 1.5 g × (0, 0, 0, 0, 38758)      [173468, tsp 6 g]
+///   Total 1218.6 kcal, 30.8 g fat, 155.3 g carb, 74.9 g protein, 1358.3 mg Na; per serving:
 fn cod() -> Recipe {
     recipe(
         "nut-cod",
@@ -131,7 +133,7 @@ fn cod() -> Recipe {
         ],
     )
 }
-const COD: (f64, f64, f64, f64, f64) = (609.3, 15.4, 77.6, 37.4, 97.8);
+const COD: (f64, f64, f64, f64, f64) = (609.3, 15.4, 77.6, 37.4, 679.2);
 
 /// Can, count and tsp. Serves 2.
 ///   1 can black beans = 425 g (whole can; USDA's row is solids and liquids) × (91, 0.29, 16.55, 6.03, 384)  [175188]
@@ -198,6 +200,160 @@ async fn three_recipes_match_usda_worked_by_hand() {
             "proteinG": "hellofork", "cholesterolMg": "hellofork", "sodiumMg": "hellofork"
         })
     );
+}
+
+/// `got` within 0.2 of `want` (two figures each rounded to 0.1).
+fn exact(what: &str, got: f64, want: f64) {
+    assert!((got - want).abs() <= 0.2, "{what}: got {got}, want {want}");
+}
+
+#[tokio::test]
+async fn only_salt_counts_as_salt_to_taste() {
+    // Unmeasured lines that name salt but aren't table salt add nothing.
+    let mut list = vec![];
+    for (i, name) in [
+        "Salted butter",
+        "Unsalted butter",
+        "Salt-free seasoning",
+        "No-salt seasoning",
+        "Salt substitute",
+        "Black pepper",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut r = cod();
+        r.id = format!("nut-not-salt-{i}");
+        r.draft.ingredients.retain(|i| i.name != "Salt");
+        r.draft
+            .ingredients
+            .push(ing("i9", name, None, Unit::ToTaste));
+        list.push(r);
+    }
+    let (_dir, core) = core_with(&list).await;
+    for r in &list {
+        let got = get(&core, &r.id).await;
+        let name = &r.draft.ingredients.last().unwrap().name;
+        assert!(!got.draft.salt_assumed, "{name}");
+        exact(
+            name,
+            got.draft.nutrition.sodium_mg,
+            COD.4 - SALT_TO_TASTE_MG,
+        );
+    }
+}
+
+/// Ticket #125: sodium per serving of one salt-to-taste line, ¼ tsp of USDA's table salt: 1.5 g × 38,758 mg / 100.
+const SALT_TO_TASTE_MG: f64 = 581.37;
+
+#[tokio::test]
+async fn salt_to_taste_adds_a_quarter_teaspoon_per_serving() {
+    // The cod without its salt line, then with it: the difference is the default, at every serving size.
+    let mut plain = cod();
+    plain.id = "nut-cod-unsalted".into();
+    plain.draft.ingredients.retain(|i| i.name != "Salt");
+    let mut twice = cod();
+    twice.id = "nut-cod-twice".into();
+    // Two unmeasured salt lines, one with pepper, still count one default; measured salted butter adds its own.
+    twice.draft.ingredients.extend([
+        ing("i7", "Kosher salt & pepper", None, Unit::ToTaste),
+        ing("i8", "Salted butter", Some(1.0), Unit::Tbsp),
+    ]);
+    let (_dir, core) = core_with(&[cod(), plain, twice]).await;
+    let salted = get(&core, "nut-cod").await;
+    let unsalted = get(&core, "nut-cod-unsalted").await;
+    exact(
+        "salt to taste",
+        salted.draft.nutrition.sodium_mg - unsalted.draft.nutrition.sodium_mg,
+        SALT_TO_TASTE_MG,
+    );
+    assert!(salted.draft.salt_assumed);
+    assert!(!unsalted.draft.salt_assumed);
+    // Salt has no energy: only sodium moves.
+    assert_eq!(
+        salted.draft.nutrition.energy_kcal,
+        unsalted.draft.nutrition.energy_kcal
+    );
+    let butter = get(&core, "nut-cod-twice").await;
+    // 1 tbsp salted butter = 14.2 g × 643 mg / 100 = 91.3 mg, ÷ 2.
+    near(
+        "salt and salted butter",
+        butter.draft.nutrition.sodium_mg,
+        COD.4 + 45.65,
+    );
+    // The JSON says so only when it is true.
+    let json = serde_json::to_value(&salted).unwrap();
+    assert_eq!(json["saltAssumed"], json!(true));
+    assert!(
+        serde_json::to_value(&unsalted)
+            .unwrap()
+            .get("saltAssumed")
+            .is_none()
+    );
+
+    // Per serving at every serving size.
+    for people in [3u8, 6] {
+        let v = core
+            .call("recipe.scale", json!({ "id": "nut-cod", "people": people }))
+            .await
+            .unwrap();
+        let scaled: ScaledRecipe = serde_json::from_value(v).unwrap();
+        let v = core
+            .call(
+                "recipe.scale",
+                json!({ "id": "nut-cod-unsalted", "people": people }),
+            )
+            .await
+            .unwrap();
+        let plain: ScaledRecipe = serde_json::from_value(v).unwrap();
+        exact(
+            &format!("{people} people salt to taste"),
+            scaled.recipe.draft.nutrition.sodium_mg - plain.recipe.draft.nutrition.sodium_mg,
+            SALT_TO_TASTE_MG,
+        );
+    }
+}
+
+#[tokio::test]
+async fn lower_sodium_follows_the_salt_to_taste() {
+    use hellofork_core::goals::badges;
+    // Serves 2: 12 oz cod (340.19 g × 54 mg / 100 = 183.7 mg Na) and 4 tbsp grated parmesan (20 g × 1804 mg / 100
+    // = 360.8 mg): 272.3 mg a serving, under the 766 mg Lower sodium line; salt to taste adds 581.4 mg and puts it
+    // over.
+    let unsalted = recipe(
+        "nut-parmesan-cod",
+        2,
+        vec![
+            ing("i1", "Cod fillets", Some(12.0), Unit::Oz),
+            ing("i2", "Grated Parmesan", Some(4.0), Unit::Tbsp),
+        ],
+    );
+    let mut salted = unsalted.clone();
+    salted.id = "nut-parmesan-cod-salted".into();
+    salted
+        .draft
+        .ingredients
+        .push(ing("i3", "Salt", None, Unit::ToTaste));
+    let (_dir, core) = core_with(&[unsalted, salted]).await;
+    let lower = |r: &Recipe| {
+        badges(&r.draft.nutrition)
+            .iter()
+            .any(|b| b.goal == NutritionGoal::LowerSodium)
+    };
+    let without = get(&core, "nut-parmesan-cod").await;
+    near(
+        "parmesan cod sodium",
+        without.draft.nutrition.sodium_mg,
+        272.3,
+    );
+    assert!(lower(&without), "{:?}", without.draft.nutrition);
+    let with = get(&core, "nut-parmesan-cod-salted").await;
+    near(
+        "salted parmesan cod sodium",
+        with.draft.nutrition.sodium_mg,
+        853.6,
+    );
+    assert!(!lower(&with), "{:?}", with.draft.nutrition);
 }
 
 #[tokio::test]

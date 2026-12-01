@@ -73,6 +73,19 @@ were looked at.
 Trade-off: a picture shows the dish's main ingredients, not the cooked dish; a food the table doesn't know gets the
 generic jar until the table learns it.
 
+## ADR-008 Salt to taste counts a quarter teaspoon per serving
+Status: Accepted
+Decision: A salt line with no amount ("Salt, to taste", "Kosher salt & pepper") adds ¼ tsp of table salt per serving
+to HelloFork's Nutrition (about 581 mg sodium with USDA's table-salt row, FDC 173468), once per Recipe
+(`crates/hellofork-core/src/nutrition/mod.rs`, `SALT_TO_TASTE_TSP`). The Recipe says so (`saltAssumed`) and the
+Recipe page's sodium figure reads "Includes ¼ tsp salt (to taste)".
+Why: ticket #125: counting it as 0 mg gave Lower sodium to dishes that are salted at the stove. A quarter teaspoon is
+a light seasoning (FDA: a teaspoon of salt has about 2,300 mg sodium), under the 766 mg Lower sodium line on its own, so the badge
+still goes to a lightly salted dish and not to one already salty from its other ingredients.
+Trade-off: a cook who salts heavily eats more than this; one who skips salt eats less. The Agent's sodium figure
+(used when the table can't work sodium out) is left as the Agent gave it. A measured salt line counts its own amount
+on top of the default when the Recipe also salts to taste.
+
 <!--
 ## ADR-NNN <title>
 Status: Accepted | Proposed

@@ -257,9 +257,21 @@ const NUTRITION: { key: keyof Nutrition; label: string; unit: string }[] = [
 /** The words on a figure that is the Agent's, not HelloFork's (ticket #105). */
 export const AGENT_ESTIMATE = "Agent's estimate";
 
+/** The words under HelloFork's sodium figure when it counts the core's default for salt to taste (ticket #125). */
+export const SALT_ASSUMED = "Includes ¼ tsp salt (to taste)";
+
 /** Nutrition per serving. With `sources` (the Recipe page), each figure the Agent gave rather than HelloFork's
- *  USDA calculation says "Agent's estimate", and a note under the table says where the figures come from. */
-export function NutritionTable({ nutrition, sources }: { nutrition: Nutrition; sources?: NutritionSources }) {
+ *  USDA calculation says "Agent's estimate", and a note under the table says where the figures come from; with
+ *  `saltAssumed`, HelloFork's sodium says it counts ¼ tsp of salt per serving for salt to taste. */
+export function NutritionTable({
+  nutrition,
+  sources,
+  saltAssumed,
+}: {
+  nutrition: Nutrition;
+  sources?: NutritionSources;
+  saltAssumed?: boolean;
+}) {
   const agent = NUTRITION.filter((n) => sources?.[n.key] === "agent").length;
   return (
     <>
@@ -270,7 +282,11 @@ export function NutritionTable({ nutrition, sources }: { nutrition: Nutrition; s
               <th scope="row">{n.label}</th>
               <td className="num">
                 {num(Math.round(nutrition[n.key]))} {n.unit}
-                {sources?.[n.key] === "agent" ? <span className="rx-nut-src">{AGENT_ESTIMATE}</span> : null}
+                {sources?.[n.key] === "agent" ? (
+                  <span className="rx-nut-src">{AGENT_ESTIMATE}</span>
+                ) : saltAssumed && sources && n.key === "sodiumMg" ? (
+                  <span className="rx-nut-src">{SALT_ASSUMED}</span>
+                ) : null}
               </td>
             </tr>
           ))}
@@ -283,6 +299,9 @@ export function NutritionTable({ nutrition, sources }: { nutrition: Nutrition; s
             : agent === NUTRITION.length
               ? "Your Agent's estimate: HelloFork's USDA table doesn't know every ingredient in this recipe."
               : "Worked out by HelloFork from the ingredients, with USDA data. Figures marked “Agent's estimate” are your Agent's: USDA's table can't give them for every ingredient."}
+          {saltAssumed && sources?.sodiumMg !== "agent"
+            ? " Salt “to taste” has no amount, so sodium counts ¼ teaspoon of salt per serving."
+            : null}
         </p>
       ) : null}
     </>

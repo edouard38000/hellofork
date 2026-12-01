@@ -413,6 +413,11 @@ export interface Recipe extends RecipeDraft {
   nutritionSources?: NutritionSources;
   /** The Agent's own per-serving figures, kept by the core as the fallback. */
   agentNutrition?: Nutrition | null;
+  // ----- ticket #125
+  /** True when HelloFork's sodium counts ¼ tsp of table salt per serving for a salt line with no amount ("salt, to
+   *  taste"); absent otherwise. Set by the core, never part of what the Agent returns. */
+  saltAssumed?: boolean;
+  // ----- end ticket #125
   /** The same picture as its Menu card (worked out by the core on each read). */
   picture: DishPicture;
   /** Each ingredient's icon by `Ingredient.id`: a name from src/assets/icons, "jar" when the core's table doesn't

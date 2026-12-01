@@ -76,6 +76,7 @@ fn recipe(id: &str, servings: u8, ingredients: Vec<Ingredient>) -> Recipe {
             },
             nutrition_sources: Default::default(),
             agent_nutrition: None,
+            salt_assumed: false,
             steps: vec![],
         },
         picture: DishPicture::default(),

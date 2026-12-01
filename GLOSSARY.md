@@ -80,3 +80,7 @@ _Avoid_: objective, aim, preference (a Preference is a kind of food)
 **Nutrition goal**:
 A per-serving target the person picks in the Plan (High protein, Calorie smart, Lower carb, High fiber, Lower sodium), up to 3. The core checks each written Recipe's own nutrition against the targets and the card wears a badge for each goal it meets.
 _Avoid_: diet (a Diet is how they eat), macro target, nutrition tag
+
+**Salt to taste**:
+A salt line with no amount. HelloFork's Nutrition counts it as ¼ teaspoon of table salt per serving (ticket #125) and the Recipe page says the salt was assumed.
+_Avoid_: unmeasured salt, seasoning

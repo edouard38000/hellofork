@@ -168,6 +168,12 @@ pub struct RecipeDraft {
     #[serde(default)]
     #[schemars(skip)]
     pub agent_nutrition: Option<Nutrition>,
+    /// Ticket #125: the sodium in `nutrition` (HelloFork's) counts `crate::nutrition::SALT_TO_TASTE_TSP` of table
+    /// salt per serving for a salt line with no amount ("salt, to taste"). Set by the core; not part of what the
+    /// Agent returns, and left out of the JSON when false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[schemars(skip)]
+    pub salt_assumed: bool,
     pub steps: Vec<Step>,
 }
 

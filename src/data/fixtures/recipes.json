@@ -148,7 +148,7 @@
       "fatG": 19.0,
       "proteinG": 48.3,
       "saturatedFatG": 3.1,
-      "sodiumMg": 1000.9,
+      "sodiumMg": 1582.2,
       "sugarG": 19.7
     },
     "nutritionSources": {
@@ -173,6 +173,7 @@
       "sodiumMg": 1180.0,
       "sugarG": 20.0
     },
+    "saltAssumed": true,
     "steps": [
       {
         "index": 1,
@@ -432,7 +433,7 @@
       "fatG": 33.2,
       "proteinG": 35.1,
       "saturatedFatG": 13.4,
-      "sodiumMg": 2195.7,
+      "sodiumMg": 2777.1,
       "sugarG": 15.4
     },
     "nutritionSources": {
@@ -457,6 +458,7 @@
       "sodiumMg": 1290.0,
       "sugarG": 14.0
     },
+    "saltAssumed": true,
     "steps": [
       {
         "index": 1,

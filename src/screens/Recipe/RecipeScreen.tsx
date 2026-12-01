@@ -114,7 +114,11 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
           <section className="rx-section" aria-labelledby="rx-nut-title">
             <h2 id="rx-nut-title">Nutrition Values</h2>
             <p className="muted rx-small">Per serving</p>
-            <NutritionTable nutrition={recipe.nutrition} sources={recipe.nutritionSources} />
+            <NutritionTable
+              nutrition={recipe.nutrition}
+              sources={recipe.nutritionSources}
+              saltAssumed={recipe.saltAssumed}
+            />
           </section>
           <section className="rx-section" aria-labelledby="rx-ut-title">
             <h2 id="rx-ut-title">Utensils</h2>

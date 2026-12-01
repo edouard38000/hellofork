@@ -15,8 +15,9 @@
 //! Grams ([`grams`]): g, oz and lb directly; cup, tbsp, tsp, ml and fl oz through the food's own cup weight (US
 //! cup = 236.588 ml); a pinch is 1/16 tsp; count through the food's "each" portion, clove through its clove
 //! portion, can through its can weight. A unit the food has no weight for leaves the ingredient unresolved.
-//! `to_taste` lines have no amount and add nothing (salt and pepper to taste are left out, as on a nutrition
-//! label for a recipe).
+//! `to_taste` lines have no amount and add nothing, except salt (ticket #125): a salt line with no amount ("Salt",
+//! "Kosher salt & pepper", to taste) counts [`SALT_TO_TASTE_TSP`] of table salt per serving, once per recipe,
+//! so its sodium isn't zero ([`salt_to_taste`]; the Recipe's `saltAssumed` says so).
 //!
 //! Per serving ([`derive`]): the sum over the ingredients ÷ servings, per nutrient. A nutrient is HelloFork's
 //! when every ingredient with an amount is known, has a gram weight for its unit, and has a USDA value for that
@@ -41,6 +42,19 @@ const CUP_ML: f64 = 236.588_236_5;
 const OZ_G: f64 = 28.349_523_125;
 const LB_G: f64 = 453.592_37;
 const FL_OZ_ML: f64 = CUP_ML / 8.0;
+
+/// Table salt assumed per serving for a salt line with no amount ("salt, to taste"), in teaspoons (ticket #125).
+///
+/// A quarter teaspoon is about 580 mg of sodium with the bundled USDA row for table salt (FDC 173468: 38,758 mg
+/// per 100 g, 6 g per tsp), in line with the FDA's figure of about 2,300 mg sodium in a teaspoon of salt (FDA, "Sodium in
+/// Your Diet", fda.gov/food/nutrition-education-resources-materials/sodium-your-diet). It is HelloFork's own
+/// default, a light seasoning: a quarter of a teaspoon per serving is a fourth of the 2,300 mg a day the NASEM
+/// Chronic Disease Risk Reduction intake allows (see `crate::goals`), so on its own it stays under the Lower
+/// sodium line (766 mg) and a dish already salty from its other ingredients goes over it.
+pub const SALT_TO_TASTE_TSP: f64 = 0.25;
+
+/// USDA's "Salt, table" row, what [`names::NAMES`] maps "salt" to.
+const SALT_FDC_ID: u32 = 173468;
 
 /// One table row: a USDA food's nutrients per 100 g (in `Nutrition`'s order: energy, fat, saturated fat,
 /// carbohydrate, sugar, fibre, protein, cholesterol, sodium; `None` where USDA gives no value) and its gram weights.
@@ -158,12 +172,42 @@ pub fn grams(food: &Food, amount: f64, unit: Unit) -> Option<f64> {
     })
 }
 
+/// Whether `ing` is salt with no amount: a `to_taste` line, or one without an amount, whose name has the word
+/// "salt" ("Salt", "Kosher salt, to taste", "Salt & pepper", "Garlic salt"), and isn't a salt substitute ("Salt-free
+/// seasoning", "No-salt seasoning", "Salt substitute"). "Salted butter" is another word. A measured salt line counts
+/// its own amount on top: the default stands for the salting "to taste" adds.
+fn is_unmeasured_salt(ing: &Ingredient) -> bool {
+    if ing.unit != Unit::ToTaste && ing.amount.is_some() {
+        return false;
+    }
+    let tokens = words(&ing.name);
+    tokens.iter().any(|w| w == "salt")
+        && !tokens
+            .iter()
+            .any(|w| w == "free" || w == "substitute" || w == "no")
+}
+
+/// Whether the recipe has a salt line with no amount, which [`per_serving`] counts as [`SALT_TO_TASTE_TSP`] of
+/// salt per serving.
+pub fn salt_to_taste(ingredients: &[Ingredient]) -> bool {
+    ingredients.iter().any(is_unmeasured_salt)
+}
+
 /// Per-serving nutrients worked out from `ingredients` for `servings`, in `Nutrition`'s order; `None` for a
-/// nutrient some ingredient can't give (unknown name, no gram weight for its unit, or no USDA value).
+/// nutrient some ingredient can't give (unknown name, no gram weight for its unit, or no USDA value). Salt to taste
+/// adds [`SALT_TO_TASTE_TSP`] of table salt per serving.
 pub fn per_serving(ingredients: &[Ingredient], servings: u8) -> [Option<f64>; 9] {
     let mut total = [Some(0.0); 9];
     if servings == 0 {
         return [None; 9];
+    }
+    if salt_to_taste(ingredients) {
+        let salt = &FOODS[&SALT_FDC_ID];
+        let tsp = SALT_TO_TASTE_TSP * f64::from(servings);
+        let g = grams(salt, tsp, Unit::Tsp).expect("the salt row has a teaspoon weight");
+        for (t, v) in total.iter_mut().zip(salt.per_100g) {
+            *t = t.and_then(|t| v.map(|v| t + v * g / 100.0));
+        }
     }
     for ing in ingredients {
         let amount = match (ing.unit, ing.amount) {
@@ -227,6 +271,7 @@ pub fn derive_at(draft: &mut RecipeDraft, servings: u8) {
         cholesterol_mg: p[7].0,
         sodium_mg: p[8].0,
     };
+    draft.salt_assumed = p[8].1 == NutrientSource::HelloFork && salt_to_taste(&draft.ingredients);
     draft.nutrition_sources = NutritionSources {
         energy_kcal: p[0].1,
         fat_g: p[1].1,
