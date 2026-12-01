@@ -400,3 +400,26 @@
     padding: 0 12px;
   }
 }
+
+/* Nutrition-goal badges (#106): one pill per goal the recipe meets, with its Noto icon and figure. */
+.goal-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.goal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 6px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
+  font: 700 var(--hf-text-small) / 1.4 var(--hf-font-body);
+}
+.goal-badge__icon {
+  flex: none;
+}

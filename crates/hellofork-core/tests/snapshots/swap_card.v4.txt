@@ -8,6 +8,8 @@ Their plan:
 - Never use: peanuts, mushrooms
 - Likes: cuisines: Mexican; proteins: chicken; dish types: bowls
 - Dislikes: cuisines: Indian; proteins: pork; dish types: salads
+- Goals: Save money, Cook as a family
+- Nutrition goals: High protein
 
 The card they are swapping out (write something clearly different from it, with a different main protein if you can):
 Honey Garlic Chicken with Garlic Green Beans & Lemon Rice (main protein: chicken)
@@ -28,5 +30,7 @@ Rules:
 - "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
 - "mainProtein" is one lowercase word or two.
 - HelloFork draws each card's picture from its title, subtitle and main protein, so name the real main ingredients and sides in them.
+- Steer the week toward their goals: Save money (build cards on cheaper ingredients (chicken thighs, ground meat, eggs, beans and lentils, rice, pasta, potatoes, seasonal vegetables), few premium cuts or seafood, and fresh ingredients shared across cards); Cook as a family (kid-friendly dishes with simple steps others at home can help with (assembling, mixing, topping)).
+- Their nutrition goals: High protein (30 g or more protein per serving). Write most cards to meet them, and set "calories" to match.
 - Also from the person: We like it a little spicy.
 Answer with a "cards" list holding exactly 1 card.

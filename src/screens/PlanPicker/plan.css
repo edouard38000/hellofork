@@ -334,3 +334,53 @@
   border-color: var(--hf-red);
   color: var(--hf-surface);
 }
+
+/* ---- goals steps (#106): the limit message and the reassurance list */
+.plan__limit {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--hf-radius-sm);
+  background: var(--hf-accent-soft);
+  color: var(--hf-ink);
+  font-weight: 600;
+}
+.plan__limit--empty {
+  /* Kept in the page (never display: none) so the live region is there before its text arrives. */
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.plan__assure {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.plan__assure-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: var(--hf-radius-md);
+  background: var(--hf-surface);
+  box-shadow: var(--hf-shadow-card);
+  font-size: var(--hf-text-body);
+  line-height: 1.45;
+}
+.plan__assure-item strong {
+  display: block;
+  font: 800 var(--hf-text-h2) / 1.2 var(--hf-font-display);
+  margin-bottom: 4px;
+}
+.plan__assure-tick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--hf-success-soft);
+  color: var(--hf-success-text);
+}

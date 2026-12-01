@@ -9,13 +9,13 @@
 // Ticket #61: a click on a card's body opens its quick view over the Menu (QuickView.tsx); the card's link still
 // points at the full Recipe page for a new tab.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CARD_LABELS, PREFERENCES, type CardLabel, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
+import { CARD_LABELS, NUTRITION_GOALS, PREFERENCES, type CardLabel, type GoalBadge, type Job, type Menu, type Preference, type RecipeCard, type WeekId, type WeekSummary } from "../../contract";
 import { isPhone, useAdapters } from "../../adapters";
 import { minutesLabel } from "../../lib/format";
 import { href, navigate } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
-import { DishPicture } from "../../ui/pictures";
+import { DishPicture, FoodIcon } from "../../ui/pictures";
 import { QuickView, useView, viewHref } from "./QuickView";
 import "./menu.css";
 
@@ -59,6 +59,21 @@ function WeekTabs({ weeks, current }: { weeks: WeekSummary[]; current: WeekId })
 export function pickForMe(menu: Menu): string[] {
   const rest = menu.suggestedPicks.filter((id) => !menu.picks.includes(id) && menu.cards.some((c) => c.id === id));
   return [...menu.picks, ...rest].slice(0, Math.max(menu.picks.length, menu.pickLimit));
+}
+
+/** The card's badges: the Plan's nutrition goals its Recipe meets, with the figure (#106). Nothing when none. */
+export function GoalBadges({ badges }: { badges: readonly GoalBadge[] }) {
+  if (badges.length === 0) return null;
+  return (
+    <ul className="goal-badges" aria-label="Nutrition goals it meets">
+      {badges.map((b) => (
+        <li key={b.goal} className="goal-badge">
+          <FoodIcon name={NUTRITION_GOALS.find((g) => g.id === b.goal)?.icon} size={18} className="goal-badge__icon" />
+          {b.text}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** A card's label pill with an info button; the explanation opens on click and closes with Escape. */
@@ -146,6 +161,7 @@ function Card({
       {/* Outside the link: a button can't sit inside one. */}
       {card.label ? <LabelPill label={card.label} /> : null}
       <div className="mcard__foot">
+        <GoalBadges badges={card.badges} />
         <span className="mcard__meta">
           {meta}
           <span className="mcard__cal"> · {card.calories} cal</span>

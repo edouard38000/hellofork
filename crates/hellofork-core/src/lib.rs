@@ -7,6 +7,7 @@ pub mod api;
 pub mod companion;
 pub mod cookbook;
 pub mod error;
+pub mod goals;
 pub mod jobs;
 pub mod menu;
 pub mod nutrition;

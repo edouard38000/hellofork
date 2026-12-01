@@ -91,15 +91,22 @@ test("a first run walks onboarding → Plan → Menu → Recipe → Cook → Box
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "Recipes per week" })).getByRole("radio", { name: "3" }));
   expect(screen.getByText("3 meals for 2 people per week · 6 servings")).toBeInTheDocument();
   press("Next");
-  for (const title of ["How do you eat?", "Anything to avoid?", "Which cuisines?", "Which proteins?", "What kinds of dishes?"]) {
+  // Goals (#106): one goal, its reassurance screen, then one nutrition goal; the rest skipped.
+  expect(await h1("What do you want from your dinners?")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Save time/ }));
+  press("Next");
+  expect(await h1("Your Menu will follow your goals")).toBeInTheDocument();
+  press("Next");
+  for (const title of ["How do you eat?", "Anything to avoid?", "Any nutrition goals?", "Which cuisines?", "Which proteins?", "What kinds of dishes?"]) {
     expect(await h1(title)).toBeInTheDocument();
+    if (title === "Any nutrition goals?") fireEvent.click(screen.getByRole("button", { name: /High protein/ }));
     press(/^(Next|Skip)$/);
   }
   expect(await h1("Here's your plan")).toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Plan summary" })).getByText("3 meals for 2 people per week")).toBeInTheDocument();
   press("Select this plan");
   await waitFor(() => expect(location.hash).toBe("#/menu"));
-  expect(fakes.store.plan).toMatchObject({ people: 2, recipesPerWeek: 3 });
+  expect(fakes.store.plan).toMatchObject({ people: 2, recipesPerWeek: 3, goals: ["save_time"], nutritionGoals: ["high_protein"] });
 
   // Menu: this week is empty; the person asks the Agent to write it and the cards arrive while the screen polls.
   const weekLabel = fixtures.weeks.find((w) => w.id === THIS_WEEK)!.label;
@@ -112,6 +119,10 @@ test("a first run walks onboarding → Plan → Menu → Recipe → Cook → Box
   advanceJob(fakes.store, writing.jobId!);
   await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(fixtures.menu.cards.length), { timeout: 4000 });
   expect(screen.getByText("0 of 3")).toBeInTheDocument();
+  // Cards wear the badges of the Plan's nutrition goal: High protein only, never the fixture's High fiber.
+  const honey = within(screen.getByRole("article", { name: "Honey Garlic Chicken" }));
+  expect(within(honey.getByRole("list", { name: "Nutrition goals it meets" })).getByText("High protein · 48 g")).toBeInTheDocument();
+  expect(screen.queryByText(/High fiber/)).not.toBeInTheDocument();
   // Pick the Plan's number of recipes (the cards whose full Recipe is written).
   const picks = fixtures.menu.cards.filter((c) => c.recipeStatus === "ready").slice(0, 3);
   expect(picks).toHaveLength(3);

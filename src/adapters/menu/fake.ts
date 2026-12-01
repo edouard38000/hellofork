@@ -1,6 +1,6 @@
 // TEST-ONLY fake MenuAdapter over the shared fixtures.
 import type { Menu, MenuAdapter, PastWeek, Plan, Taste, WeekId } from "../../contract";
-import { CoreError, proteinsFor } from "../../contract";
+import { CoreError, MAX_GOALS, proteinsFor } from "../../contract";
 import { type FakeStore, addJob, createFakeStore } from "../fixtures";
 
 function emptyMenu(store: FakeStore, week: WeekId): Menu {
@@ -26,11 +26,28 @@ function tastesProblem(plan: Plan): string | null {
     seen.add(key(t));
     if (t.kind === "protein" && likes.has(key(t)) && !offered.includes(t.option)) return `${t.option} isn't a protein a ${plan.diet ?? "everything"} plan offers`;
   }
+  // Like the core's goals rule (#106): up to 3 of each, none twice.
+  for (const [list, what] of [
+    [plan.goals, "goals"],
+    [plan.nutritionGoals, "nutrition goals"],
+  ] as const) {
+    if (list.length > MAX_GOALS) return `pick up to ${MAX_GOALS} ${what}`;
+    if (new Set<string>(list).size !== list.length) return `one of the ${what} is picked twice`;
+  }
   return null;
 }
 
+/** Like the core when it reads a Menu: each card keeps only the badges of the Plan's nutrition goals, in its order. */
+function withBadges(store: FakeStore, menu: Menu): Menu {
+  const goals = store.plan?.nutritionGoals ?? [];
+  return { ...menu, cards: menu.cards.map((c) => ({ ...c, badges: goals.flatMap((g) => c.badges.filter((b) => b.goal === g)) })) };
+}
+
 export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): MenuAdapter {
-  const menuOf = (week: WeekId) => withSuggestions(store, store.menus.get(week) ?? emptyMenu(store, week));
+  // The store keeps every badge a card's Recipe meets (the core derives them on each read); only what leaves the
+  // adapter is kept to the Plan's nutrition goals, so a Plan change shows the other badges again.
+  const raw = (week: WeekId) => withSuggestions(store, store.menus.get(week) ?? emptyMenu(store, week));
+  const menuOf = (week: WeekId) => withBadges(store, raw(week));
   return {
     getPlan: async () => store.plan,
     savePlan: async (plan) => {
@@ -44,26 +61,27 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
       const job = addJob(store, { kind: "menu", status: "writing", stepLabel: "Writing your cards", week, progress: { done: 0, total: (store.plan?.recipesPerWeek ?? 3) * 3 } });
       // Like the core, cards the person brought (Past weeks, a video) stay with their picks; the fake can't tell
       // who brought a card, so it keeps every card already there.
-      const before = menuOf(week);
+      const before = raw(week);
       store.menus.set(week, { ...emptyMenu(store, week), status: "writing", jobId: job.id, cards: before.cards, picks: before.picks });
       return job;
     },
     setPicks: async (week, picks) => {
-      const menu = menuOf(week);
+      const menu = raw(week);
       if (picks.length > menu.pickLimit) throw new CoreError("invalid", `Pick up to ${menu.pickLimit} recipes.`);
       const unknown = picks.find((id) => !menu.cards.some((c) => c.id === id));
       if (unknown) throw new CoreError("not_found", `${unknown} is not on this Menu.`);
       const next = { ...menu, picks };
       store.menus.set(week, next);
-      return next;
+      return withBadges(store, next);
     },
     swapCard: async (week, recipeId) => {
-      const menu = menuOf(week);
+      const menu = raw(week);
       const old = menu.cards.find((c) => c.id === recipeId);
       if (!old) throw new CoreError("not_found", `${recipeId} is not on this Menu.`);
       // Like the core when its job ends: a new card in the old one's place, which takes its pick.
       const id = `r_swap_${store.seq + 1}`;
-      const card = { ...old, id, title: `Swapped ${old.title}`, cooked: false };
+      // Its Recipe isn't written yet, so it wears no badges (the core's card_row gives none without a Recipe).
+      const card = { ...old, id, title: `Swapped ${old.title}`, cooked: false, badges: [] };
       store.menus.set(week, {
         ...menu,
         cards: menu.cards.map((c) => (c.id === recipeId ? card : c)),
@@ -84,10 +102,10 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
     addToWeek: async (recipeId, week) => {
       const source = [...store.menus.values()].flatMap((m) => m.cards).find((c) => c.id === recipeId);
       if (!source) throw new CoreError("not_found", `${recipeId} is not a known recipe.`);
-      const menu = menuOf(week);
+      const menu = raw(week);
       const next: Menu = { ...menu, status: menu.status === "empty" ? "ready" : menu.status, cards: menu.cards.some((c) => c.id === recipeId) ? menu.cards : [...menu.cards, { ...source, cooked: false }] };
       store.menus.set(week, next);
-      return next;
+      return withBadges(store, next);
     },
     markOrdered: async (week, ordered) => {
       const at = store.weeks.findIndex((w) => w.id === week);

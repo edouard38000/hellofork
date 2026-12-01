@@ -157,6 +157,49 @@ export interface Plan {
   diet: Diet | null;
   /** Cuisines, proteins and dish types liked (favoured on the Menu) or disliked (never served). */
   tastes: Tastes;
+  /** Up to 3 Goals, in the order picked; [] when skipped (Plans saved before them load with []). */
+  goals: Goal[];
+  /** Up to 3 Nutrition goals, in the order picked; [] when skipped. Menu cards wear a badge for each one met. */
+  nutritionGoals: NutritionGoal[];
+}
+
+// ----- Goals (ticket #106)
+
+/** The most goals, and the most nutrition goals, a Plan takes (the core rejects more). */
+export const MAX_GOALS = 3;
+
+/** What the person wants from their dinners (the goals step, HelloFork's own list). */
+export type Goal = "eat_healthier" | "save_money" | "save_time" | "try_new_cuisines" | "cook_as_a_family" | "waste_less_food";
+
+/** Each goal's words, and how it shapes the Menu (the reassurance screen; the core's Menu prompt says the same to the
+ *  Agent). */
+export const GOALS: readonly { id: Goal; label: string; blurb: string; shapes: string }[] = [
+  { id: "eat_healthier", label: "Eat healthier", blurb: "More vegetables, whole grains and lean proteins", shapes: "Your Agent leans on vegetables, whole grains and lean proteins, with lighter sauces." },
+  { id: "save_money", label: "Save money", blurb: "Cheaper ingredients, fewer premium cuts", shapes: "Your Agent builds cards on cheaper ingredients like chicken thighs, beans, eggs and rice." },
+  { id: "save_time", label: "Save time", blurb: "Quick, one-pan dinners", shapes: "More dinners in 25 minutes or less, one-pan dishes and less chopping." },
+  { id: "try_new_cuisines", label: "Try new cuisines", blurb: "A wider spread of flavors", shapes: "A wider spread of cuisines each week, with a few dishes you may not have cooked before." },
+  { id: "cook_as_a_family", label: "Cook as a family", blurb: "Kid-friendly, with jobs for helpers", shapes: "Kid-friendly dishes with simple steps others at home can help with." },
+  { id: "waste_less_food", label: "Waste less food", blurb: "Fresh ingredients shared across recipes", shapes: "Fresh ingredients shared across the week's recipes, so little is left over." },
+];
+
+/** A nutrition target with a fixed per-serving threshold in the core (`hellofork_core::goals`). */
+export type NutritionGoal = "high_protein" | "calorie_smart" | "lower_carb" | "high_fiber" | "lower_sodium";
+
+/** Each nutrition goal's words, its threshold in words (the core holds the numbers) and its badge's icon (a name
+ *  from src/assets/icons). */
+export const NUTRITION_GOALS: readonly { id: NutritionGoal; label: string; blurb: string; icon: string }[] = [
+  { id: "high_protein", label: "High protein", blurb: "30 g or more protein per serving", icon: "meat" },
+  { id: "calorie_smart", label: "Calorie smart", blurb: "650 calories or less per serving", icon: "leafy_greens" },
+  { id: "lower_carb", label: "Lower carb", blurb: "Carbs under 45% of the calories", icon: "salad" },
+  { id: "high_fiber", label: "High fiber", blurb: "10 g or more fiber per serving", icon: "beans" },
+  { id: "lower_sodium", label: "Lower sodium", blurb: "766 mg or less sodium per serving", icon: "herbs" },
+];
+
+/** A badge on a Menu card: one of the Plan's nutrition goals its written Recipe meets. */
+export interface GoalBadge {
+  goal: NutritionGoal;
+  /** The words with the per-serving figure: "High protein · 38 g". */
+  text: string;
 }
 
 /** How the person eats: one choice, picking another replaces it. Decides which proteins the Plan offers. */
@@ -440,6 +483,9 @@ export interface RecipeCard {
   label: CardLabel | null;
   /** Its written Recipe's picture, else drawn from the card's title, subtitle and main protein (by the core). */
   picture: DishPicture;
+  /** The nutrition goals its written Recipe meets, from the core's own nutrition; [] until the Recipe is written.
+   *  On a Menu, only the Plan's nutrition goals, in the Plan's order; elsewhere (Past weeks) every goal it meets. */
+  badges: GoalBadge[];
   recipeStatus: RecipeStatus;
   origin: Origin;
   /** Marked as cooked in this card's week. */

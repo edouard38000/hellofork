@@ -162,7 +162,9 @@ async fn the_demo_flow_on_a_clean_data_folder_with_no_agent() {
         "avoidIngredients": ["cilantro"],
         "notes": "",
         "diet": "everything",
-        "tastes": {"likes": [], "dislikes": [{"kind": "protein", "option": "pork"}]}
+        "tastes": {"likes": [], "dislikes": [{"kind": "protein", "option": "pork"}]},
+        "goals": ["save_time"],
+        "nutritionGoals": ["high_protein"]
     });
     assert_eq!(
         call(&core, "menu.savePlan", json!({ "plan": plan })).await,

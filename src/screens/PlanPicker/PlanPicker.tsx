@@ -8,6 +8,9 @@ import {
   CUISINES,
   DIETS,
   DISH_TYPES,
+  GOALS,
+  MAX_GOALS,
+  NUTRITION_GOALS,
   PEOPLE,
   PREFERENCES,
   PROTEINS,
@@ -15,6 +18,8 @@ import {
   proteinsFor,
   type Allergen,
   type Diet,
+  type Goal,
+  type NutritionGoal,
   type People,
   type Plan,
   type Preference,
@@ -38,10 +43,13 @@ const DEFAULT_PLAN: Plan = {
   notes: "",
   diet: null,
   tastes: { likes: [], dislikes: [] },
+  goals: [],
+  nutritionGoals: [],
 };
 
-/** The steps in order; the URL's step number is the index + 1. */
-const STEPS = ["preferences", "size", "diet", "avoid", "cuisines", "proteins", "dish_types", "summary"] as const;
+/** The steps in order, after a meal-kit service's: goals and their reassurance after the household size, nutrition goals
+ *  after the avoid step (#106). The URL's step number is the index + 1. */
+const STEPS = ["preferences", "size", "goals", "goals_reassurance", "diet", "avoid", "nutrition_goals", "cuisines", "proteins", "dish_types", "summary"] as const;
 type StepId = (typeof STEPS)[number];
 export const SUMMARY_STEP = STEPS.length;
 const stepOf = (id: StepId) => STEPS.indexOf(id) + 1;
@@ -55,6 +63,11 @@ export function splitAvoid(text: string): string[] {
     .split(/[,\n]/)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+/** The limit message on the goals steps, shown when a 4th is tapped (#106). */
+export function limitMessage(what: "goals" | "nutrition goals"): string {
+  return `You can pick up to ${MAX_GOALS} ${what}. Unpick one to choose another.`;
 }
 
 function toggle<T>(list: T[], item: T, max = Infinity): T[] {
@@ -80,8 +93,17 @@ function readDraft(): Draft | null {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     const d = raw ? (JSON.parse(raw) as Partial<Draft>) : null;
     // A draft from an older build (another shape) is dropped rather than trusted.
-    const ok = d?.plan && Array.isArray(d.plan.preferences) && Array.isArray(d.plan.tastes?.likes) && Array.isArray(d.plan.tastes?.dislikes) && typeof d.avoidText === "string";
-    return ok ? (d as Draft) : null;
+    const ok =
+      d?.plan &&
+      Array.isArray(d.plan.preferences) &&
+      Array.isArray(d.plan.tastes?.likes) &&
+      Array.isArray(d.plan.tastes?.dislikes) &&
+      (d.plan.goals === undefined || Array.isArray(d.plan.goals)) &&
+      (d.plan.nutritionGoals === undefined || Array.isArray(d.plan.nutritionGoals)) &&
+      typeof d.avoidText === "string";
+    if (!ok) return null;
+    // A draft from before goals (#106) keeps its answers, with no goals picked yet.
+    return { ...(d as Draft), plan: { ...d.plan!, goals: d.plan!.goals ?? [], nutritionGoals: d.plan!.nutritionGoals ?? [] } } as Draft;
   } catch {
     return null;
   }
@@ -214,6 +236,16 @@ function Question({ title, lead, titleRef, children }: { title: string; lead: st
   );
 }
 
+/** The limit message's live region: always in the page so screen readers hear it when it fills. */
+function LimitNote({ message, tap }: { message: string | null; tap: number }) {
+  // A new span per refused tap, inside a region that never leaves the page, so each refusal is announced again.
+  return (
+    <p className={message ? "plan__limit" : "plan__limit plan__limit--empty"} role="status" aria-live="polite">
+      {message ? <span key={tap}>{message}</span> : null}
+    </p>
+  );
+}
+
 function Fact({ term, value, edit }: { term: string; value: string; edit?: number }) {
   return (
     <div>
@@ -236,6 +268,8 @@ interface Summary {
   meals: string;
   servings: number;
   preferences: string;
+  goals: string;
+  nutritionGoals: string;
   diet: string;
   likes: string;
   dislikes: string;
@@ -252,6 +286,14 @@ function summarize(d: Draft): Summary {
       p.preferences.map((id) => PREFERENCES.find((x) => x.id === id)?.label ?? id),
       "None yet",
     ),
+    goals: join(
+      p.goals.map((id) => GOALS.find((x) => x.id === id)?.label ?? id),
+      "None",
+    ),
+    nutritionGoals: join(
+      p.nutritionGoals.map((id) => NUTRITION_GOALS.find((x) => x.id === id)?.label ?? id),
+      "None",
+    ),
     diet: DIETS.find((x) => x.id === p.diet)?.label ?? "Not set",
     likes: join(p.tastes.likes.map(tasteLabel), "None"),
     dislikes: join(p.tastes.dislikes.map(tasteLabel), "None"),
@@ -264,6 +306,13 @@ function PlanSteps({ initial }: { initial: Draft }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The goals steps' limit message: which step's 4th pick was refused (#106).
+  const [limit, setLimitWhat] = useState<"goals" | "nutrition goals" | null>(null);
+  const [limitTap, setLimitTap] = useState(0);
+  const setLimit = (what: "goals" | "nutrition goals" | null) => {
+    setLimitWhat(what);
+    if (what) setLimitTap((n) => n + 1);
+  };
   const urlStep = useStep();
   const step = Math.min(Math.max(urlStep ?? 1, 1), SUMMARY_STEP);
   const id: StepId = STEPS[step - 1];
@@ -275,6 +324,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
   useEffect(() => writeDraft(draft), [draft]);
   // A new step starts at the top, and screen readers land on its question (not on the first render).
   useEffect(() => {
+    setLimit(null);
     window.scrollTo(0, 0);
     if (firstStep.current) firstStep.current = false;
     else titleRef.current?.focus({ preventScroll: true });
@@ -325,6 +375,22 @@ function PlanSteps({ initial }: { initial: Draft }) {
       return { ...d, plan: { ...d.plan, diet: next, tastes: fitDiet(d.plan.tastes, next) } };
     });
   const setTastes = (tastes: Tastes) => set({ tastes });
+
+  // ----- goals and nutrition goals: up to 3 each; a 4th tap shows the limit message and changes nothing.
+  const pickGoal = (g: Goal) => {
+    if (!plan.goals.includes(g) && plan.goals.length >= MAX_GOALS) return setLimit("goals");
+    setLimit(null);
+    set({ goals: toggle(plan.goals, g) });
+  };
+  const pickNutritionGoal = (g: NutritionGoal) => {
+    if (!plan.nutritionGoals.includes(g) && plan.nutritionGoals.length >= MAX_GOALS) return setLimit("nutrition goals");
+    setLimit(null);
+    set({ nutritionGoals: toggle(plan.nutritionGoals, g) });
+  };
+  // With no goals picked, the reassurance screen has nothing to say: Skip and Back pass it by.
+  const noGoals = plan.goals.length === 0;
+  const next = id === "goals" && noGoals ? step + 2 : step + 1;
+  const back = id === "diet" && noGoals ? step - 2 : step - 1;
   const offered = new Set<string>(proteinsFor(plan.diet));
   const hasTaste = (kind: TasteKind) => [...plan.tastes.likes, ...plan.tastes.dislikes].some((t) => t.kind === kind);
 
@@ -332,8 +398,11 @@ function PlanSteps({ initial }: { initial: Draft }) {
   const answered: Record<StepId, boolean> = {
     preferences: true, // required, so never "Skip": Next stays disabled until one is picked
     size: true,
+    goals: !noGoals,
+    goals_reassurance: true,
     diet: plan.diet !== null,
     avoid: nothingToAvoid || plan.avoidAllergens.length > 0 || typed.length > 0 || plan.notes.trim() !== "",
+    nutrition_goals: plan.nutritionGoals.length > 0,
     cuisines: hasTaste("cuisine"),
     proteins: hasTaste("protein"),
     dish_types: hasTaste("dish_type"),
@@ -376,6 +445,73 @@ function PlanSteps({ initial }: { initial: Draft }) {
               <Segmented<number> label="Recipes per week" options={RECIPES_PER_WEEK} value={plan.recipesPerWeek} onChange={(recipesPerWeek) => set({ recipesPerWeek })} />
             </div>
           </div>
+        </Question>
+      );
+      break;
+    case "goals":
+      body = (
+        <Question titleRef={titleRef} title="What do you want from your dinners?" lead={`Pick up to ${MAX_GOALS}, or skip. Your Agent writes your Menu toward them.`}>
+          <div className="pref-grid" role="group" aria-label="Goals">
+            {GOALS.map((g) => {
+              const on = plan.goals.includes(g.id);
+              return (
+                <button key={g.id} type="button" className="pref" aria-pressed={on} onClick={() => pickGoal(g.id)}>
+                  <span className="pref__tick" aria-hidden>
+                    {on ? <Icon name="check" size={18} /> : null}
+                  </span>
+                  <span className="pref__label">{g.label}</span>
+                  <span className="pref__blurb">{g.blurb}</span>
+                </button>
+              );
+            })}
+          </div>
+          <LimitNote message={limit === "goals" ? limitMessage("goals") : null} tap={limitTap} />
+        </Question>
+      );
+      break;
+    case "goals_reassurance":
+      body = (
+        <Question titleRef={titleRef} title="Your Menu will follow your goals" lead="Here's what your Agent does with them every week. You can change them from your plan anytime.">
+          {noGoals ? (
+            <p className="plan__lead">No goals picked: your Agent writes a balanced Menu from your preferences.</p>
+          ) : (
+            <ul className="plan__assure" aria-label="How your goals shape your Menu">
+              {plan.goals.map((id) => {
+                const g = GOALS.find((x) => x.id === id);
+                return g ? (
+                  <li key={id} className="plan__assure-item">
+                    <span className="plan__assure-tick" aria-hidden>
+                      <Icon name="check" size={18} />
+                    </span>
+                    <span>
+                      <strong>{g.label}</strong> {g.shapes}
+                    </span>
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          )}
+        </Question>
+      );
+      break;
+    case "nutrition_goals":
+      body = (
+        <Question titleRef={titleRef} title="Any nutrition goals?" lead={`Pick up to ${MAX_GOALS}, or skip. Recipes that meet one wear a badge on your Menu.`}>
+          <div className="pref-grid" role="group" aria-label="Nutrition goals">
+            {NUTRITION_GOALS.map((g) => {
+              const on = plan.nutritionGoals.includes(g.id);
+              return (
+                <button key={g.id} type="button" className="pref" aria-pressed={on} onClick={() => pickNutritionGoal(g.id)}>
+                  <span className="pref__tick" aria-hidden>
+                    {on ? <Icon name="check" size={18} /> : null}
+                  </span>
+                  <span className="pref__label">{g.label}</span>
+                  <span className="pref__blurb">{g.blurb}</span>
+                </button>
+              );
+            })}
+          </div>
+          <LimitNote message={limit === "nutrition goals" ? limitMessage("nutrition goals") : null} tap={limitTap} />
         </Question>
       );
       break;
@@ -460,6 +596,8 @@ function PlanSteps({ initial }: { initial: Draft }) {
             <dl className="plan__facts">
               <Fact term="Total servings" value={String(sum.servings)} edit={stepOf("size")} />
               <Fact term="Preferences" value={sum.preferences} edit={stepOf("preferences")} />
+              <Fact term="Goals" value={sum.goals} edit={stepOf("goals")} />
+              <Fact term="Nutrition goals" value={sum.nutritionGoals} edit={stepOf("nutrition_goals")} />
               <Fact term="Diet" value={sum.diet} edit={stepOf("diet")} />
               <Fact term="Likes" value={sum.likes} edit={stepOf("cuisines")} />
               <Fact term="Dislikes" value={sum.dislikes} edit={stepOf("cuisines")} />
@@ -503,6 +641,8 @@ function PlanSteps({ initial }: { initial: Draft }) {
           <dl className="plan__facts">
             <Fact term="Total servings" value={String(sum.servings)} />
             <Fact term="Preferences" value={sum.preferences} />
+            <Fact term="Goals" value={sum.goals} />
+            <Fact term="Nutrition goals" value={sum.nutritionGoals} />
             <Fact term="Diet" value={sum.diet} />
             <Fact term="Likes" value={sum.likes} />
             <Fact term="Dislikes" value={sum.dislikes} />
@@ -524,7 +664,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
           </p>
         )}
         <div className="plan__nav-btns">
-          <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goToStep(step - 1)}>
+          <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goToStep(back)}>
             <Icon name="back" size={18} /> Back
           </button>
           {/* The last step's primary action sits where Next was, so it is in view at any window height (#101). */}
@@ -533,7 +673,7 @@ function PlanSteps({ initial }: { initial: Draft }) {
               {saving ? <Spinner /> : null} {draft.first ? "Select this plan" : "Save plan"}
             </button>
           ) : (
-            <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goToStep(step + 1)}>
+            <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goToStep(next)}>
               {answered[id] ? "Next" : "Skip"}
             </button>
           )}

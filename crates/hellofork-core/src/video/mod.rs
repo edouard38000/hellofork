@@ -438,6 +438,7 @@ pub fn card_for(id: &str, draft: &RecipeDraft, origin: Origin) -> RecipeCard {
         tags: draft.tags.clone(),
         preferences: draft.preferences.clone(),
         picture: crate::pictures::recipe_picture(draft),
+        badges: Vec::new(),
         main_protein,
         label: Some(CardLabel::FromVideo),
         recipe_status: RecipeStatus::Ready,

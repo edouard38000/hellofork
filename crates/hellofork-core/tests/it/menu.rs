@@ -58,6 +58,8 @@ fn plan() -> Plan {
         notes: "We like it a little spicy.".into(),
         diet: None,
         tastes: Tastes::default(),
+        goals: vec![],
+        nutrition_goals: vec![],
     }
 }
 
@@ -77,6 +79,8 @@ fn tasteful_plan() -> Plan {
                 Taste::DishType(DishType::Salads),
             ],
         },
+        goals: vec![Goal::SaveMoney, Goal::CookAsAFamily],
+        nutrition_goals: vec![NutritionGoal::HighProtein],
         ..plan()
     }
 }
@@ -569,7 +573,7 @@ fn snapshot(name: &str, actual: &str) {
 #[test]
 fn the_rendered_prompts_carry_diet_likes_and_dislikes() {
     let plan = tasteful_plan();
-    snapshot("menu_cards.v3.txt", &menu::menu_prompt(&plan, 6));
+    snapshot("menu_cards.v4.txt", &menu::menu_prompt(&plan, 6));
     let draft: MenuDraft = serde_json::from_value(json!({"cards": [
         card("Honey Garlic Chicken", "chicken", 30),
         card("Black Bean Tacos", "black beans", 20),
@@ -577,7 +581,7 @@ fn the_rendered_prompts_carry_diet_likes_and_dislikes() {
     .unwrap();
     let cards = menu::cards_from_draft(draft, &plan, AgentKind::Claude, &Default::default());
     snapshot(
-        "swap_card.v3.txt",
+        "swap_card.v4.txt",
         &menu::swap_prompt(&plan, &cards[0], &cards),
     );
 }

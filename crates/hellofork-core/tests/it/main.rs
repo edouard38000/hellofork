@@ -16,6 +16,7 @@ mod cookbook;
 mod demo;
 mod edge_states;
 mod fill_list_covers_the_box;
+mod goals;
 mod menu;
 mod nutrition;
 mod order;

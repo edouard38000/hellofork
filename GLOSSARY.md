@@ -68,3 +68,11 @@ _Avoid_: photo, image, thumbnail
 **Ingredient icon**:
 The small picture next to an ingredient's name, from the bundled Noto Emoji set; a generic jar for a food HelloFork doesn't know.
 _Avoid_: thumbnail, emoji
+
+**Goal**:
+What the person wants from their dinners overall (save money, save time, eat healthier…), up to 3, picked in the Plan. Goals steer the Agent's Menu; they never filter or badge a card.
+_Avoid_: objective, aim, preference (a Preference is a kind of food)
+
+**Nutrition goal**:
+A per-serving target the person picks in the Plan (High protein, Calorie smart, Lower carb, High fiber, Lower sodium), up to 3. The core checks each written Recipe's own nutrition against the targets and the card wears a badge for each goal it meets.
+_Avoid_: diet (a Diet is how they eat), macro target, nutrition tag

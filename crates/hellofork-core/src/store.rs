@@ -78,7 +78,9 @@ fn recipe_body(row: &SqliteRow) -> Result<Recipe> {
 
 /// A stored card with its `cooked` mark from its column and its picture drawn now: its written Recipe's picture
 /// when the row carries one (`recipe_body`, so the two always match), else from the card's own words
-/// ([`crate::pictures::dress_card`]).
+/// ([`crate::pictures::dress_card`]). Its badges are every nutrition goal that written Recipe meets, from its
+/// nutrition worked out now ([`crate::goals::badges`]); none before the Recipe is written. A Menu keeps only the
+/// Plan's ([`crate::menu::annotate`]).
 fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
     let mut card: RecipeCard = body(row)?;
     card.cooked = row.get::<i64, _>("cooked") != 0;
@@ -87,8 +89,15 @@ fn card_row(row: &SqliteRow) -> Result<RecipeCard> {
         .get::<Option<&str>, _>("recipe_body")
         .and_then(|text| from_json::<Recipe>(text).ok())
     {
-        Some(recipe) => card.picture = crate::pictures::recipe_picture(&recipe.draft),
-        None => crate::pictures::dress_card(&mut card),
+        Some(mut recipe) => {
+            card.picture = crate::pictures::recipe_picture(&recipe.draft);
+            crate::nutrition::derive(&mut recipe.draft);
+            card.badges = crate::goals::badges(&recipe.draft.nutrition);
+        }
+        None => {
+            crate::pictures::dress_card(&mut card);
+            card.badges = Vec::new();
+        }
     }
     Ok(card)
 }
@@ -165,6 +174,20 @@ pub fn validate_plan(plan: &Plan) -> Result<()> {
         return Err(invalid("recipes per week must be 2 to 6"));
     }
     plan.check_tastes().map_err(invalid)?;
+    check_up_to_three(&plan.goals, "goals")?;
+    check_up_to_three(&plan.nutrition_goals, "nutrition goals")?;
+    Ok(())
+}
+
+/// The goals steps' rule (ticket #106): at most 3, none twice.
+fn check_up_to_three<T: Eq + std::hash::Hash>(items: &[T], what: &str) -> Result<()> {
+    if items.len() > 3 {
+        return Err(invalid(format!("pick up to 3 {what}")));
+    }
+    let unique: std::collections::HashSet<_> = items.iter().collect();
+    if unique.len() != items.len() {
+        return Err(invalid(format!("one of the {what} is picked twice")));
+    }
     Ok(())
 }
 

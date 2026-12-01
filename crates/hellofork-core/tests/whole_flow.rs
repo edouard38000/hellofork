@@ -419,7 +419,9 @@ async fn the_whole_flow_on_a_clean_data_folder() {
         "tastes": {
             "likes": [{"kind": "cuisine", "option": "italian"}],
             "dislikes": [{"kind": "protein", "option": "pork"}]
-        }
+        },
+        "goals": [],
+        "nutritionGoals": []
     });
     let saved = call(&core, "menu.savePlan", json!({ "plan": plan })).await;
     assert_eq!(saved, plan, "{step}: saved as sent");

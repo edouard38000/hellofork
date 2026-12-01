@@ -25,10 +25,12 @@ run can always say which prompt it used. `{{name}}` marks a value the core fills
 | `recipe.v5.txt` | `recipe.write`, a week's background Recipes (`crate::recipes`) | As v4, without the photo search phrase (ticket #104: pictures are drawn by the core, no photo search) |
 | `menu_cards.v1.txt` | (superseded by v2) | Knew the Plan's preferences and avoid-list only |
 | `menu_cards.v2.txt` | (superseded by v3) | About 3x recipes-per-week Menu cards that fit the Plan, its avoid-list and diet, never a disliked cuisine, protein or dish type, liked ones favoured, varied proteins, a concrete photo phrase each; a card naming a disliked protein or one the diet excludes gets one retry with the problem |
-| `menu_cards.v3.txt` | `menu.writeMenu` | As v2, without the photo phrase (ticket #104): title, subtitle and main protein name the real main ingredients and sides, since the core draws each card's picture from them |
+| `menu_cards.v3.txt` | (superseded by v4) | As v2, without the photo phrase (ticket #104): title, subtitle and main protein name the real main ingredients and sides, since the core draws each card's picture from them |
+| `menu_cards.v4.txt` | `menu.writeMenu` | As v3, plus the Plan's goals (each with what it asks: Save money means cheaper ingredients) and nutrition goals with their per-serving targets (ticket #106) |
 | `swap_card.v1.txt` | (superseded by v2) | Knew the Plan's preferences and avoid-list only |
 | `swap_card.v2.txt` | (superseded by v3) | One replacement card, different from the swapped card and the rest of the week, fitting the diet, likes and dislikes |
-| `swap_card.v3.txt` | `menu.swapCard` | As v2, without the photo phrase; title and subtitle name the real main ingredients (ticket #104) |
+| `swap_card.v3.txt` | (superseded by v4) | As v2, without the photo phrase; title and subtitle name the real main ingredients (ticket #104) |
+| `swap_card.v4.txt` | `menu.swapCard` | As v3, plus the Plan's goals and nutrition goals (ticket #106) |
 | `video_import.v1.txt` | (superseded by v2) | One video's recipe from its caption, a page the caption links to, the creator's comments, then its subtitles and keyframes (frames passed as files), US units; `no_recipe` with the reason when the video cooks no dish, never an invented one; the frame showing the finished dish |
 | `video_import.v2.txt` | `videoImport.start` (`crate::video`) | As v1, without the photo phrase and the dish frame (ticket #104: the card's picture is drawn by the core, not taken from the video) |
 | `ratings.v1.txt` | `menu.writeMenu`, `menu.swapCard` (`crate::cookbook`) | Added after the Menu or swap prompt once the person rated a dish (ticket #108): the titles they rated 4-5 stars, to write more like them, and 1-2 stars, never to write again (the core also drops those from new Menus) |

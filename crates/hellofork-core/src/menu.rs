@@ -480,7 +480,7 @@ pub async fn settle(store: &Store, week: &str) -> Result<()> {
     Ok(())
 }
 
-/// The Menu prompt for a Plan (`prompts/menu_cards.v3.txt`).
+/// The Menu prompt for a Plan (`prompts/menu_cards.v4.txt`).
 pub fn menu_prompt(plan: &Plan, count: usize) -> String {
     let count = count.to_string();
     let per_week = plan.recipes_per_week.to_string();
@@ -495,11 +495,12 @@ pub fn menu_prompt(plan: &Plan, count: usize) -> String {
         ("diet", &v.diet),
         ("likes", &v.likes),
         ("dislikes", &v.dislikes),
+        ("goals", &v.goals),
         ("notes", &v.notes),
     ])
 }
 
-/// The swap prompt (`prompts/swap_card.v3.txt`): the Plan, the card going out and the rest of the week.
+/// The swap prompt (`prompts/swap_card.v4.txt`): the Plan, the card going out and the rest of the week.
 pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String {
     let people = plan.people.to_string();
     let v = PlanVars::of(plan);
@@ -526,6 +527,7 @@ pub fn swap_prompt(plan: &Plan, old: &RecipeCard, menu: &[RecipeCard]) -> String
         ("diet", &v.diet),
         ("likes", &v.likes),
         ("dislikes", &v.dislikes),
+        ("goals", &v.goals),
         ("notes", &v.notes),
     ])
 }
@@ -540,6 +542,8 @@ struct PlanVars {
     diet: String,
     likes: String,
     dislikes: String,
+    /// The goals and nutrition goals as rule lines ([`crate::goals::prompt_lines`]), or nothing.
+    goals: String,
     /// The person's notes line, or nothing.
     notes: String,
 }
@@ -559,7 +563,7 @@ impl PlanVars {
         let likes = tastes_text(&plan.tastes.likes, "nothing in particular");
         let dislikes = tastes_text(&plan.tastes.dislikes, "nothing");
         let plan_text = format!(
-            "- Preferences: {}\n- Diet: {}\n- People per meal: {}\n- Recipes they will cook this week: {}\n- Never use: {}\n- Likes: {}\n- Dislikes: {}",
+            "- Preferences: {}\n- Diet: {}\n- People per meal: {}\n- Recipes they will cook this week: {}\n- Never use: {}\n- Likes: {}\n- Dislikes: {}\n- Goals: {}\n- Nutrition goals: {}",
             if prefs.is_empty() {
                 "anything".to_string()
             } else {
@@ -571,6 +575,8 @@ impl PlanVars {
             avoid,
             likes,
             dislikes,
+            crate::goals::labels(&plan.goals, Goal::label),
+            crate::goals::labels(&plan.nutrition_goals, NutritionGoal::label),
         );
         let notes = plan.notes.trim();
         let notes = if notes.is_empty() {
@@ -584,6 +590,7 @@ impl PlanVars {
             diet,
             likes,
             dislikes,
+            goals: crate::goals::prompt_lines(plan),
             notes,
         }
     }
@@ -709,6 +716,7 @@ pub fn cards_from_draft(
             id: recipe_id(&title),
             label: None,
             picture: crate::pictures::dish(&title, &subtitle, &main_protein),
+            badges: Vec::new(),
             title,
             subtitle,
             total_minutes: d.total_minutes,
@@ -735,7 +743,8 @@ pub async fn view(store: &Store, week: &str) -> Result<Menu> {
     annotate(store, menu).await
 }
 
-/// Adds to a stored Menu what its rows don't hold: each card's label ([`card_label`]), the "Pick for me" order
+/// Adds to a stored Menu what its rows don't hold: each card's label ([`card_label`]), its badges kept to the Plan's
+/// nutrition goals ([`crate::goals::for_plan`]), the "Pick for me" order
 /// ([`suggested_picks`]) and, for a failed Menu, why it failed. Every Menu the API returns goes through it.
 pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
     let cooked_before: HashSet<RecipeId> = store
@@ -755,6 +764,14 @@ pub async fn annotate(store: &Store, mut menu: Menu) -> Result<Menu> {
         .as_ref()
         .map(|p| p.preferences.clone())
         .unwrap_or_default();
+    // Badges for the Plan's nutrition goals only (ticket #106); none without a Plan.
+    let nutrition_goals = plan
+        .as_ref()
+        .map(|p| p.nutrition_goals.clone())
+        .unwrap_or_default();
+    for card in &mut menu.cards {
+        card.badges = crate::goals::for_plan(&card.badges, &nutrition_goals);
+    }
     menu.suggested_picks = suggested_picks(&menu.cards, &prefs);
     menu.note = match &plan {
         Some(plan) if store.settings().await?.agent == Some(AgentKind::Demo) => {
@@ -985,6 +1002,8 @@ mod tests {
             notes: "We like it a little spicy.".into(),
             diet: None,
             tastes: Tastes::default(),
+            goals: vec![],
+            nutrition_goals: vec![],
         }
     }
 

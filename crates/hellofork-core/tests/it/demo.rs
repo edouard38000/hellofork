@@ -37,6 +37,8 @@ fn plan() -> Plan {
         notes: String::new(),
         diet: None,
         tastes: Tastes::default(),
+        goals: vec![],
+        nutrition_goals: vec![],
     }
 }
 

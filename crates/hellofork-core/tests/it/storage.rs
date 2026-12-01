@@ -419,6 +419,8 @@ async fn cards_recipes_pictures_and_swaps() {
         card.picture, drawn,
         "the fixture card holds the core's picture"
     );
+    // Badges come from a written Recipe's nutrition: none while the card is only a card.
+    card.badges = Vec::new();
     let menu = store.menu("2026-W50").await.unwrap();
     assert_eq!(menu.status, MenuStatus::Writing);
     assert_eq!(menu.job_id.as_deref(), Some("j_menu_w50"));
@@ -444,6 +446,16 @@ async fn cards_recipes_pictures_and_swaps() {
     assert_eq!(
         store.recipe(&card.id).await.unwrap().unwrap().picture,
         card.picture
+    );
+    // Once written, the card wears every nutrition goal its Recipe meets (a Menu keeps the Plan's).
+    let written = store.card("2026-W50", &card.id).await.unwrap().unwrap();
+    assert!(
+        written
+            .badges
+            .iter()
+            .any(|b| b.goal == NutritionGoal::HighProtein && b.text == "High protein · 48 g"),
+        "{:?}",
+        written.badges
     );
 
     // A swap keeps the place and moves the pick to the new card.

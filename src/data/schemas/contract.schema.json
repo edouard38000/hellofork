@@ -113,6 +113,23 @@
         ],
         "type": "object"
       },
+      "GoalBadge": {
+        "description": "A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.",
+        "properties": {
+          "goal": {
+            "$ref": "#/$defs/NutritionGoal"
+          },
+          "text": {
+            "description": "The badge's words with the per-serving figure: \"High protein · 38 g\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "text"
+        ],
+        "type": "object"
+      },
       "Menu": {
         "description": "One week's Menu: the cards on offer and the person's picks.",
         "properties": {
@@ -208,6 +225,17 @@
           }
         ]
       },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
+      },
       "Origin": {
         "description": "Who wrote a Recipe.",
         "oneOf": [
@@ -270,6 +298,14 @@
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
+          "badges": {
+            "default": [],
+            "description": "The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition\n(`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with\nevery goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order\n([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.",
+            "items": {
+              "$ref": "#/$defs/GoalBadge"
+            },
+            "type": "array"
+          },
           "calories": {
             "description": "Per serving.",
             "format": "uint32",
@@ -856,6 +892,34 @@
         ],
         "type": "object"
       },
+      "GoalBadge": {
+        "description": "A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.",
+        "properties": {
+          "goal": {
+            "$ref": "#/$defs/NutritionGoal"
+          },
+          "text": {
+            "description": "The badge's words with the per-serving figure: \"High protein · 38 g\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "text"
+        ],
+        "type": "object"
+      },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
+      },
       "Origin": {
         "description": "Who wrote a Recipe.",
         "oneOf": [
@@ -918,6 +982,14 @@
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
+          "badges": {
+            "default": [],
+            "description": "The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition\n(`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with\nevery goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order\n([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.",
+            "items": {
+              "$ref": "#/$defs/GoalBadge"
+            },
+            "type": "array"
+          },
           "calories": {
             "description": "Per serving.",
             "format": "uint32",
@@ -1507,6 +1579,23 @@
         ],
         "type": "object"
       },
+      "GoalBadge": {
+        "description": "A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.",
+        "properties": {
+          "goal": {
+            "$ref": "#/$defs/NutritionGoal"
+          },
+          "text": {
+            "description": "The badge's words with the per-serving figure: \"High protein · 38 g\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "text"
+        ],
+        "type": "object"
+      },
       "MenuStatus": {
         "description": "Where a week's Menu stands.",
         "oneOf": [
@@ -1532,6 +1621,17 @@
             "type": "string"
           }
         ]
+      },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
       },
       "Origin": {
         "description": "Who wrote a Recipe.",
@@ -1595,6 +1695,14 @@
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
+          "badges": {
+            "default": [],
+            "description": "The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition\n(`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with\nevery goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order\n([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.",
+            "items": {
+              "$ref": "#/$defs/GoalBadge"
+            },
+            "type": "array"
+          },
           "calories": {
             "description": "Per serving.",
             "format": "uint32",
@@ -2201,6 +2309,23 @@
         ],
         "type": "object"
       },
+      "GoalBadge": {
+        "description": "A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.",
+        "properties": {
+          "goal": {
+            "$ref": "#/$defs/NutritionGoal"
+          },
+          "text": {
+            "description": "The badge's words with the per-serving figure: \"High protein · 38 g\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "text"
+        ],
+        "type": "object"
+      },
       "MenuStatus": {
         "description": "Where a week's Menu stands.",
         "oneOf": [
@@ -2246,6 +2371,17 @@
           "searchUrl"
         ],
         "type": "object"
+      },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
       },
       "OrderResult": {
         "description": "What an Order did (the Agent's report, never checked with Instacart). HelloFork never checks out or pays.",
@@ -2395,6 +2531,14 @@
       "RecipeCard": {
         "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
         "properties": {
+          "badges": {
+            "default": [],
+            "description": "The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition\n(`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with\nevery goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order\n([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.",
+            "items": {
+              "$ref": "#/$defs/GoalBadge"
+            },
+            "type": "array"
+          },
           "calories": {
             "description": "Per serving.",
             "format": "uint32",
@@ -2715,6 +2859,29 @@
         ],
         "type": "string"
       },
+      "Goal": {
+        "description": "What the person wants from their dinners (the Plan picker's goals step, HelloFork's own list). Up to 3.",
+        "enum": [
+          "eat_healthier",
+          "save_money",
+          "save_time",
+          "try_new_cuisines",
+          "cook_as_a_family",
+          "waste_less_food"
+        ],
+        "type": "string"
+      },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
+      },
       "Preference": {
         "description": "a meal-kit service's plan preferences (the Plan picker's cards). Up to 6 can be combined.",
         "enum": [
@@ -2852,9 +3019,25 @@
         "default": null,
         "description": "How the person eats, or `None` when they haven't said (Plans saved before ticket #57 load as `None`)."
       },
+      "goals": {
+        "default": [],
+        "description": "Up to 3 goals for the week's dinners, in the order picked (empty when skipped; Plans saved before ticket\n#106 load empty). The Agent's Menu prompt steers toward them.",
+        "items": {
+          "$ref": "#/$defs/Goal"
+        },
+        "type": "array"
+      },
       "notes": {
         "description": "Anything else for the Agent (\"kids are 4 and 7\"). May be empty.",
         "type": "string"
+      },
+      "nutritionGoals": {
+        "default": [],
+        "description": "Up to 3 nutrition goals, in the order picked (empty when skipped, and for Plans saved before ticket #106).\nA Menu card wears a badge for each one its written Recipe meets (`crate::goals`).",
+        "items": {
+          "$ref": "#/$defs/NutritionGoal"
+        },
+        "type": "array"
       },
       "people": {
         "description": "Servings per recipe: 2, 3, 4 or 6.",
@@ -3538,6 +3721,34 @@
         ],
         "type": "object"
       },
+      "GoalBadge": {
+        "description": "A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.",
+        "properties": {
+          "goal": {
+            "$ref": "#/$defs/NutritionGoal"
+          },
+          "text": {
+            "description": "The badge's words with the per-serving figure: \"High protein · 38 g\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "text"
+        ],
+        "type": "object"
+      },
+      "NutritionGoal": {
+        "description": "A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a\nfixed per-serving threshold in the core (`crate::goals`).",
+        "enum": [
+          "high_protein",
+          "calorie_smart",
+          "lower_carb",
+          "high_fiber",
+          "lower_sodium"
+        ],
+        "type": "string"
+      },
       "Origin": {
         "description": "Who wrote a Recipe.",
         "oneOf": [
@@ -3619,6 +3830,14 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.",
     "properties": {
+      "badges": {
+        "default": [],
+        "description": "The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition\n(`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with\nevery goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order\n([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.",
+        "items": {
+          "$ref": "#/$defs/GoalBadge"
+        },
+        "type": "array"
+      },
       "calories": {
         "description": "Per serving.",
         "format": "uint32",

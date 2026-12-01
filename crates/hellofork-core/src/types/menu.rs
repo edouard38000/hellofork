@@ -2,7 +2,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Difficulty, DishPicture, OrderResult, Origin, Preference, RecipeId, Timestamp, WeekId,
+    Difficulty, DishPicture, NutritionGoal, OrderResult, Origin, Preference, RecipeId, Timestamp,
+    WeekId,
 };
 
 /// Where a week sits: before this week, this week, or one of the next two.
@@ -66,6 +67,15 @@ where
     Ok(raw.and_then(|v| serde_json::from_value(v).ok()))
 }
 
+/// A badge on a Menu card: one nutrition goal its Recipe meets, with the figure that meets it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GoalBadge {
+    pub goal: NutritionGoal,
+    /// The badge's words with the per-serving figure: "High protein · 38 g".
+    pub text: String,
+}
+
 /// One week in the tabs (this week and the next two) or in Past weeks.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -109,6 +119,12 @@ pub struct RecipeCard {
     /// subtitle and main protein (`crate::pictures::dish`). Worked out by the core whenever a card is made or read.
     #[serde(default)]
     pub picture: DishPicture,
+    /// The nutrition goals this card's written Recipe meets, from the core's own per-serving nutrition
+    /// (`crate::goals`). Empty until the Recipe is written. Derived by the core whenever a card is read, with
+    /// every goal met; a Menu keeps only the Plan's nutrition goals, in the Plan's order
+    /// ([`crate::menu::annotate`]), so another screen that shows them must filter them the same way.
+    #[serde(default)]
+    pub badges: Vec<GoalBadge>,
     pub recipe_status: RecipeStatus,
     pub origin: Origin,
     /// Marked as cooked in this card's week.

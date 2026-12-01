@@ -54,6 +54,38 @@ pub struct Plan {
     /// Cuisines, proteins and dish types the person likes or dislikes (empty lists when they haven't said).
     #[serde(default)]
     pub tastes: Tastes,
+    /// Up to 3 goals for the week's dinners, in the order picked (empty when skipped; Plans saved before ticket
+    /// #106 load empty). The Agent's Menu prompt steers toward them.
+    #[serde(default)]
+    pub goals: Vec<Goal>,
+    /// Up to 3 nutrition goals, in the order picked (empty when skipped, and for Plans saved before ticket #106).
+    /// A Menu card wears a badge for each one its written Recipe meets (`crate::goals`).
+    #[serde(default)]
+    pub nutrition_goals: Vec<NutritionGoal>,
+}
+
+/// What the person wants from their dinners (the Plan picker's goals step, HelloFork's own list). Up to 3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Goal {
+    EatHealthier,
+    SaveMoney,
+    SaveTime,
+    TryNewCuisines,
+    CookAsAFamily,
+    WasteLessFood,
+}
+
+/// A nutrition target the person cooks toward (the Plan picker's nutrition-goals step). Up to 3. Each has a
+/// fixed per-serving threshold in the core (`crate::goals`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NutritionGoal {
+    HighProtein,
+    CalorieSmart,
+    LowerCarb,
+    HighFiber,
+    LowerSodium,
 }
 
 impl Plan {
@@ -443,6 +475,8 @@ mod tests {
             notes: String::new(),
             diet,
             tastes: Tastes { likes, dislikes },
+            goals: vec![],
+            nutrition_goals: vec![],
         }
     }
 
@@ -459,9 +493,12 @@ mod tests {
         let p: Plan = serde_json::from_value(old).unwrap();
         assert_eq!(p.diet, None);
         assert_eq!(p.tastes, Tastes::default());
+        assert!(p.goals.is_empty() && p.nutrition_goals.is_empty());
         let back = serde_json::to_value(&p).unwrap();
         assert_eq!(back["diet"], json!(null), "written as null, never left out");
         assert_eq!(back["tastes"], json!({"likes": [], "dislikes": []}));
+        assert_eq!(back["goals"], json!([]));
+        assert_eq!(back["nutritionGoals"], json!([]));
     }
 
     #[test]

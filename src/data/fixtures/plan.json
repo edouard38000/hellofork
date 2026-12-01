@@ -30,5 +30,13 @@
         "option": "lamb"
       }
     ]
-  }
+  },
+  "goals": [
+    "save_money",
+    "save_time"
+  ],
+  "nutritionGoals": [
+    "high_protein",
+    "high_fiber"
+  ]
 }
