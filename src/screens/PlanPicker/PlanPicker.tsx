@@ -1,10 +1,28 @@
-// The Plan picker (ticket #8), after a meal-kit service's plans page: preference cards (up to 6), the plan size
-// (people 2/3/4/6 and recipes per week 2–6 as segmented toggles), anything to avoid, and a summary panel with the
-// green button. Saving the Plan (menu.savePlan) goes to the Menu, where the Agent writes the week from it.
-import { useEffect, useState } from "react";
-import { ALLERGENS, PEOPLE, PREFERENCES, RECIPES_PER_WEEK, type Allergen, type People, type Plan, type Preference } from "../../contract";
+// The Plan picker (tickets #8, #58): one question per step, a progress bar and sticky Back / Next. The step lives in
+// the hash (#/plan?step=N); the answers live in session storage until the Plan is saved, so Back, Next and a reload
+// keep them and nothing reaches the core before Save. Saving the Plan (menu.savePlan) goes to the Menu, where the
+// Agent writes the week from it.
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  ALLERGENS,
+  CUISINES,
+  DIETS,
+  DISH_TYPES,
+  PEOPLE,
+  PREFERENCES,
+  PROTEINS,
+  RECIPES_PER_WEEK,
+  proteinsFor,
+  type Allergen,
+  type Diet,
+  type People,
+  type Plan,
+  type Preference,
+  type Taste,
+  type Tastes,
+} from "../../contract";
 import { useAdapters } from "../../adapters";
-import { navigate } from "../../lib/router";
+import { goToStep, navigate, parseStep, stepHref, useStep } from "../../lib/router";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
 import "./plan.css";
@@ -22,6 +40,15 @@ const DEFAULT_PLAN: Plan = {
   tastes: { likes: [], dislikes: [] },
 };
 
+/** The steps in order; the URL's step number is the index + 1. */
+const STEPS = ["preferences", "size", "diet", "avoid", "cuisines", "proteins", "dish_types", "summary"] as const;
+type StepId = (typeof STEPS)[number];
+export const SUMMARY_STEP = STEPS.length;
+const stepOf = (id: StepId) => STEPS.indexOf(id) + 1;
+
+/** Quick chips on the avoid step: common dislikes that fill the dislike list (HelloFork's own pick). */
+export const QUICK_DISLIKES: readonly string[] = ["Pork", "Beef", "Mushrooms", "Cilantro", "Olives", "Onions", "Spicy food", "Coconut"];
+
 /** "cilantro, pork , no mushrooms" → ["cilantro", "pork", "no mushrooms"]. */
 export function splitAvoid(text: string): string[] {
   return text
@@ -35,6 +62,94 @@ function toggle<T>(list: T[], item: T, max = Infinity): T[] {
   return list.length >= max ? list : [...list, item];
 }
 
+// ---------------------------------------------------------------- the draft (answers before Save)
+
+/** What the picker holds between steps: the Plan so far, the dislike field as typed, and "nothing to avoid". */
+interface Draft {
+  plan: Plan;
+  avoidText: string;
+  nothingToAvoid: boolean;
+  /** No Plan saved yet. */
+  first: boolean;
+}
+
+export const DRAFT_KEY = "hellofork.plan-draft";
+
+function readDraft(): Draft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    const d = raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+    // A draft from an older build (another shape) is dropped rather than trusted.
+    const ok = d?.plan && Array.isArray(d.plan.preferences) && Array.isArray(d.plan.tastes?.likes) && Array.isArray(d.plan.tastes?.dislikes) && typeof d.avoidText === "string";
+    return ok ? (d as Draft) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(d: Draft) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    // Storage off (private window): the answers still hold for this visit.
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+function draftFrom(saved: Plan | null): Draft {
+  const plan = saved ?? DEFAULT_PLAN;
+  return {
+    plan,
+    avoidText: plan.avoidIngredients.join(", "),
+    nothingToAvoid: saved !== null && plan.avoidAllergens.length === 0 && plan.avoidIngredients.length === 0,
+    first: saved === null,
+  };
+}
+
+// ---------------------------------------------------------------- tastes
+
+type TasteKind = Taste["kind"];
+type TasteState = "like" | "dislike" | null;
+
+const sameTaste = (a: Taste, b: Taste) => a.kind === b.kind && a.option === b.option;
+
+function tasteState(tastes: Tastes, t: Taste): TasteState {
+  if (tastes.likes.some((x) => sameTaste(x, t))) return "like";
+  if (tastes.dislikes.some((x) => sameTaste(x, t))) return "dislike";
+  return null;
+}
+
+/** Tap like or dislike: the other one goes, tapping the active one returns to neutral. */
+export function setTaste(tastes: Tastes, t: Taste, tapped: "like" | "dislike"): Tastes {
+  const next = tasteState(tastes, t) === tapped ? null : tapped;
+  const likes = tastes.likes.filter((x) => !sameTaste(x, t));
+  const dislikes = tastes.dislikes.filter((x) => !sameTaste(x, t));
+  if (next === "like") likes.push(t);
+  if (next === "dislike") dislikes.push(t);
+  return { likes, dislikes };
+}
+
+/** Drop protein tastes the diet no longer offers (the core rejects them). */
+function fitDiet(tastes: Tastes, diet: Diet | null): Tastes {
+  const offered = new Set<string>(proteinsFor(diet));
+  const keep = (t: Taste) => t.kind !== "protein" || offered.has(t.option);
+  return { likes: tastes.likes.filter(keep), dislikes: tastes.dislikes.filter(keep) };
+}
+
+function tasteLabel(t: Taste): string {
+  const list: readonly { id: string; label: string }[] = t.kind === "cuisine" ? CUISINES : t.kind === "protein" ? PROTEINS : DISH_TYPES;
+  return list.find((x) => x.id === t.option)?.label ?? t.option;
+}
+
+// ---------------------------------------------------------------- small parts
+
 function Segmented<T extends number>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
@@ -47,15 +162,119 @@ function Segmented<T extends number>({ label, options, value, onChange }: { labe
   );
 }
 
-function PlanForm({ initial, first }: { initial: Plan; first: boolean }) {
+function TasteList({ kind, label, items, tastes, onChange }: { kind: TasteKind; label: string; items: readonly { id: string; label: string }[]; tastes: Tastes; onChange: (t: Tastes) => void }) {
+  return (
+    <ul className="tastes" aria-label={label}>
+      {items.map((item) => {
+        const t = { kind, option: item.id } as Taste;
+        const state = tasteState(tastes, t);
+        return (
+          <li key={item.id} className="taste" data-state={state ?? "neutral"}>
+            <span className="taste__label">{item.label}</span>
+            <span className="taste__btns">
+              <button type="button" className="taste__btn taste__btn--like" aria-pressed={state === "like"} aria-label={`Like ${item.label}`} onClick={() => onChange(setTaste(tastes, t, "like"))}>
+                <Icon name="check" size={18} /> Like
+              </button>
+              <button type="button" className="taste__btn taste__btn--dislike" aria-pressed={state === "dislike"} aria-label={`Dislike ${item.label}`} onClick={() => onChange(setTaste(tastes, t, "dislike"))}>
+                <Icon name="close" size={18} /> Dislike
+              </button>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Question({ title, lead, titleRef, children }: { title: string; lead: string; titleRef: RefObject<HTMLHeadingElement | null>; children: ReactNode }) {
+  return (
+    <section className="plan__step" aria-labelledby="plan-q">
+      <header className="plan__head">
+        <h1 id="plan-q" ref={titleRef} tabIndex={-1}>
+          {title}
+        </h1>
+        <p className="plan__lead">{lead}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ term, value, edit }: { term: string; value: string; edit?: number }) {
+  return (
+    <div>
+      <dt>{term}</dt>
+      <dd>
+        {value}
+        {edit ? (
+          <a className="plan__edit" href={stepHref(edit)} aria-label={`Change ${term.toLowerCase()}`}>
+            Change
+          </a>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the picker
+
+interface Summary {
+  meals: string;
+  servings: number;
+  preferences: string;
+  diet: string;
+  likes: string;
+  dislikes: string;
+  avoid: string;
+}
+
+function summarize(d: Draft): Summary {
+  const p = d.plan;
+  const join = (xs: string[], none: string) => xs.join(", ") || none;
+  return {
+    meals: `${p.recipesPerWeek} meals for ${p.people} people per week`,
+    servings: p.people * p.recipesPerWeek,
+    preferences: join(
+      p.preferences.map((id) => PREFERENCES.find((x) => x.id === id)?.label ?? id),
+      "None yet",
+    ),
+    diet: DIETS.find((x) => x.id === p.diet)?.label ?? "Not set",
+    likes: join(p.tastes.likes.map(tasteLabel), "None"),
+    dislikes: join(p.tastes.dislikes.map(tasteLabel), "None"),
+    avoid: join([...p.avoidAllergens.map((a) => ALLERGENS.find((x) => x.id === a)?.label ?? a), ...splitAvoid(d.avoidText)], "Nothing"),
+  };
+}
+
+function PlanSteps({ initial }: { initial: Draft }) {
   const { menu } = useAdapters();
-  const [plan, setPlan] = useState<Plan>(initial);
-  const [avoidText, setAvoidText] = useState(initial.avoidIngredients.join(", "));
+  const [draft, setDraft] = useState<Draft>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (patch: Partial<Plan>) => setPlan((p) => ({ ...p, ...patch }));
+  const urlStep = useStep();
+  const step = Math.min(Math.max(urlStep ?? 1, 1), SUMMARY_STEP);
+  const id: StepId = STEPS[step - 1];
+  const { plan, avoidText, nothingToAvoid } = draft;
+
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  useEffect(() => writeDraft(draft), [draft]);
+  // A new step starts at the top, and screen readers land on its question (not on the first render).
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (firstStep.current) firstStep.current = false;
+    else titleRef.current?.focus({ preventScroll: true });
+  }, [step]);
+  // The "Your plan" nav link drops the step: put it back (summary when editing) instead of losing the draft on reload.
+  useEffect(() => {
+    // Only while the hash is still the picker: Save moves on to the Menu, which has no step either.
+    if (urlStep === null && location.hash.split("?")[0] === "#/plan") goToStep(draft.first ? 1 : SUMMARY_STEP, { replace: true });
+  }, [urlStep, draft.first]);
+
+  const set = (patch: Partial<Plan>) => setDraft((d) => ({ ...d, plan: { ...d.plan, ...patch } }));
   const valid = plan.preferences.length > 0;
   const full = plan.preferences.length >= MAX_PREFERENCES;
+  const sum = summarize(draft);
 
   async function save() {
     if (!valid) return;
@@ -63,6 +282,7 @@ function PlanForm({ initial, first }: { initial: Plan; first: boolean }) {
     setError(null);
     try {
       await menu.savePlan({ ...plan, avoidIngredients: splitAvoid(avoidText), notes: plan.notes.trim() });
+      clearDraft();
       navigate({ screen: "menu" });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -70,34 +290,52 @@ function PlanForm({ initial, first }: { initial: Plan; first: boolean }) {
     }
   }
 
-  const servings = plan.people * plan.recipesPerWeek;
-  const avoid = [...plan.avoidAllergens.map((a) => ALLERGENS.find((x) => x.id === a)?.label ?? a), ...splitAvoid(avoidText)];
+  // ----- avoid step: allergens, quick dislikes and the free text are exclusive with "nothing to avoid".
+  const typed = splitAvoid(avoidText);
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const toggleAllergen = (a: Allergen) => setDraft((d) => ({ ...d, nothingToAvoid: false, plan: { ...d.plan, avoidAllergens: toggle(d.plan.avoidAllergens, a) } }));
+  const toggleDislike = (word: string) =>
+    setDraft((d) => {
+      const list = splitAvoid(d.avoidText);
+      const next = list.some((t) => same(t, word)) ? list.filter((t) => !same(t, word)) : [...list, word.toLowerCase()];
+      return { ...d, nothingToAvoid: false, avoidText: next.join(", ") };
+    });
+  const typeDislikes = (text: string) => setDraft((d) => ({ ...d, avoidText: text, nothingToAvoid: d.nothingToAvoid && splitAvoid(text).length === 0 }));
+  const pickNothing = () =>
+    setDraft((d) => (d.nothingToAvoid ? { ...d, nothingToAvoid: false } : { ...d, nothingToAvoid: true, avoidText: "", plan: { ...d.plan, avoidAllergens: [] } }));
 
-  return (
-    <div className="plan">
-      <div className="plan__main">
-        <header className="plan__head">
-          <h1>{first ? "Personalize your plan" : "Your plan"}</h1>
-          <p className="plan__lead">Your Agent writes each week's Menu from it. Change it whenever you like.</p>
-        </header>
+  // ----- diet: one pick, another replaces it, tapping it again clears it; proteins it rules out leave the tastes.
+  const pickDiet = (diet: Diet) =>
+    setDraft((d) => {
+      const next = d.plan.diet === diet ? null : diet;
+      return { ...d, plan: { ...d.plan, diet: next, tastes: fitDiet(d.plan.tastes, next) } };
+    });
+  const setTastes = (tastes: Tastes) => set({ tastes });
+  const offered = new Set<string>(proteinsFor(plan.diet));
+  const hasTaste = (kind: TasteKind) => [...plan.tastes.likes, ...plan.tastes.dislikes].some((t) => t.kind === kind);
 
-        <section aria-labelledby="plan-prefs">
-          <h2 id="plan-prefs">1. Choose your preferences</h2>
-          <p className="muted">
-            Pick up to {MAX_PREFERENCES}. You'll still see a mix of recipes on your Menu.
-          </p>
+  // The step's answer, to say "Skip" on an optional step with none.
+  const answered: Record<StepId, boolean> = {
+    preferences: true, // required, so never "Skip": Next stays disabled until one is picked
+    size: true,
+    diet: plan.diet !== null,
+    avoid: nothingToAvoid || plan.avoidAllergens.length > 0 || typed.length > 0 || plan.notes.trim() !== "",
+    cuisines: hasTaste("cuisine"),
+    proteins: hasTaste("protein"),
+    dish_types: hasTaste("dish_type"),
+    summary: true,
+  };
+
+  let body: ReactNode;
+  switch (id) {
+    case "preferences":
+      body = (
+        <Question titleRef={titleRef} title={draft.first ? "What should your Menu lean towards?" : "Your preferences"} lead={`Pick up to ${MAX_PREFERENCES}. Your Agent still mixes in other recipes each week.`}>
           <div className="pref-grid">
             {PREFERENCES.map((p) => {
               const on = plan.preferences.includes(p.id);
               return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="pref"
-                  aria-pressed={on}
-                  disabled={!on && full}
-                  onClick={() => set({ preferences: toggle<Preference>(plan.preferences, p.id, MAX_PREFERENCES) })}
-                >
+                <button key={p.id} type="button" className="pref" aria-pressed={on} disabled={!on && full} onClick={() => set({ preferences: toggle<Preference>(plan.preferences, p.id, MAX_PREFERENCES) })}>
                   <span className="pref__tick" aria-hidden>
                     {on ? <Icon name="check" size={18} /> : null}
                   </span>
@@ -107,72 +345,181 @@ function PlanForm({ initial, first }: { initial: Plan; first: boolean }) {
               );
             })}
           </div>
-        </section>
-
-        <section aria-labelledby="plan-size">
-          <h2 id="plan-size">2. Customize your plan size</h2>
+          {!valid ? <p className="muted">Pick at least one preference.</p> : null}
+        </Question>
+      );
+      break;
+    case "size":
+      body = (
+        <Question titleRef={titleRef} title="How many are you cooking for?" lead="Every recipe comes scaled to this many servings.">
           <div className="plan__size">
             <div>
-              <h3>Number of people</h3>
+              <h2>Number of people</h2>
               <Segmented<People> label="Number of people" options={PEOPLE} value={plan.people} onChange={(people) => set({ people })} />
             </div>
             <div>
-              <h3>Recipes per week</h3>
+              <h2>Recipes per week</h2>
               <Segmented<number> label="Recipes per week" options={RECIPES_PER_WEEK} value={plan.recipesPerWeek} onChange={(recipesPerWeek) => set({ recipesPerWeek })} />
             </div>
           </div>
-        </section>
-
-        <section aria-labelledby="plan-avoid">
-          <h2 id="plan-avoid">3. Anything to avoid?</h2>
-          <p className="muted">Your Agent never uses these.</p>
+        </Question>
+      );
+      break;
+    case "diet":
+      body = (
+        <Question titleRef={titleRef} title="How do you eat?" lead="Pick one, or skip. It decides which proteins your Agent cooks with.">
+          <div className="pref-grid" role="group" aria-label="Diet">
+            {DIETS.map((d) => (
+              <button key={d.id} type="button" className="pref" aria-pressed={plan.diet === d.id} onClick={() => pickDiet(d.id)}>
+                <span className="pref__tick pref__tick--round" aria-hidden>
+                  {plan.diet === d.id ? <Icon name="check" size={18} /> : null}
+                </span>
+                <span className="pref__label">{d.label}</span>
+                <span className="pref__blurb">{d.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </Question>
+      );
+      break;
+    case "avoid":
+      body = (
+        <Question titleRef={titleRef} title="Anything to avoid?" lead="Your Agent leaves these out, but always check each recipe's ingredients before you cook.">
+          <div className="chips" role="group" aria-label="Nothing to avoid">
+            <button type="button" className="chip" aria-pressed={nothingToAvoid} onClick={pickNothing}>
+              Nothing to avoid
+            </button>
+          </div>
+          <h2>Allergens</h2>
           <div className="chips" role="group" aria-label="Allergens to avoid">
             {ALLERGENS.map((a) => (
-              <button key={a.id} type="button" className="chip" aria-pressed={plan.avoidAllergens.includes(a.id)} onClick={() => set({ avoidAllergens: toggle<Allergen>(plan.avoidAllergens, a.id) })}>
+              <button key={a.id} type="button" className="chip" aria-pressed={plan.avoidAllergens.includes(a.id)} onClick={() => toggleAllergen(a.id)}>
                 {a.label}
+              </button>
+            ))}
+          </div>
+          <h2>Common dislikes</h2>
+          <div className="chips" role="group" aria-label="Common dislikes">
+            {QUICK_DISLIKES.map((w) => (
+              <button key={w} type="button" className="chip" aria-pressed={typed.some((t) => same(t, w))} onClick={() => toggleDislike(w)}>
+                {w}
               </button>
             ))}
           </div>
           <label className="plan__field">
             Ingredients you don't eat
-            <input className="plan__input" value={avoidText} placeholder="cilantro, pork, mushrooms" onChange={(e) => setAvoidText(e.target.value)} />
+            <input className="plan__input" value={avoidText} placeholder="cilantro, pork, mushrooms" onChange={(e) => typeDislikes(e.target.value)} />
           </label>
           <label className="plan__field">
             Anything else for your Agent
             <textarea className="plan__input" rows={2} value={plan.notes} placeholder="Kids are 4 and 7. We like it a little spicy." onChange={(e) => set({ notes: e.target.value })} />
           </label>
-        </section>
+        </Question>
+      );
+      break;
+    case "cuisines":
+      body = (
+        <Question titleRef={titleRef} title="Which cuisines?" lead="Like the ones you want more of, dislike the ones to leave out. Tap again to undo.">
+          <TasteList kind="cuisine" label="Cuisines" items={CUISINES} tastes={plan.tastes} onChange={setTastes} />
+        </Question>
+      );
+      break;
+    case "proteins":
+      body = (
+        <Question
+          titleRef={titleRef}
+          title="Which proteins?"
+          lead={plan.diet ? `The ones a ${DIETS.find((d) => d.id === plan.diet)?.label.toLowerCase()} Plan cooks with. Tap again to undo.` : "Like the ones you want more of, dislike the ones to leave out. Tap again to undo."}
+        >
+          <TasteList kind="protein" label="Proteins" items={PROTEINS.filter((p) => offered.has(p.id))} tastes={plan.tastes} onChange={setTastes} />
+        </Question>
+      );
+      break;
+    case "dish_types":
+      body = (
+        <Question titleRef={titleRef} title="What kinds of dishes?" lead="Like the ones you want more of, dislike the ones to leave out. Tap again to undo.">
+          <TasteList kind="dish_type" label="Dish types" items={DISH_TYPES} tastes={plan.tastes} onChange={setTastes} />
+        </Question>
+      );
+      break;
+    case "summary":
+      body = (
+        <Question titleRef={titleRef} title={draft.first ? "Here's your plan" : "Your plan"} lead="Your Agent writes each week's Menu from it. Change it whenever you like.">
+          <div className="plan__summary" role="region" aria-label="Plan summary">
+            <p className="plan__big">{sum.meals}</p>
+            <dl className="plan__facts">
+              <Fact term="Total servings" value={String(sum.servings)} edit={stepOf("size")} />
+              <Fact term="Preferences" value={sum.preferences} edit={stepOf("preferences")} />
+              <Fact term="Diet" value={sum.diet} edit={stepOf("diet")} />
+              <Fact term="Likes" value={sum.likes} edit={stepOf("cuisines")} />
+              <Fact term="Dislikes" value={sum.dislikes} edit={stepOf("cuisines")} />
+              <Fact term="Avoid" value={sum.avoid} edit={stepOf("avoid")} />
+            </dl>
+            {error ? <ErrorState message={error} /> : null}
+            <button type="button" className="btn btn--primary btn--block plan__save" disabled={!valid || saving} onClick={save}>
+              {saving ? <Spinner /> : null} {draft.first ? "Select this plan" : "Save plan"}
+            </button>
+            {!valid ? <p className="muted">Pick at least one preference.</p> : null}
+          </div>
+        </Question>
+      );
+      break;
+  }
+
+  const last = step === SUMMARY_STEP;
+  return (
+    <div className={last ? "plan plan--last" : "plan"}>
+      <div className="plan__progress">
+        <div
+          className="plan__bar"
+          role="progressbar"
+          aria-label="Plan progress"
+          aria-valuemin={1}
+          aria-valuemax={SUMMARY_STEP}
+          aria-valuenow={step}
+          aria-valuetext={`Step ${step} of ${SUMMARY_STEP}`}
+        >
+          <span style={{ width: `${(step / SUMMARY_STEP) * 100}%` }} />
+        </div>
+        <p className="plan__count">
+          Step {step} of {SUMMARY_STEP}
+        </p>
       </div>
 
-      <aside className="plan__summary" aria-label="Plan summary">
-        <h2>Your plan</h2>
-        <p className="plan__big">
-          {plan.recipesPerWeek} meals for {plan.people} people per week
-        </p>
-        <dl className="plan__facts">
-          <div>
-            <dt>Total servings</dt>
-            <dd>{servings}</dd>
-          </div>
-          <div>
-            <dt>Preferences</dt>
-            <dd>{plan.preferences.map((id) => PREFERENCES.find((p) => p.id === id)?.label).join(", ") || "None yet"}</dd>
-          </div>
-          <div>
-            <dt>Avoid</dt>
-            <dd>{avoid.join(", ") || "Nothing"}</dd>
-          </div>
-          <div>
-            <dt>On your Menu</dt>
-            <dd>{Math.min(18, Math.max(6, plan.recipesPerWeek * 3))} recipes to pick from</dd>
-          </div>
-        </dl>
-        {error ? <ErrorState message={error} /> : null}
-        <button type="button" className="btn btn--primary btn--block plan__save" disabled={!valid || saving} onClick={save}>
-          {saving ? <Spinner /> : null} {first ? "Select this plan" : "Save plan"}
-        </button>
-        {!valid ? <p className="muted">Pick at least one preference.</p> : null}
-      </aside>
+      <div className="plan__main">{body}</div>
+
+      {last ? null : (
+        <aside className="plan__summary plan__summary--side" aria-label="Plan so far">
+          <h2>Your plan so far</h2>
+          <p className="plan__big">{sum.meals}</p>
+          <dl className="plan__facts">
+            <Fact term="Total servings" value={String(sum.servings)} />
+            <Fact term="Preferences" value={sum.preferences} />
+            <Fact term="Diet" value={sum.diet} />
+            <Fact term="Likes" value={sum.likes} />
+            <Fact term="Dislikes" value={sum.dislikes} />
+            <Fact term="Avoid" value={sum.avoid} />
+          </dl>
+        </aside>
+      )}
+
+      <footer className="plan__nav">
+        {last ? null : (
+          <p className="plan__line">
+            {sum.meals} · {sum.servings} servings
+          </p>
+        )}
+        <div className="plan__nav-btns">
+          <button type="button" className="btn plan__back" disabled={step === 1 || saving} onClick={() => goToStep(step - 1)}>
+            <Icon name="back" size={18} /> Back
+          </button>
+          {last ? null : (
+            <button type="button" className="btn btn--primary plan__next" disabled={id === "preferences" && !valid} onClick={() => goToStep(step + 1)}>
+              {answered[id] ? "Next" : "Skip"}
+            </button>
+          )}
+        </div>
+      </footer>
     </div>
   );
 }
@@ -180,12 +527,18 @@ function PlanForm({ initial, first }: { initial: Plan; first: boolean }) {
 export function PlanPicker() {
   const { menu } = useAdapters();
   const saved = useAsync(() => menu.getPlan(), [menu]);
-  // Keep the form mounted once loaded, so a reload never resets what the person picked.
-  const [initial, setInitial] = useState<{ plan: Plan; first: boolean } | null>(null);
+  // Decided once the saved Plan is in: a step in the URL means "carry on" (the draft holds the answers); none means a
+  // fresh open, from the saved Plan on its summary, or from the defaults on step 1.
+  const [initial, setInitial] = useState<Draft | null>(null);
   useEffect(() => {
-    if (!initial && !saved.loading && !saved.error) setInitial({ plan: saved.data ?? DEFAULT_PLAN, first: !saved.data });
+    if (initial || saved.loading || saved.error) return;
+    const step = parseStep(location.hash);
+    const draft = step ? readDraft() : null;
+    if (!draft) clearDraft();
+    setInitial(draft ?? draftFrom(saved.data));
+    if (!step) goToStep(saved.data ? SUMMARY_STEP : 1, { replace: true });
   }, [initial, saved.loading, saved.error, saved.data]);
   if (saved.error) return <ErrorState message={saved.error} onRetry={saved.reload} />;
   if (!initial) return <Spinner label="Loading your plan" />;
-  return <PlanForm initial={initial.plan} first={initial.first} />;
+  return <PlanSteps initial={initial} />;
 }

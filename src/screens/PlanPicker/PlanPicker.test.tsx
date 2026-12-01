@@ -1,78 +1,278 @@
-// The Plan picker against the test-only fake adapters: the saved Plan comes back, preferences stop at 6, and
-// saving sends the whole Plan and goes to the Menu.
+// The stepped Plan picker against the test-only fake adapters: the step in the URL, Back / Next, answers kept across a
+// reload until Save, the exclusive "nothing to avoid" chip, three-state like / dislike rows, the diet-dependent protein
+// list, editing a saved Plan from its summary, and saving.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
-import { PlanPicker, splitAvoid } from "./PlanPicker";
+import { DRAFT_KEY, PlanPicker, SUMMARY_STEP, setTaste, splitAvoid } from "./PlanPicker";
 
-function renderPicker(noPlan = false) {
-  const fakes = createFakeAdapters();
+function renderPicker({ noPlan = false, fakes = createFakeAdapters() } = {}) {
   if (noPlan) fakes.store.plan = null;
-  render(
+  const view = render(
     <AdaptersProvider value={fakes}>
       <PlanPicker />
     </AdaptersProvider>,
   );
-  return fakes;
+  return { fakes, ...view };
 }
 
+const next = () => fireEvent.click(screen.getByRole("button", { name: /^(Next|Skip)$/ }));
+const back = () => fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+const onStep = async (n: number, title: string | RegExp) => {
+  await waitFor(() => expect(location.hash).toBe(`#/plan?step=${n}`));
+  expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  expect(screen.getByRole("progressbar", { name: "Plan progress" })).toHaveAttribute("aria-valuenow", String(n));
+};
+
+beforeEach(() => {
+  sessionStorage.clear();
+  location.hash = "#/plan";
+});
 afterEach(() => {
   location.hash = "";
+  sessionStorage.clear();
 });
 
-test("shows the saved Plan and saves changes, then goes to the Menu", async () => {
-  const fakes = renderPicker();
-  expect(await screen.findByRole("heading", { level: 1, name: "Your plan" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /Meat & Veggies/ })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: /Quick & Easy/ })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("radio", { name: "2", checked: true })).toBeInTheDocument();
-  expect(screen.getByLabelText("Ingredients you don't eat")).toHaveValue("mushrooms");
-  const summary = within(screen.getByRole("complementary", { name: "Plan summary" }));
-  expect(summary.getByText("3 meals for 2 people per week")).toBeInTheDocument();
+test("a first Plan walks every step with Back / Next and saves, then goes to the Menu", async () => {
+  const { fakes } = renderPicker({ noPlan: true });
+  await onStep(1, "What should your Menu lean towards?");
+  expect(screen.getByText(`Step 1 of ${SUMMARY_STEP}`)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Back/ })).toBeDisabled();
+  // Meat & Veggies is preselected; one preference is required.
+  const meat = screen.getByRole("button", { name: /Meat & Veggies/ });
+  expect(meat).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(meat);
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  fireEvent.click(meat);
+  fireEvent.click(screen.getByRole("button", { name: /Quick & Easy/ }));
+  next();
 
+  await onStep(2, "How many are you cooking for?");
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "4" }));
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "Recipes per week" })).getByRole("radio", { name: "5" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Veggie/ }));
+  expect(screen.getByText("5 meals for 4 people per week · 20 servings")).toBeInTheDocument();
+  next();
+
+  // Every step after servings can be skipped: Next says "Skip" while it has no answer.
+  await onStep(3, "How do you eat?");
+  expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: /Vegetarian/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Pescatarian/ }));
+  expect(screen.getByRole("button", { name: /Vegetarian/ })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: /Pescatarian/ })).toHaveAttribute("aria-pressed", "true");
+  next();
+
+  await onStep(4, "Anything to avoid?");
+  expect(screen.getByText(/always check each recipe's ingredients/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Sesame" }));
-  fireEvent.change(screen.getByLabelText("Ingredients you don't eat"), { target: { value: "mushrooms, cilantro" } });
+  fireEvent.click(within(screen.getByRole("group", { name: "Common dislikes" })).getByRole("button", { name: "Cilantro" }));
+  expect(screen.getByLabelText("Ingredients you don't eat")).toHaveValue("cilantro");
+  fireEvent.change(screen.getByLabelText("Ingredients you don't eat"), { target: { value: "cilantro, okra" } });
+  next();
+
+  await onStep(5, "Which cuisines?");
+  fireEvent.click(screen.getByRole("button", { name: "Like Thai" }));
+  next();
+  await onStep(6, "Which proteins?");
+  fireEvent.click(screen.getByRole("button", { name: "Dislike Shellfish" }));
+  next();
+  await onStep(7, "What kinds of dishes?");
+  expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+  next();
+
+  await onStep(8, "Here's your plan");
+  const summary = within(screen.getByRole("region", { name: "Plan summary" }));
   expect(summary.getByText("5 meals for 4 people per week")).toBeInTheDocument();
   expect(summary.getByText("20")).toBeInTheDocument();
-  expect(summary.getByText("Peanuts, Sesame, mushrooms, cilantro")).toBeInTheDocument();
+  expect(summary.getByText("Pescatarian")).toBeInTheDocument();
+  expect(summary.getByText("Thai")).toBeInTheDocument();
+  expect(summary.getByText("Shellfish")).toBeInTheDocument();
+  expect(summary.getByText("Sesame, cilantro, okra")).toBeInTheDocument();
+  // Nothing reached the core before Save.
+  expect(fakes.store.plan).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select this plan" }));
   await waitFor(() => expect(location.hash).toBe("#/menu"));
   expect(fakes.store.plan).toEqual({
-    preferences: ["meat_and_veggies", "quick_and_easy", "veggie"],
+    preferences: ["meat_and_veggies", "quick_and_easy"],
     people: 4,
     recipesPerWeek: 5,
-    avoidAllergens: ["peanuts", "sesame"],
-    avoidIngredients: ["mushrooms", "cilantro"],
-    notes: "We like it a little spicy.",
-    // Diet and tastes are ticket 22's screen; saving keeps the saved Plan's.
-    diet: "flexitarian",
-    tastes: {
-      likes: [
-        { kind: "cuisine", option: "mexican" },
-        { kind: "dish_type", option: "bowls" },
-      ],
-      dislikes: [{ kind: "protein", option: "lamb" }],
-    },
+    avoidAllergens: ["sesame"],
+    avoidIngredients: ["cilantro", "okra"],
+    notes: "",
+    diet: "pescatarian",
+    tastes: { likes: [{ kind: "cuisine", option: "thai" }], dislikes: [{ kind: "protein", option: "shellfish" }] },
   });
+  expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
 });
 
-test("a first Plan starts from defaults, needs a preference, and stops at 6", async () => {
-  renderPicker(true);
-  expect(await screen.findByRole("heading", { level: 1, name: "Personalize your plan" })).toBeInTheDocument();
-  const select = screen.getByRole("button", { name: "Select this plan" });
-  fireEvent.click(screen.getByRole("button", { name: /Meat & Veggies/ }));
-  expect(select).toBeDisabled();
-  const labels = [/^Veggie/, /Family Friendly/, /Fit & Wholesome/, /Quick & Easy/, /Pescatarian/, /Calorie Smart/];
-  for (const l of labels) fireEvent.click(screen.getByRole("button", { name: l }));
-  expect(screen.getByRole("button", { name: /Calorie Smart/ })).toHaveAttribute("aria-pressed", "true");
-  // Six picked: the rest can't be added.
+test("preferences stop at 6", async () => {
+  renderPicker({ noPlan: true });
+  await onStep(1, "What should your Menu lean towards?");
+  for (const l of [/^Veggie/, /Family Friendly/, /Fit & Wholesome/, /Quick & Easy/, /Pescatarian/]) fireEvent.click(screen.getByRole("button", { name: l }));
+  expect(screen.getByRole("button", { name: /Pescatarian/ })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /High Protein/ })).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("button", { name: /High Protein/ })).toBeDisabled();
-  expect(select).toBeEnabled();
+});
+
+test("answers survive Back, Next and a reload until the Plan is saved", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.plan = null;
+  const first = renderPicker({ fakes });
+  await onStep(1, "What should your Menu lean towards?");
+  next();
+  await onStep(2, "How many are you cooking for?");
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "6" }));
+  next();
+  await onStep(3, "How do you eat?");
+  fireEvent.click(screen.getByRole("button", { name: /Flexitarian/ }));
+
+  // Reload on step 3: same step, same answers.
+  first.unmount();
+  renderPicker({ fakes });
+  await onStep(3, "How do you eat?");
+  expect(screen.getByRole("button", { name: /Flexitarian/ })).toHaveAttribute("aria-pressed", "true");
+  back();
+  await onStep(2, "How many are you cooking for?");
+  expect(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "6" })).toHaveAttribute("aria-checked", "true");
+  next();
+  await onStep(3, "How do you eat?");
+  expect(screen.getByRole("button", { name: /Flexitarian/ })).toHaveAttribute("aria-pressed", "true");
+  expect(fakes.store.plan).toBeNull();
+});
+
+test("'Nothing to avoid' clears the other answers and any of them clears it", async () => {
+  location.hash = "#/plan?step=4";
+  renderPicker({ noPlan: true });
+  await onStep(4, "Anything to avoid?");
+  const nothing = screen.getByRole("button", { name: "Nothing to avoid" });
+  const field = screen.getByLabelText("Ingredients you don't eat");
+  fireEvent.click(screen.getByRole("button", { name: "Milk" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pork" }));
+  fireEvent.click(nothing);
+  expect(nothing).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Milk" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "Pork" })).toHaveAttribute("aria-pressed", "false");
+  expect(field).toHaveValue("");
+
+  fireEvent.click(screen.getByRole("button", { name: "Eggs" }));
+  expect(nothing).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(nothing);
+  fireEvent.change(field, { target: { value: "liver" } });
+  expect(nothing).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(nothing);
+  fireEvent.click(screen.getByRole("button", { name: "Mushrooms" }));
+  expect(nothing).toHaveAttribute("aria-pressed", "false");
+  expect(field).toHaveValue("mushrooms");
+  // Tapping a quick chip again takes it back out of the list.
+  fireEvent.click(screen.getByRole("button", { name: "Mushrooms" }));
+  expect(field).toHaveValue("");
+});
+
+test("like and dislike are exclusive, and tapping the active one returns to neutral", async () => {
+  location.hash = "#/plan?step=5";
+  renderPicker({ noPlan: true });
+  await onStep(5, "Which cuisines?");
+  const like = screen.getByRole("button", { name: "Like Korean" });
+  const dislike = screen.getByRole("button", { name: "Dislike Korean" });
+  fireEvent.click(like);
+  expect(like).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(dislike);
+  expect(like).toHaveAttribute("aria-pressed", "false");
+  expect(dislike).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(dislike);
+  expect(dislike).toHaveAttribute("aria-pressed", "false");
+  expect(like).toHaveAttribute("aria-pressed", "false");
+
+  const t = { kind: "cuisine", option: "korean" } as const;
+  expect(setTaste(setTaste({ likes: [], dislikes: [] }, t, "like"), t, "dislike")).toEqual({ likes: [], dislikes: [t] });
+});
+
+test("the protein list follows the diet answer, and a diet change drops proteins it rules out", async () => {
+  // The saved Plan is flexitarian and dislikes lamb.
+  location.hash = "#/plan?step=6";
+  renderPicker();
+  await onStep(6, "Which proteins?");
+  const proteins = () =>
+    within(screen.getByRole("list", { name: "Proteins" }))
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector(".taste__label")?.textContent);
+  expect(proteins()).toContain("Lamb");
+  expect(screen.getByRole("button", { name: "Dislike Lamb" })).toHaveAttribute("aria-pressed", "true");
+
+  back();
+  await onStep(5, "Which cuisines?");
+  back();
+  await onStep(4, "Anything to avoid?");
+  back();
+  await onStep(3, "How do you eat?");
+  fireEvent.click(screen.getByRole("button", { name: /Vegetarian/ }));
+  next();
+  await onStep(4, "Anything to avoid?");
+  next();
+  await onStep(5, "Which cuisines?");
+  next();
+  await onStep(6, "Which proteins?");
+  expect(proteins()).toEqual(["Tofu", "Tempeh", "Beans & lentils"]);
+
+  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  await onStep(SUMMARY_STEP, "Your plan");
+  const summary = within(screen.getByRole("region", { name: "Plan summary" }));
+  expect(summary.getByText("Vegetarian")).toBeInTheDocument();
+  expect(summary.queryByText(/Lamb/)).not.toBeInTheDocument();
+});
+
+test("editing a saved Plan opens on the summary with every answer, and saves it", async () => {
+  const { fakes } = renderPicker();
+  await onStep(SUMMARY_STEP, "Your plan");
+  const summary = within(screen.getByRole("region", { name: "Plan summary" }));
+  expect(summary.getByText("3 meals for 2 people per week")).toBeInTheDocument();
+  expect(summary.getByText("6")).toBeInTheDocument();
+  expect(summary.getByText("Meat & Veggies, Quick & Easy")).toBeInTheDocument();
+  expect(summary.getByText("Flexitarian")).toBeInTheDocument();
+  expect(summary.getByText("Mexican, Bowls")).toBeInTheDocument();
+  expect(summary.getByText("Lamb")).toBeInTheDocument();
+  expect(summary.getByText("Peanuts, mushrooms")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^(Next|Skip)$/ })).not.toBeInTheDocument();
+
+  // "Change" goes to that step with the answer filled in.
+  fireEvent.click(summary.getByRole("link", { name: "Change avoid" }));
+  await onStep(4, "Anything to avoid?");
+  expect(screen.getByRole("button", { name: "Peanuts" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Mushrooms" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Soy" }));
+  location.hash = `#/plan?step=${SUMMARY_STEP}`;
+  await onStep(SUMMARY_STEP, "Your plan");
+
+  const saved = structuredClone(fakes.store.plan);
+  fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+  await waitFor(() => expect(location.hash).toBe("#/menu"));
+  expect(fakes.store.plan).toEqual({ ...saved, avoidAllergens: ["peanuts", "soy"] });
+});
+
+test("the nav link to the picker (no step) goes back to the summary and keeps the unsaved answers", async () => {
+  const fakes = createFakeAdapters();
+  const first = renderPicker({ fakes });
+  await onStep(SUMMARY_STEP, "Your plan");
+  location.hash = "#/plan?step=2";
+  await onStep(2, "How many are you cooking for?");
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Number of people" })).getByRole("radio", { name: "4" }));
+  location.hash = "#/plan";
+  await onStep(SUMMARY_STEP, "Your plan");
+  expect(screen.getByText("3 meals for 4 people per week")).toBeInTheDocument();
+  // And a reload there still has them.
+  first.unmount();
+  renderPicker({ fakes });
+  await onStep(SUMMARY_STEP, "Your plan");
+  expect(screen.getByText("3 meals for 4 people per week")).toBeInTheDocument();
+});
+
+test("a draft of another shape is dropped, not trusted", async () => {
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ plan: { preferences: ["veggie"] } }));
+  location.hash = "#/plan?step=5";
+  renderPicker();
+  await onStep(5, "Which cuisines?");
+  expect(screen.getByRole("button", { name: "Like Mexican" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("splits the avoid list on commas and lines", () => {

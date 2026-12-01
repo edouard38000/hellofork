@@ -4,6 +4,7 @@ import { SCREENS } from "../contract";
 
 // Hash routing (lifted from the earlier recipe-video project): the Phone companion only has to serve index.html, deep links still work.
 //   #/menu?week=2026-W49   #/recipe/r_7f3a?week=2026-W49   #/cook/r_7f3a?week=2026-W49   #/settings
+//   #/plan?step=3 (the Plan picker's step, 1-based; read with useStep, written with stepHref / goToStep)
 
 const IDS = new Set<ScreenId>(SCREENS.map((s) => s.id));
 const HOME: Route = { screen: "menu" };
@@ -64,4 +65,40 @@ export function useRoute(): Route {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   return route;
+}
+
+/** The `step` parameter of a hash ("#/plan?step=3" → 3); null when missing or not a whole number above 0. */
+export function parseStep(hash: string): number | null {
+  const query = hash.split("?")[1] ?? "";
+  const raw = new URLSearchParams(query).get("step");
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= 1 ? n : null;
+}
+
+/** The Plan picker at one step. */
+export function stepHref(step: number): string {
+  return `#/plan?step=${step}`;
+}
+
+/** Go to a Plan picker step; `replace` swaps the history entry (opening the picker on its first step). */
+export function goToStep(step: number, opts: { replace?: boolean } = {}) {
+  const target = stepHref(step);
+  if (opts.replace) {
+    history.replaceState(null, "", target);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  } else {
+    location.hash = target;
+  }
+}
+
+/** The current hash's `step` parameter, following hash changes. */
+export function useStep(): number | null {
+  const [step, setStep] = useState(() => parseStep(location.hash));
+  useEffect(() => {
+    const on = () => setStep(parseStep(location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return step;
 }

@@ -1,8 +1,10 @@
-/* The Plan picker (ticket #8), after a meal-kit service's plans page: preference cards, segmented plan size, a summary
-   panel. Tokens from src/styles.css. */
+/* The Plan picker (tickets #8, #58): one question per step, a progress bar, preference cards, segmented plan size,
+   like / dislike rows, a summary panel (a one-line summary at narrow widths) and sticky Back / Next.
+   Tokens from src/styles.css. */
 
 .plan {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   padding-bottom: 48px;
 }
@@ -11,14 +13,86 @@
     grid-template-columns: minmax(0, 1fr) 360px;
     align-items: start;
   }
+  .plan--last {
+    grid-template-columns: minmax(0, 720px);
+  }
+  .plan__progress,
+  .plan__nav {
+    grid-column: 1 / -1;
+  }
 }
 .plan__main {
   display: grid;
   gap: 40px;
 }
-.plan__main section {
+.plan__step {
   display: grid;
   gap: 16px;
+}
+
+.plan__progress {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+.plan__bar {
+  height: 8px;
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-sunk);
+  overflow: hidden;
+}
+.plan__bar span {
+  display: block;
+  height: 100%;
+  background: var(--hf-green);
+  border-radius: inherit;
+  transition: width 240ms var(--hf-ease-out);
+}
+.plan__count {
+  font-size: var(--hf-text-14);
+  color: var(--hf-muted);
+}
+
+/* Back / Next stay at the bottom of the window. */
+.plan__nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--hf-gutter));
+  padding: 12px var(--hf-gutter) calc(12px + var(--hf-safe-bottom));
+  background: var(--hf-surface);
+  box-shadow: 0 -1px 0 var(--hf-line);
+}
+.plan__nav-btns {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plan__back,
+.plan__next {
+  min-height: 52px;
+  min-width: 140px;
+  font-size: var(--hf-text-20);
+}
+/* Narrow widths: the one-line summary in the sticky bar replaces the side panel. */
+.plan__line {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plan__summary--side {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .plan__line {
+    display: none;
+  }
+  .plan__summary--side {
+    display: grid;
+  }
 }
 .plan__head h1 {
   font-size: var(--hf-text-40);
@@ -29,9 +103,9 @@
   margin-top: 8px;
 }
 .plan__main h2 {
-  font-size: var(--hf-text-24);
+  font-size: var(--hf-text-20);
 }
-.plan__main h3 {
+.plan__size h2 {
   font-size: var(--hf-text-16);
   margin-bottom: 10px;
 }
@@ -83,6 +157,9 @@
   background: var(--hf-green);
   color: #fff;
   box-shadow: none;
+}
+.pref__tick--round {
+  border-radius: 50%;
 }
 .pref__label {
   font: 700 var(--hf-text-20) / 1.2 var(--hf-font-display);
@@ -193,4 +270,67 @@
 .plan__save {
   min-height: 56px;
   font-size: var(--hf-text-20);
+}
+.plan__edit {
+  margin-left: 10px;
+  font-weight: 400;
+  font-size: var(--hf-text-14);
+}
+
+/* Like / dislike rows: neutral, liked (green) or disliked (red), one at a time. */
+.tastes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.taste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 8px;
+  background: var(--hf-surface);
+  box-shadow: inset 0 0 0 1.5px var(--hf-line-strong);
+}
+.taste[data-state="like"] {
+  background: var(--hf-green-soft);
+  box-shadow: inset 0 0 0 2px var(--hf-green);
+}
+.taste[data-state="dislike"] {
+  background: var(--hf-red-soft);
+  box-shadow: inset 0 0 0 2px var(--hf-red);
+}
+.taste__label {
+  font: 600 var(--hf-text-20) / 1.2 var(--hf-font-display);
+}
+.taste__btns {
+  display: flex;
+  gap: 6px;
+}
+.taste__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hf-line-strong);
+  border-radius: var(--hf-radius-pill);
+  background: var(--hf-bg);
+  color: var(--hf-dark);
+  font: 600 var(--hf-text-14) / 1 var(--hf-font-body);
+}
+.taste__btn--like[aria-pressed="true"] {
+  background: var(--hf-green);
+  border-color: var(--hf-green);
+  color: #fff;
+}
+.taste__btn--dislike[aria-pressed="true"] {
+  background: var(--hf-red);
+  border-color: var(--hf-red);
+  color: #fff;
 }
