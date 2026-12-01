@@ -2,7 +2,7 @@
 // ingredients and colours), and every ingredient shows an icon from the bundled Noto Emoji set (Apache-2.0,
 // src/assets/icons/LICENSE; tofu and tempeh are drawn for HelloFork in its style, ticket #141). Both are local files: no photo, no network call. Which icon a food word gets is the
 // core's job (crates/hellofork-core/src/pictures.rs); the screens only draw the names it sends.
-import type { DishPicture as DishPictureData } from "../contract";
+import type { DishPicture as DishPictureData, StepPicture as StepPictureData } from "../contract";
 
 const FILES = import.meta.glob<string>("../assets/icons/*.svg", { eager: true, query: "?url", import: "default" });
 
@@ -87,3 +87,63 @@ export function DishPicture({ picture, alt, className }: { picture: DishPictureD
     </svg>
   );
 }
+
+// ticket #148: Step pictures.
+// A step's small picture beside its text, drawn from the StepPicture the core decides from the step's words
+// (crates/hellofork-core/src/pictures.rs, `step_picture`): the tool large, its mark (fire, steam, timer, a knife,
+// a spoon) in the top corner and up to three of the step's ingredients along the bottom; a step that serves the dish
+// shows the dish's own picture; a step without a tool shows its ingredients. Decorative, since the step's text says
+// the same.
+const STEP = 96;
+
+export function StepPicture({
+  picture,
+  dish,
+  className,
+}: {
+  picture: StepPictureData | null | undefined;
+  dish: DishPictureData | null | undefined;
+  className?: string;
+}) {
+  if (!picture) return null;
+  const cls = `step-picture step-picture--${picture.kind}${className ? ` ${className}` : ""}`;
+  if (picture.kind === "dish") {
+    return (
+      <span className={cls} aria-hidden="true">
+        <DishPicture picture={dish} alt="" />
+      </span>
+    );
+  }
+  const ingredients = picture.ingredients.slice(0, 3);
+  if (picture.kind === "ingredients") {
+    // One ingredient fills the tile; two or three sit side by side, a little overlapping.
+    const size = ingredients.length > 1 ? 44 : 64;
+    const step = ingredients.length > 1 ? (STEP - 12 - size) / (ingredients.length - 1) : 0;
+    const x0 = ingredients.length > 1 ? 6 : (STEP - size) / 2;
+    return (
+      <svg className={cls} viewBox={`0 0 ${STEP} ${STEP}`} aria-hidden="true" focusable="false">
+        {ingredients.map((name, i) => (
+          <image
+            key={`${i}-${name}`}
+            href={iconUrl(name)}
+            x={x0 + i * step}
+            y={(STEP - size) / 2 + (ingredients.length > 1 ? (i % 2 ? 8 : -8) : 0)}
+            width={size}
+            height={size}
+          />
+        ))}
+      </svg>
+    );
+  }
+  const small = 30;
+  return (
+    <svg className={cls} viewBox={`0 0 ${STEP} ${STEP}`} aria-hidden="true" focusable="false">
+      <image href={iconUrl(picture.tool)} x={10} y={ingredients.length ? 6 : 14} width={68} height={68} />
+      {picture.mark ? <image href={iconUrl(picture.mark)} x={STEP - 36} y={2} width={34} height={34} /> : null}
+      {ingredients.map((name, i) => (
+        <image key={`${i}-${name}`} href={iconUrl(name)} x={STEP - 4 - small * (ingredients.length - i)} y={STEP - small - 2} width={small} height={small} />
+      ))}
+    </svg>
+  );
+}
+// end ticket #148

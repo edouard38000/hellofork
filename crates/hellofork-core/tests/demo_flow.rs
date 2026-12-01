@@ -254,6 +254,12 @@ async fn the_demo_flow_on_a_clean_data_folder_with_no_agent() {
         // The demo recipe with the core's own nutrition (ticket #105), the same computation as an Agent's.
         let mut source = source.clone();
         hellofork_core::nutrition::derive(&mut source);
+        // ticket #148: and each step's picture, which the core adds on every read.
+        let ingredients = source.ingredients.clone();
+        for s in &mut source.steps {
+            s.picture = hellofork_core::pictures::step_picture(s, &ingredients);
+        }
+        // end ticket #148
         assert_eq!(recipe.draft, source, "{step}: the demo recipe, as checked");
         assert!(
             !recipe.draft.allergens.contains(&Allergen::Peanuts),

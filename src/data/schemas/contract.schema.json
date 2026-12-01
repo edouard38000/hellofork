@@ -3611,6 +3611,17 @@
             },
             "type": "array"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StepPicture"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step's picture (ticket #148), worked out by the core on each read; absent when the step names neither a tool nor a known ingredient."
+          },
           "text": {
             "description": "Plain text, no markdown; name the ingredients as the ingredient list does.",
             "type": "string"
@@ -3638,6 +3649,77 @@
           "ingredientIds"
         ],
         "type": "object"
+      },
+      "StepPicture": {
+        "description": "A Step's picture, drawn by the screens from what the core decides here (`crate::pictures::step_picture`): the tool\nor action the step names, drawn largest, with up to 3 of the step's own ingredients in or beside it. Worked out\nfrom the step's title, text and `ingredientIds` with no Agent call and no network, so the same Step always draws\nthe same picture. A step that names neither a tool nor a known ingredient has none (never the generic jar).",
+        "oneOf": [
+          {
+            "description": "A tool (\"frying_pan\", \"pot\", \"oven\", \"cutting_board\"…, an icon name from the bundled set) drawn largest,\nwith the step's ingredients in or beside it.",
+            "properties": {
+              "ingredients": {
+                "description": "Up to 3 icon names of the step's own ingredients: proteins first, flavours last.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "tool",
+                "type": "string"
+              },
+              "mark": {
+                "description": "A small icon on the tool's corner for the action (\"knife\" on the board, \"fire\" for a sear, \"steam\" for\na steamer, \"timer\" to rest or marinate, \"spoon\" to stir), or `null`.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tool": {
+                "description": "The tool's icon name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tool",
+              "ingredients"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A step that names ingredients but no tool (\"Season to taste\"): just those ingredients' icons, 1 to 3.",
+            "properties": {
+              "ingredients": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "ingredients",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ingredients"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A \"Serve\" or \"Plate\" step: the screens draw the Recipe's own Dish picture.",
+            "properties": {
+              "kind": {
+                "const": "dish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "Unit": {
         "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
@@ -4700,6 +4782,17 @@
             },
             "type": "array"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StepPicture"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step's picture (ticket #148), worked out by the core on each read; absent when the step names neither a tool nor a known ingredient."
+          },
           "text": {
             "description": "Plain text, no markdown; name the ingredients as the ingredient list does.",
             "type": "string"
@@ -4727,6 +4820,77 @@
           "ingredientIds"
         ],
         "type": "object"
+      },
+      "StepPicture": {
+        "description": "A Step's picture, drawn by the screens from what the core decides here (`crate::pictures::step_picture`): the tool\nor action the step names, drawn largest, with up to 3 of the step's own ingredients in or beside it. Worked out\nfrom the step's title, text and `ingredientIds` with no Agent call and no network, so the same Step always draws\nthe same picture. A step that names neither a tool nor a known ingredient has none (never the generic jar).",
+        "oneOf": [
+          {
+            "description": "A tool (\"frying_pan\", \"pot\", \"oven\", \"cutting_board\"…, an icon name from the bundled set) drawn largest,\nwith the step's ingredients in or beside it.",
+            "properties": {
+              "ingredients": {
+                "description": "Up to 3 icon names of the step's own ingredients: proteins first, flavours last.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "tool",
+                "type": "string"
+              },
+              "mark": {
+                "description": "A small icon on the tool's corner for the action (\"knife\" on the board, \"fire\" for a sear, \"steam\" for\na steamer, \"timer\" to rest or marinate, \"spoon\" to stir), or `null`.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tool": {
+                "description": "The tool's icon name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tool",
+              "ingredients"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A step that names ingredients but no tool (\"Season to taste\"): just those ingredients' icons, 1 to 3.",
+            "properties": {
+              "ingredients": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "const": "ingredients",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ingredients"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A \"Serve\" or \"Plate\" step: the screens draw the Recipe's own Dish picture.",
+            "properties": {
+              "kind": {
+                "const": "dish",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "Unit": {
         "description": "US kitchen units. `count` is a whole item (\"2 count\" bell peppers); `to_taste` has no amount.",
@@ -5339,6 +5503,79 @@
     },
     "title": "SettingsPatch",
     "type": "object"
+  },
+  "StepPicture": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A Step's picture, drawn by the screens from what the core decides here (`crate::pictures::step_picture`): the tool\nor action the step names, drawn largest, with up to 3 of the step's own ingredients in or beside it. Worked out\nfrom the step's title, text and `ingredientIds` with no Agent call and no network, so the same Step always draws\nthe same picture. A step that names neither a tool nor a known ingredient has none (never the generic jar).",
+    "oneOf": [
+      {
+        "description": "A tool (\"frying_pan\", \"pot\", \"oven\", \"cutting_board\"…, an icon name from the bundled set) drawn largest,\nwith the step's ingredients in or beside it.",
+        "properties": {
+          "ingredients": {
+            "description": "Up to 3 icon names of the step's own ingredients: proteins first, flavours last.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "const": "tool",
+            "type": "string"
+          },
+          "mark": {
+            "description": "A small icon on the tool's corner for the action (\"knife\" on the board, \"fire\" for a sear, \"steam\" for\na steamer, \"timer\" to rest or marinate, \"spoon\" to stir), or `null`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "description": "The tool's icon name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "tool",
+          "ingredients"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A step that names ingredients but no tool (\"Season to taste\"): just those ingredients' icons, 1 to 3.",
+        "properties": {
+          "ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "const": "ingredients",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ingredients"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "A \"Serve\" or \"Plate\" step: the screens draw the Recipe's own Dish picture.",
+        "properties": {
+          "kind": {
+            "const": "dish",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "StepPicture"
   },
   "Store": {
     "$defs": {

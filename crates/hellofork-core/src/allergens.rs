@@ -675,13 +675,23 @@ fn sorted(it: impl IntoIterator<Item = Allergen>) -> Vec<Allergen> {
 /// A name as normalised words: lowercase, accents folded ("crème" → "creme"), split on anything not a letter or
 /// digit, each word made singular ([`singular`]).
 pub fn words(s: &str) -> Vec<String> {
+    words_as_written(s)
+        .iter()
+        .map(String::as_str)
+        .map(singular)
+        .collect()
+}
+
+/// [`words`] without making each word singular (ticket #148): how a step's verbs are read, so "lemon slices" or
+/// "fries" are never the action "slice" or "fry".
+pub fn words_as_written(s: &str) -> Vec<String> {
     s.to_lowercase()
         .chars()
         .map(fold)
         .collect::<String>()
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|w| !w.is_empty())
-        .map(singular)
+        .map(str::to_string)
         .collect()
 }
 

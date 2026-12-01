@@ -66,9 +66,10 @@ pub fn contract() -> Value {
         all.insert(name.to_string(), s);
     };
     add("Plan", schema::<Plan>());
-    add("Recipe", schema::<Recipe>());
+    // ticket #148: the Recipes the core hands the screens carry Step pictures.
+    add("Recipe", with_step_picture(schema::<Recipe>()));
     add("RecipeDraft", schema::<RecipeDraft>());
-    add("ScaledRecipe", schema::<ScaledRecipe>());
+    add("ScaledRecipe", with_step_picture(schema::<ScaledRecipe>()));
     add("RecipeCard", schema::<RecipeCard>());
     add("MenuDraft", schema::<MenuDraft>());
     add("Menu", schema::<Menu>());
@@ -92,5 +93,37 @@ pub fn contract() -> Value {
     // Ticket #108: the Cookbook and Ratings.
     add("CookbookStatus", schema::<CookbookStatus>());
     add("CookbookEntry", schema::<CookbookEntry>());
+    // ticket #148: Step pictures.
+    add("StepPicture", schema::<StepPicture>());
     Value::Object(all)
 }
+
+// ----- ticket #148: Step pictures
+/// `schema` (a [`Recipe`] or [`ScaledRecipe`]) with `Step.picture` added. The field is set by the core and never part
+/// of what the Agent returns, so the derived schemas leave it out (`#[schemars(skip)]`, which keeps it out of the
+/// schema the Agent is shown); the screens' contract has it, so the shared fixtures are checked against its shape.
+fn with_step_picture(mut schema_value: Value) -> Value {
+    let mut picture = schema::<StepPicture>();
+    if let Some(p) = picture.as_object_mut() {
+        p.remove("$schema");
+        p.remove("title");
+    }
+    if let Some(defs) = schema_value.get_mut("$defs").and_then(Value::as_object_mut) {
+        if let Some(props) = defs
+            .get_mut("Step")
+            .and_then(|s| s.get_mut("properties"))
+            .and_then(Value::as_object_mut)
+        {
+            props.insert(
+                "picture".into(),
+                serde_json::json!({
+                    "description": "The step's picture (ticket #148), worked out by the core on each read; absent when the step names neither a tool nor a known ingredient.",
+                    "anyOf": [{ "$ref": "#/$defs/StepPicture" }, { "type": "null" }]
+                }),
+            );
+        }
+        defs.insert("StepPicture".into(), picture);
+    }
+    schema_value
+}
+// ----- end ticket #148

@@ -15,7 +15,7 @@ import { StarRating } from "../../components/Cookbook/StarRating";
 import { RecipeShare } from "../../components/Share/RecipeShare";
 import { Icon } from "../../ui/Icon";
 import { AppBar, ErrorState, Spinner } from "../../ui/components";
-import { DishPicture } from "../../ui/pictures";
+import { DishPicture, StepPicture } from "../../ui/pictures";
 import { AllergenBadges, Glyph, IngredientLists, NutritionTable, RecipeMeta, StepText, WritingNote, stepIngredients, useRecipe } from "./recipeShared";
 import { SimilarRecipes } from "./SimilarRecipes";
 import "./recipe.css";
@@ -156,6 +156,8 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
                   </span>
                 ) : null}
               </div>
+              {/* ticket #148: the step's picture, small beside it; nothing for a step without one. */}
+              <StepPicture picture={s.picture} dish={recipe.picture} className="rx-step__picture" />
             </li>
           ))}
         </ol>

@@ -358,6 +358,12 @@ async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
         .unwrap();
     let mut source = source.clone();
     hellofork_core::nutrition::derive(&mut source);
+    // ticket #148: and each step's picture, which the core adds on every read.
+    let ingredients = source.ingredients.clone();
+    for s in &mut source.steps {
+        s.picture = hellofork_core::pictures::step_picture(s, &ingredients);
+    }
+    // end ticket #148
     assert_eq!(written.draft, source);
     assert_eq!(
         written.origin,

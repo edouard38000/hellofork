@@ -69,6 +69,10 @@ _Avoid_: delivered, paid, completed
 The drawn card that stands for a dish wherever the reference site shows a photo: its main ingredients' icons on a plate, in the dish's own colours. The core draws it from the recipe's own words, so the same recipe always looks the same.
 _Avoid_: photo, image, thumbnail
 
+**Step picture**:
+The small drawing beside a cooking step: the tool the step uses (pan, pot, oven, cutting board, bowl, whisk, grill) with a mark for what it does (fire, steam, a timer, a knife, a spoon) and up to three of the step's ingredients; the Dish picture for the step that serves the dish; the step's ingredients alone when it names no tool. The core decides it from the step's first cooking verb, title first, with no Agent call, so the same step always gets the same picture.
+_Avoid_: step image, step photo, step icon
+
 **Ingredient icon**:
 The small picture next to an ingredient's name, from the bundled Noto Emoji set (tofu and tempeh, which Noto lacks, are drawn for HelloFork in its style); a generic jar for a food HelloFork doesn't know.
 _Avoid_: thumbnail, emoji

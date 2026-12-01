@@ -16,11 +16,17 @@
 //!   non-Pantry protein, vegetable, starch) when its words name no food. The store gives a card whose Recipe is
 //!   written the Recipe's picture, so a card and its Recipe always match, and the same Recipe always draws the
 //!   same picture.
+//! - [`step_picture`] (ticket #148): a Step → its [`StepPicture`]: the tool or action the step names (read with
+//!   [`ACTIONS`]: the step title first, then its text, the first one found winning), drawn largest, with up to
+//!   [`MAX_STEP_INGREDIENTS`] of the step's own ingredients; the Recipe's Dish picture for a "Serve" step; the
+//!   ingredients alone when no tool is named; nothing when neither is.
 
 use std::collections::BTreeMap;
 
-use crate::allergens::words;
-use crate::types::{DishPicture, Ingredient, Recipe, RecipeCard, RecipeDraft, Unit};
+use crate::allergens::{words, words_as_written};
+use crate::types::{
+    DishPicture, Ingredient, Recipe, RecipeCard, RecipeDraft, Step, StepPicture, Unit,
+};
 
 /// The icon of an ingredient the table doesn't know: a jar.
 pub const GENERIC: &str = "jar";
@@ -39,6 +45,8 @@ pub enum Role {
     Side,
     /// Garlic, herbs, citrus, spices, sauces and the like: on the plate only when there's room.
     Flavour,
+    /// A cooking tool or the mark of an action (ticket #148): only ever on a Step picture, never a food.
+    Tool,
 }
 
 /// Where a bundled icon's drawing comes from.
@@ -46,7 +54,8 @@ pub enum Role {
 pub enum Source {
     /// A Noto Emoji file, `emoji_u<codepoint>.svg` (Apache-2.0).
     Noto(&'static str),
-    /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh).
+    /// Drawn for HelloFork in Noto's style, for a food Noto has no emoji for (ticket #141: tofu, tempeh), or a
+    /// cooking tool it has none for (ticket #148: oven, cutting board, whisk, grill).
     Drawn,
 }
 
@@ -78,7 +87,7 @@ const fn drawn(name: &'static str, colour: &'static str, role: Role) -> Icon {
     }
 }
 
-use Role::{Dish, Flavour, Protein, Side};
+use Role::{Dish, Flavour, Protein, Side, Tool};
 
 /// Every bundled icon. A test checks each has its file in `src/assets/icons/`, and each file is listed here.
 pub const ICONS: &[Icon] = &[
@@ -162,6 +171,20 @@ pub const ICONS: &[Icon] = &[
     entry("sauce", "1fad7", "#a9773f", Flavour),
     entry("water", "1f4a7", "#5ab0e6", Flavour),
     entry("jar", "1fad9", "#b8c6cc", Flavour),
+    // ------------------------------------------------------------ Tools and actions (ticket #148: Step pictures)
+    // The frying pan is Noto's pan with its egg taken out, the pot Noto's pot of food with water in it instead.
+    entry("frying_pan", "1f373", "#6c6d6f", Tool),
+    entry("pot", "1f372", "#6a6e70", Tool),
+    entry("bowl", "1f963", "#64b5f6", Tool),
+    entry("knife", "1f52a", "#b0b0b0", Tool),
+    entry("spoon", "1f944", "#bdbdbd", Tool),
+    entry("fire", "1f525", "#ff7043", Tool),
+    entry("steam", "1f4a8", "#b3e0f2", Tool),
+    entry("timer", "23f2", "#b2dfe6", Tool),
+    drawn("oven", "#dadce0", Tool),
+    drawn("cutting_board", "#dda263", Tool),
+    drawn("whisk", "#90a4ae", Tool),
+    drawn("grill", "#37474f", Tool),
 ];
 
 /// Ingredient and dish phrases → icon names. A longer phrase wins over the words inside it ("peanut butter" is
@@ -801,7 +824,7 @@ fn dish_with(
         Some(Dish) if in_title => 0,
         Some(Protein) => 2,
         Some(Dish) | Some(Side) | None => 3,
-        Some(Flavour) => 4,
+        Some(Flavour) | Some(Tool) => 4,
     };
     for name in named_on_a_dish(title) {
         add(&mut ranked, role_rank(name, true), name);
@@ -882,7 +905,7 @@ pub fn dress_card(card: &mut RecipeCard) {
     card.picture = dish(&card.title, &card.subtitle, &card.main_protein);
 }
 
-/// A Recipe's picture and ingredient icons, worked out now.
+/// A Recipe's picture, ingredient icons and Step pictures, worked out now.
 pub fn dress_recipe(recipe: &mut Recipe) {
     let d = &recipe.draft;
     recipe.picture = recipe_picture(d);
@@ -891,7 +914,321 @@ pub fn dress_recipe(recipe: &mut Recipe) {
         .iter()
         .map(|i| (i.id.clone(), icon(&i.name).to_string()))
         .collect::<BTreeMap<_, _>>();
+    // ticket #148: each step's picture.
+    let pictures: Vec<Option<StepPicture>> = d
+        .steps
+        .iter()
+        .map(|s| step_picture(s, &d.ingredients))
+        .collect();
+    for (step, picture) in recipe.draft.steps.iter_mut().zip(pictures) {
+        step.picture = picture;
+    }
 }
+
+// ----- ticket #148: Step pictures
+
+/// A step's ingredients on its picture, at most.
+pub const MAX_STEP_INGREDIENTS: usize = 3;
+
+/// The shallow pan: Noto's shallow pan of food, which is also the stir-fry dish icon.
+const SHALLOW_PAN: &str = "stir_fry";
+
+/// What a word of a step names: a tool (an icon name), with a small mark for the action, or the dish itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Tool(&'static str, Option<&'static str>),
+    /// "Serve", "Plate": the Recipe's Dish picture.
+    Dish,
+    /// A phrase that only looks like an action ("brown sugar", "the rest of"): read past it.
+    Not,
+}
+
+use Action::{Dish as Served, Not, Tool as Uses};
+
+const PAN: Action = Uses("frying_pan", None);
+const SEAR: Action = Uses("frying_pan", Some("fire"));
+const SHALLOW: Action = Uses(SHALLOW_PAN, None);
+const POT: Action = Uses("pot", None);
+const STEAMER: Action = Uses("pot", Some("steam"));
+const OVEN: Action = Uses("oven", None);
+const GRILL: Action = Uses("grill", None);
+const BOARD: Action = Uses("cutting_board", Some("knife"));
+const REST: Action = Uses("cutting_board", Some("timer"));
+const BOWL: Action = Uses("bowl", None);
+const STIR: Action = Uses("bowl", Some("spoon"));
+const MARINATE: Action = Uses("bowl", Some("timer"));
+const WHISK: Action = Uses("whisk", None);
+
+/// Cooking verbs and the tools steps name → what the Step picture draws. Read with the ingredient table's word
+/// normalisation, but words kept as written ([`words_as_written`]: lowercased, accents dropped, not made singular),
+/// the longest phrase at each word; verbs only in their plain form ("Sear the chicken"), since a step's "seared",
+/// "chopped", "diced" or "slices" mostly describe an ingredient ("diced tomatoes", "lemon slices").
+pub const ACTIONS: &[(&str, Action)] = &[
+    // ------------------------------------------------------------ Frying pan
+    ("sear", SEAR),
+    ("char", SEAR),
+    ("blacken", SEAR),
+    ("fry", PAN),
+    ("pan fry", PAN),
+    ("pan sear", SEAR),
+    ("saute", PAN),
+    ("brown", PAN),
+    ("crisp", PAN),
+    ("caramelize", PAN),
+    ("caramelise", PAN),
+    ("melt", PAN),
+    ("sizzle", PAN),
+    ("pan", PAN),
+    ("pans", PAN),
+    ("skillet", PAN),
+    ("skillets", PAN),
+    ("frying pan", PAN),
+    ("saute pan", PAN),
+    ("griddle", PAN),
+    ("oven safe", PAN),
+    ("ovenproof", PAN),
+    ("ovenproof pan", PAN),
+    // ------------------------------------------------------------ Shallow pan
+    ("stir fry", SHALLOW),
+    ("braise", SHALLOW),
+    ("wok", SHALLOW),
+    // ------------------------------------------------------------ Pot
+    ("boil", POT),
+    ("simmer", POT),
+    ("blanch", POT),
+    ("poach", POT),
+    ("drain", POT),
+    ("pot", POT),
+    ("pots", POT),
+    ("saucepan", POT),
+    ("saucepans", POT),
+    ("stockpot", POT),
+    ("dutch oven", POT),
+    ("steam", STEAMER),
+    ("steamer", STEAMER),
+    // ------------------------------------------------------------ Oven or sheet pan
+    ("roast", OVEN),
+    ("bake", OVEN),
+    ("broil", OVEN),
+    ("preheat", OVEN),
+    ("oven", OVEN),
+    ("broiler", OVEN),
+    ("sheet pan", OVEN),
+    ("sheet pans", OVEN),
+    ("baking sheet", OVEN),
+    ("baking sheets", OVEN),
+    ("baking dish", OVEN),
+    ("baking pan", OVEN),
+    ("cake pan", OVEN),
+    ("loaf pan", OVEN),
+    ("roasting pan", OVEN),
+    ("grill pan", GRILL),
+    // ------------------------------------------------------------ Grill
+    ("grill", GRILL),
+    ("barbecue", GRILL),
+    ("bbq", GRILL),
+    // ------------------------------------------------------------ Knife and board
+    ("chop", BOARD),
+    ("dice", BOARD),
+    ("slice", BOARD),
+    ("mince", BOARD),
+    ("cut", BOARD),
+    ("halve", BOARD),
+    ("julienne", BOARD),
+    ("peel", BOARD),
+    ("trim", BOARD),
+    ("carve", BOARD),
+    ("grate", BOARD),
+    ("shred", BOARD),
+    ("cutting board", BOARD),
+    ("rest", REST),
+    // ------------------------------------------------------------ Bowl
+    ("mix", STIR),
+    ("stir", STIR),
+    ("fold", STIR),
+    ("combine", BOWL),
+    ("toss", BOWL),
+    ("mash", BOWL),
+    ("coat", BOWL),
+    ("dress", BOWL),
+    ("bowl", BOWL),
+    ("bowls", BOWL),
+    ("marinate", MARINATE),
+    // ------------------------------------------------------------ Whisk
+    ("whisk", WHISK),
+    ("beat", WHISK),
+    ("emulsify", WHISK),
+    // ------------------------------------------------------------ Plate: the dish itself
+    ("serve", Served),
+    ("plate", Served),
+    ("garnish", Served),
+    ("assemble", Served),
+    ("build", Served),
+    // ------------------------------------------------------------ Not actions
+    ("brown sugar", Not),
+    ("brown rice", Not),
+    ("brown butter", PAN),
+    ("rest of", Not),
+    ("cut of", Not),
+    ("cut side", Not),
+    ("crisp tender", Not),
+    ("to serve", Not),
+    ("for serving", Not),
+    ("for garnish", Not),
+    ("to garnish", Not),
+];
+
+/// Verbs that say little on their own ("Heat oil in a large pan", "Preheat the grill", "Cook the orzo in a pot"):
+/// the step's picture is the tool named within the next [`LOOK_AHEAD`] words, else this default (the oven for
+/// "preheat"; for "heat" and "cook", whatever the step names next).
+const VAGUE: &[(&str, Option<Action>)] = &[("preheat", Some(OVEN)), ("heat", None), ("cook", None)];
+const LOOK_AHEAD: usize = 10;
+
+/// The tool nouns among [`ACTIONS`]: what a [`VAGUE`] verb looks ahead for.
+const TOOL_NOUNS: &[&str] = &[
+    "pan",
+    "pans",
+    "skillet",
+    "skillets",
+    "frying pan",
+    "saute pan",
+    "griddle",
+    "ovenproof pan",
+    "wok",
+    "pot",
+    "pots",
+    "saucepan",
+    "saucepans",
+    "stockpot",
+    "dutch oven",
+    "steamer",
+    "oven",
+    "broiler",
+    "sheet pan",
+    "sheet pans",
+    "baking sheet",
+    "baking sheets",
+    "baking dish",
+    "baking pan",
+    "roasting pan",
+    "grill pan",
+    "grill",
+    "bowl",
+    "bowls",
+    "cutting board",
+];
+
+/// Words that name an action only in a step's title: in its text they're mostly something else ("the rest of the
+/// sauce", "build up", "on a plate").
+const TITLE_ONLY: &[&str] = &["rest", "plate", "build", "assemble"];
+
+/// [`ACTIONS`] read once, longest phrase first.
+fn action_phrases() -> &'static [(Vec<String>, Action)] {
+    use std::sync::LazyLock;
+    static PHRASES: LazyLock<Vec<(Vec<String>, Action)>> = LazyLock::new(|| {
+        let mut all: Vec<(Vec<String>, Action)> = ACTIONS
+            .iter()
+            .map(|(p, a)| (words_as_written(p), *a))
+            .collect();
+        all.sort_by_key(|(w, _)| std::cmp::Reverse(w.len()));
+        all
+    });
+    &PHRASES
+}
+
+/// The phrase of [`ACTIONS`] at `toks[i]`, the longest one; title-only words count only in a title.
+fn phrase_at(toks: &[String], i: usize, in_title: bool) -> Option<&'static (Vec<String>, Action)> {
+    action_phrases().iter().find(|(w, _)| {
+        toks[i..].starts_with(w.as_slice())
+            && (in_title || w.len() > 1 || !TITLE_ONLY.contains(&w[0].as_str()))
+    })
+}
+
+/// The tool a [`VAGUE`] verb at `toks[at]` names within the next [`LOOK_AHEAD`] words.
+fn tool_after(toks: &[String], at: usize) -> Option<Action> {
+    (at + 1..toks.len().min(at + 1 + LOOK_AHEAD)).find_map(|j| {
+        phrase_at(toks, j, false)
+            .filter(|(w, _)| TOOL_NOUNS.contains(&w.join(" ").as_str()))
+            .map(|(_, a)| *a)
+    })
+}
+
+/// The first action `text` names, reading left to right, the longest phrase at each word.
+fn first_action(text: &str, in_title: bool) -> Option<Action> {
+    let toks = words_as_written(text);
+    let mut i = 0;
+    while i < toks.len() {
+        if let Some((_, default)) = VAGUE.iter().find(|(v, _)| toks[i] == *v) {
+            if let Some(tool) = tool_after(&toks, i).or(*default) {
+                return Some(tool);
+            }
+            i += 1;
+            continue;
+        }
+        let hit = phrase_at(&toks, i, in_title);
+        match hit {
+            Some((_, Not)) | None => {
+                i += hit.map_or(1, |(w, _)| w.len());
+            }
+            Some((_, action)) => return Some(*action),
+        }
+    }
+    None
+}
+
+/// The action a step names: its title's first, else its text's first.
+pub fn step_action(step: &Step) -> Option<Action> {
+    step.title
+        .as_deref()
+        .and_then(|t| first_action(t, true))
+        .or_else(|| first_action(&step.text, false))
+}
+
+/// The icons of a step's own ingredients (its `ingredient_ids`) on its picture: proteins first, then sides, then
+/// flavours, each group non-Pantry first and in the step's order; never the generic jar; at most
+/// [`MAX_STEP_INGREDIENTS`].
+fn step_ingredients(step: &Step, ingredients: &[Ingredient]) -> Vec<String> {
+    let mut found: Vec<(u8, bool, usize, &'static str)> = step
+        .ingredient_ids
+        .iter()
+        .filter_map(|id| ingredients.iter().find(|i| i.id == *id))
+        .enumerate()
+        .filter_map(|(at, i)| {
+            let name = known_icon(&i.name).filter(|n| *n != GENERIC)?;
+            let rank = match role(name) {
+                Some(Protein) => 0,
+                Some(Dish) | Some(Side) | None => 1,
+                Some(Flavour) | Some(Tool) => 2,
+            };
+            Some((rank, i.pantry, at, name))
+        })
+        .collect();
+    found.sort_by_key(|(rank, pantry, at, _)| (*rank, *pantry, *at));
+    let mut out: Vec<String> = Vec::new();
+    for (_, _, _, name) in found {
+        if out.len() < MAX_STEP_INGREDIENTS && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+    }
+    out
+}
+
+/// A step's picture, from its title, text and `ingredient_ids` (see the module docs). The same step always gives the
+/// same picture.
+pub fn step_picture(step: &Step, ingredients: &[Ingredient]) -> Option<StepPicture> {
+    let shown = step_ingredients(step, ingredients);
+    match step_action(step) {
+        Some(Served) => Some(StepPicture::Dish),
+        Some(Uses(tool, mark)) => Some(StepPicture::Tool {
+            tool: tool.to_string(),
+            mark: mark.map(str::to_string),
+            ingredients: shown,
+        }),
+        Some(Not) | None if shown.is_empty() => None,
+        Some(Not) | None => Some(StepPicture::Ingredients { ingredients: shown }),
+    }
+}
+// ----- end ticket #148
 
 /// `a` moved `t` of the way to `b` (0 = a, 1 = b), both "#rrggbb".
 fn mix(a: &str, b: &str, t: f64) -> String {

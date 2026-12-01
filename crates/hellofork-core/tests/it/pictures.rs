@@ -256,7 +256,12 @@ fn expected() -> Value {
             pictures::dress_recipe(r);
             (
                 r.id.clone(),
-                json!({"picture": r.picture, "ingredientIcons": r.ingredient_icons}),
+                json!({
+                    "picture": r.picture,
+                    "ingredientIcons": r.ingredient_icons,
+                    // ticket #148: each step's picture.
+                    "stepPictures": r.draft.steps.iter().map(|s| &s.picture).collect::<Vec<_>>(),
+                }),
             )
         })
         .collect();
@@ -292,6 +297,18 @@ fn the_fixtures_hold_the_cores_pictures() {
         assert_eq!(
             r["ingredientIcons"], want["recipes"][id]["ingredientIcons"],
             "recipes.json {id}"
+        );
+        // ticket #148: the fixture steps hold the core's Step pictures (absent on a step with none).
+        let steps: Vec<Value> = r["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.get("picture").cloned().unwrap_or(Value::Null))
+            .collect();
+        assert_eq!(
+            Value::Array(steps),
+            want["recipes"][id]["stepPictures"],
+            "recipes.json {id} steps"
         );
     }
     let week_box: Value = fixture("box.json");

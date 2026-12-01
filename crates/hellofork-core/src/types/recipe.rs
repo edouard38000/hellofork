@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::BTreeMap;
 
-use super::{AgentKind, Allergen, DishPicture, Preference, RecipeId, Timestamp};
+use super::{AgentKind, Allergen, DishPicture, Preference, RecipeId, StepPicture, Timestamp};
 
 /// US kitchen units. `count` is a whole item ("2 count" bell peppers); `to_taste` has no amount.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -111,6 +111,16 @@ pub struct Step {
     pub ingredient_ids: Vec<String>,
     /// A timer cook mode offers for this step, in minutes.
     pub timer_minutes: Option<f64>,
+    // ----- ticket #148
+    /// The step's picture: the tool or action it names with its ingredients, the Recipe's Dish picture for a
+    /// "Serve" step, or `None` when it names neither. Worked out again by the core on each read
+    /// (`crate::pictures::step_picture`), like the Recipe's own picture, so Recipes saved before ticket #148 get one
+    /// too. Set by the core; not part of what the Agent returns: left out of every derived JSON Schema (the Agent is
+    /// shown and validated against them) and added to the screens' contract schema by `crate::schema::contract`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(skip)]
+    pub picture: Option<StepPicture>,
+    // ----- end ticket #148
 }
 
 /// Who wrote a Recipe.

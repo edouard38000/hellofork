@@ -183,7 +183,16 @@
           "i4",
           "i8"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "tool",
+          "tool": "cutting_board",
+          "mark": "knife",
+          "ingredients": [
+            "onion",
+            "garlic"
+          ]
+        }
       },
       {
         "index": 2,
@@ -193,7 +202,16 @@
           "i2",
           "i11"
         ],
-        "timerMinutes": 15
+        "timerMinutes": 15,
+        "picture": {
+          "kind": "tool",
+          "tool": "pot",
+          "mark": null,
+          "ingredients": [
+            "rice",
+            "spice"
+          ]
+        }
       },
       {
         "index": 3,
@@ -205,7 +223,17 @@
           "i11",
           "i12"
         ],
-        "timerMinutes": 18
+        "timerMinutes": 18,
+        "picture": {
+          "kind": "tool",
+          "tool": "oven",
+          "mark": null,
+          "ingredients": [
+            "broccoli",
+            "sauce",
+            "spice"
+          ]
+        }
       },
       {
         "index": 4,
@@ -217,7 +245,17 @@
           "i7",
           "i9"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "tool",
+          "tool": "bowl",
+          "mark": null,
+          "ingredients": [
+            "honey",
+            "sauce",
+            "grain"
+          ]
+        }
       },
       {
         "index": 5,
@@ -229,7 +267,17 @@
           "i11",
           "i12"
         ],
-        "timerMinutes": 12
+        "timerMinutes": 12,
+        "picture": {
+          "kind": "tool",
+          "tool": "frying_pan",
+          "mark": "fire",
+          "ingredients": [
+            "chicken",
+            "sauce",
+            "spice"
+          ]
+        }
       },
       {
         "index": 6,
@@ -239,7 +287,10 @@
           "i4",
           "i8"
         ],
-        "timerMinutes": 2
+        "timerMinutes": 2,
+        "picture": {
+          "kind": "dish"
+        }
       }
     ],
     "picture": {
@@ -471,7 +522,17 @@
           "i10",
           "i13"
         ],
-        "timerMinutes": 25
+        "timerMinutes": 25,
+        "picture": {
+          "kind": "tool",
+          "tool": "oven",
+          "mark": null,
+          "ingredients": [
+            "sweet_potato",
+            "spice",
+            "sauce"
+          ]
+        }
       },
       {
         "index": 2,
@@ -483,7 +544,17 @@
           "i11",
           "i13"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "tool",
+          "tool": "cutting_board",
+          "mark": "knife",
+          "ingredients": [
+            "onion",
+            "lime",
+            "spice"
+          ]
+        }
       },
       {
         "index": 3,
@@ -493,7 +564,16 @@
           "i2",
           "i10"
         ],
-        "timerMinutes": 5
+        "timerMinutes": 5,
+        "picture": {
+          "kind": "tool",
+          "tool": "pot",
+          "mark": null,
+          "ingredients": [
+            "beans",
+            "spice"
+          ]
+        }
       },
       {
         "index": 4,
@@ -505,7 +585,17 @@
           "i8",
           "i3"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "tool",
+          "tool": "bowl",
+          "mark": null,
+          "ingredients": [
+            "milk",
+            "flatbread",
+            "lime"
+          ]
+        }
       },
       {
         "index": 5,
@@ -521,7 +611,10 @@
           "i6",
           "i5"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "dish"
+        }
       }
     ],
     "picture": {
@@ -743,7 +836,16 @@
           "i2",
           "i12"
         ],
-        "timerMinutes": 10
+        "timerMinutes": 10,
+        "picture": {
+          "kind": "tool",
+          "tool": "pot",
+          "mark": null,
+          "ingredients": [
+            "pasta",
+            "spice"
+          ]
+        }
       },
       {
         "index": 2,
@@ -754,7 +856,17 @@
           "i5",
           "i4"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "tool",
+          "tool": "cutting_board",
+          "mark": "knife",
+          "ingredients": [
+            "peas",
+            "garlic",
+            "lemon"
+          ]
+        }
       },
       {
         "index": 3,
@@ -765,7 +877,17 @@
           "i11",
           "i12"
         ],
-        "timerMinutes": 8
+        "timerMinutes": 8,
+        "picture": {
+          "kind": "tool",
+          "tool": "frying_pan",
+          "mark": null,
+          "ingredients": [
+            "fish",
+            "sauce",
+            "spice"
+          ]
+        }
       },
       {
         "index": 4,
@@ -776,7 +898,17 @@
           "i5",
           "i10"
         ],
-        "timerMinutes": 5
+        "timerMinutes": 5,
+        "picture": {
+          "kind": "tool",
+          "tool": "frying_pan",
+          "mark": null,
+          "ingredients": [
+            "peas",
+            "garlic",
+            "spice"
+          ]
+        }
       },
       {
         "index": 5,
@@ -788,7 +920,17 @@
           "i4",
           "i7"
         ],
-        "timerMinutes": 2
+        "timerMinutes": 2,
+        "picture": {
+          "kind": "tool",
+          "tool": "frying_pan",
+          "mark": null,
+          "ingredients": [
+            "cheese",
+            "butter",
+            "sauce"
+          ]
+        }
       },
       {
         "index": 6,
@@ -798,7 +940,10 @@
           "i9",
           "i4"
         ],
-        "timerMinutes": null
+        "timerMinutes": null,
+        "picture": {
+          "kind": "dish"
+        }
       }
     ],
     "picture": {

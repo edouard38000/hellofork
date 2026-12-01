@@ -357,7 +357,26 @@ export interface Step {
   ingredientIds: string[];
   /** A timer cook mode offers for this step. */
   timerMinutes: number | null;
+  // ----- ticket #148
+  /** The step's picture, worked out by the core on each read; absent or null when the step names neither a tool nor
+   *  a known ingredient. Set by the core, never part of what the Agent returns. */
+  picture?: StepPicture | null;
+  // ----- end ticket #148
 }
+
+// ----- ticket #148: Step pictures
+/** A Step's picture (ticket #148), drawn on screen from bundled icons (src/assets/icons): the core decides it from
+ *  the step's title, text and `ingredientIds`, with no Agent call, so the same Step always draws the same picture.
+ *  - "tool": the tool the step names, drawn largest ("frying_pan", "pot", "oven", "cutting_board", "bowl", "whisk",
+ *    "grill", "stir_fry" as the shallow pan), a small `mark` for the action on its corner ("knife", "fire", "steam",
+ *    "timer", "spoon"), and up to 3 of the step's own ingredients' icons, proteins first, flavours last;
+ *  - "ingredients": a step that names ingredients but no tool ("Season to taste"), 1 to 3 icons;
+ *  - "dish": a "Serve" or "Plate" step, drawn as the Recipe's own Dish picture. */
+export type StepPicture =
+  | { kind: "tool"; tool: string; mark: string | null; ingredients: string[] }
+  | { kind: "ingredients"; ingredients: string[] }
+  | { kind: "dish" };
+// ----- end ticket #148
 
 /** "demo" is Demo mode (ticket #94): no CLI, answers from the bundled demo recipe set, never Instacart. */
 export type AgentKind = "claude" | "codex" | "gemini" | "demo";

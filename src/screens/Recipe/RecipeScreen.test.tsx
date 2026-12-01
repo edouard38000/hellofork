@@ -220,3 +220,41 @@ test("stars on the Recipe page rate it, and show the Rating it already has (#108
   await waitFor(() => expect(stars.getByRole("radio", { name: "1 star" })).toHaveAttribute("aria-checked", "true"));
   expect(fakes.store.ratings.get(ID)).toBe(1);
 });
+
+// ticket #148: Step pictures.
+test("each step shows its Step picture small beside it, and a step without one shows none (ticket #148)", async () => {
+  const fakes = createFakeAdapters();
+  const r = fakes.store.recipes.get(ID)!;
+  // Step 2 keeps the core's picture; step 3 has none (a step the core found no tool or ingredient for).
+  // Step 4 names no tool, so it shows its ingredients alone.
+  const only = { kind: "ingredients" as const, ingredients: ["honey", "garlic"] };
+  fakes.store.recipes.set(ID, {
+    ...r,
+    steps: r.steps.map((s, i) => (i === 2 ? { ...s, picture: null } : i === 3 ? { ...s, picture: only } : s)),
+  });
+  renderRecipe("2026-W49", fakes);
+  await screen.findByRole("heading", { level: 1, name: "Honey Garlic Chicken" });
+  const steps = screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"));
+
+  const tool = r.steps[1].picture;
+  expect(tool?.kind).toBe("tool");
+  const pic = steps[1].querySelector(".rx-step__picture");
+  expect(pic).not.toBeNull();
+  expect(pic).toHaveAttribute("aria-hidden", "true");
+  expect(pic).toHaveClass("step-picture--tool");
+  // The tool is drawn first, then its mark and the step's ingredients: one image each.
+  if (tool?.kind !== "tool") throw new Error("step 2 should draw a tool");
+  expect(pic!.querySelectorAll("image")).toHaveLength(1 + (tool.mark ? 1 : 0) + tool.ingredients.length);
+
+  expect(steps[2].querySelector(".rx-step__picture")).toBeNull();
+
+  const ings = steps[3].querySelector(".rx-step__picture");
+  expect(ings).toHaveClass("step-picture--ingredients");
+  expect(ings!.querySelectorAll("image")).toHaveLength(2);
+
+  // The serving step shows the dish's own picture.
+  const last = steps[steps.length - 1].querySelector(".rx-step__picture");
+  expect(last).toHaveClass("step-picture--dish");
+  expect(last!.querySelector("svg.dish-picture")).not.toBeNull();
+});
+// end ticket #148

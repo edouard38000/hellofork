@@ -1,15 +1,19 @@
-# Ingredient and dish icons
+# Ingredient, dish and tool icons
 
-HelloFork's ingredient icons and the pieces of its drawn dish pictures (ticket #104). They come from
+HelloFork's ingredient icons, the pieces of its drawn dish pictures (ticket #104) and the cooking tools of its Step
+pictures (ticket #148). They come from
 **Noto Emoji** by Google (https://github.com/googlefonts/noto-emoji), whose image resources are under the
 Apache License, version 2.0: the full text is in `LICENSE` next to this file. A few foods Noto has no emoji for are
-drawn for HelloFork in the same style (see "Drawn for HelloFork" below).
+drawn for HelloFork in the same style (see "Drawn for HelloFork" below), and so are four cooking tools Noto has no
+emoji for.
 
 - Source: `2D/svg/` at commit `99701e07d3d1fe1bdbcdb14964547f0fd592966f` of googlefonts/noto-emoji.
 - Modified by HelloFork: each file is renamed after the icon name the core uses (`crates/hellofork-core/src/pictures.rs`),
   and cleaned for size: the XML declaration, DOCTYPE, comments and Adobe Illustrator metadata are removed,
-  whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged.
-- Total size: about 320 KB for 75 icons. The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
+  whitespace is collapsed and coordinates are rounded to two decimals. The drawings are otherwise unchanged, except
+  two tools (ticket #148): `frying_pan.svg` is Noto's frying pan with its egg taken out, and `pot.svg` Noto's pot of
+  food with the food taken out and the broth coloured as water.
+- Total size: about 344 KB for 87 icons (ticket #148 added 12 tool icons, about 20 KB). The core test `pictures::the_bundled_icons_match_the_table_and_ship_their_licence`
   checks there is one file per icon in the core's table, and that no file holds a script or an outside link.
 
 Which name a food word gets is the core's job (`crate::pictures::icon`); `jar` is the generic icon for an
@@ -92,6 +96,18 @@ ingredient the table doesn't know, and `plate` the picture of a dish whose title
 | `sauce.svg` | `emoji_u1fad7.svg` | `#a9773f` |
 | `water.svg` | `emoji_u1f4a7.svg` | `#5ab0e6` |
 | `jar.svg` | `emoji_u1fad9.svg` | `#b8c6cc` |
+| `frying_pan.svg` | `emoji_u1f373.svg` (egg taken out) | `#6c6d6f` |
+| `pot.svg` | `emoji_u1f372.svg` (food taken out, water in) | `#6a6e70` |
+| `bowl.svg` | `emoji_u1f963.svg` | `#64b5f6` |
+| `knife.svg` | `emoji_u1f52a.svg` | `#b0b0b0` |
+| `spoon.svg` | `emoji_u1f944.svg` | `#bdbdbd` |
+| `fire.svg` | `emoji_u1f525.svg` | `#ff7043` |
+| `steam.svg` | `emoji_u1f4a8.svg` | `#b3e0f2` |
+| `timer.svg` | `emoji_u23f2.svg` | `#b2dfe6` |
+| `oven.svg` | drawn for HelloFork | `#dadce0` |
+| `cutting_board.svg` | drawn for HelloFork | `#dda263` |
+| `whisk.svg` | drawn for HelloFork | `#90a4ae` |
+| `grill.svg` | drawn for HelloFork | `#37474f` |
 
 ## Drawn for HelloFork
 
@@ -102,3 +118,17 @@ the repository's root), not part of Noto Emoji.
 
 - `tofu.svg`: a white block of tofu with two cubes cut from it.
 - `tempeh.svg`: a tan cake of tempeh, whole soybeans pressed into its top and cut beans on its sides, with a slice in front.
+
+### Cooking tools (ticket #148)
+
+The Step pictures draw the tool a step names. Noto Emoji has a frying pan, a pot, a bowl and a knife but no oven, sheet
+pan, cutting board, whisk or grill, so these four were drawn for HelloFork in Noto's flat colour style (soft corners,
+a lighter top, a darker base, no outlines). They are original work under HelloFork's own MIT licence (the `LICENSE` at
+the repository's root), not part of Noto Emoji, and hold no meal-kit service content. Together they are under 3 KB.
+
+- `oven.svg`: a grey oven seen from the front, its control strip with knobs on top and a sheet pan in the lit window.
+- `cutting_board.svg`: a wooden cutting board with a handle, a hole in it and wood grain; the screens put Noto's knife on it.
+- `whisk.svg`: a balloon whisk on a slant, steel wires and a dark handle.
+- `grill.svg`: a kettle barbecue from the side, its grate over flames, on three legs.
+
+Noto's fork and knife is not added: a "Serve" or "Plate" step draws the Recipe's own Dish picture instead.

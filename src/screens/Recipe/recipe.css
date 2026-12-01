@@ -246,6 +246,34 @@
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 14px;
 }
+/* ticket #148: the step's picture, small at the right of the step. */
+.rx-step:has(.rx-step__picture) {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+.rx-step__picture {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  background: var(--hf-bg);
+  overflow: hidden;
+}
+/* The dish's 16:10 card fills the square tile, its sides cropped. */
+.rx-step__picture .dish-picture {
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 320 / 200;
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 480px) {
+  .rx-step__picture {
+    width: 48px;
+    height: 48px;
+  }
+}
+/* end ticket #148 */
 .rx-step__num {
   display: grid;
   place-items: center;

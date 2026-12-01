@@ -30,6 +30,7 @@ mod scaling;
 mod scaling_cases;
 mod shopping;
 mod similar;
+mod step_pictures;
 mod storage;
 mod video_import;
 mod week_box;
