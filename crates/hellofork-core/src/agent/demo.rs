@@ -10,7 +10,7 @@
 //! The picks are deterministic: the recipes that fit the Plan (diet, dislikes and avoid-lists, by those same
 //! checks), ranked by how well they match its preferences (the first one weighs most) and liked tastes, ties in
 //! the set's order ([`ranked`]). A Menu takes the first ones ([`menu`]); a swap takes the next unused one after the
-//! card going out, wrapping round ([`swap`]).
+//! furthest-ranked card on the Menu, wrapping round ([`swap`]).
 //!
 //! No Instacart in Demo: the reach check says list only ([`reach`]) and Order is the Store list.
 
@@ -147,15 +147,20 @@ pub fn menu(plan: &Plan, count: usize, taken: &HashSet<String>) -> MenuDraft {
     }
 }
 
-/// The swap answer: the next ranked recipe after the card going out that isn't on the Menu (`on_menu`: the other
-/// cards' titles), wrapping round to the start; none when every fitting recipe is on the Menu. A card that isn't a
-/// demo recipe (brought from a video) starts the search at the top.
+/// The swap answer: the next ranked recipe after the furthest-ranked card on the Menu (`on_menu`: the week's
+/// cards' titles) or the card going out, that isn't on the Menu, wrapping round to the start; none when every
+/// fitting recipe is on the Menu. Every replacement lands past that furthest card, so a recipe swapped out earlier
+/// in the week (always ranked before it) comes back only once every fitting recipe has been shown. Cards that
+/// aren't demo recipes (brought from a video) have no rank and don't move the start.
 pub fn swap(plan: &Plan, old: &RecipeCard, on_menu: &HashSet<String>) -> MenuDraft {
     let list = ranked(plan);
     let out = norm(&old.title);
     let start = list
         .iter()
-        .position(|r| norm(&r.title) == out)
+        .rposition(|r| {
+            let t = norm(&r.title);
+            t == out || on_menu.contains(&t)
+        })
         .map_or(0, |i| i + 1);
     let next = (0..list.len())
         .map(|k| list[(start + k) % list.len()])

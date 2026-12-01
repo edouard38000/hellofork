@@ -425,6 +425,44 @@ fn a_swap_with_every_fitting_recipe_on_the_menu_brings_none() {
     assert!(demo::swap(&plan, &old, &all).cards.is_empty());
 }
 
+#[tokio::test]
+async fn a_recipe_swapped_out_doesnt_come_back_that_week() {
+    let plan = plan();
+    let (_dir, w) = demo_writer(&plan).await;
+    // A week no other test uses: running jobs are tracked per week for the whole process, so this test's many
+    // swaps would refuse other tests' Menus on this week.
+    let week = weeks::shift(&this_week(), 9).unwrap();
+    let menu = write_menu(&w, &week).await;
+    let fitting = demo::fitting_count(&plan);
+    assert!(fitting > 19, "room for two swaps");
+    let mut gone: Vec<String> = Vec::new();
+    // Swap the second card, then its replacement, then the first card: before the fix the third swap
+    // brought back the second card's recipe (the next one after the first card).
+    for at in [1, 1, 0] {
+        let out = w.store.menu(&week).await.unwrap().cards[at].clone();
+        gone.push(out.title.clone());
+        let job = w.start_swap(&week, &out.id).await.unwrap();
+        assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+    }
+    let now = titles(&w.store.menu(&week).await.unwrap());
+    assert_eq!(now.len(), menu.cards.len());
+    for t in &gone {
+        assert!(
+            !now.contains(t),
+            "{t} was swapped out this week and came back"
+        );
+    }
+    // Every fitting recipe shown: a further swap may reuse one, and still never repeats the Menu.
+    for _ in 0..fitting {
+        let out = w.store.menu(&week).await.unwrap().cards[0].clone();
+        let job = w.start_swap(&week, &out.id).await.unwrap();
+        assert_eq!(finish(&w.store, &job.id).await.status, JobStatus::Done);
+        let now = titles(&w.store.menu(&week).await.unwrap());
+        let unique: HashSet<&String> = now.iter().collect();
+        assert_eq!(unique.len(), now.len(), "no dish twice on the Menu");
+    }
+}
+
 // ---------------------------------------------------------------- Demo in the app
 
 fn core() -> (tempfile::TempDir, tempfile::TempDir, Core) {
