@@ -45,7 +45,7 @@ test("a pasted link starts an import on this week, shows its steps, then links t
 
   // Step 2 is titled for what it does (the core's label for it): picking frames, not reading the caption.
   advanceJob(fakes.store, job.id, { status: "reading", stepLabel: "Picking the key frames" });
-  await waitFor(() => expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Picking the key frames"), { timeout: 3000 });
+  await waitFor(() => expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Picking the key frames"));
   expect(screen.getByRole("heading", { name: "Picking the key frames" })).toBeInTheDocument();
   expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Frames at every cut, the opening and the last shot");
 
@@ -57,7 +57,7 @@ test("a pasted link starts an import on this week, shows its steps, then links t
   expect(row).toHaveTextContent("Picking frames");
 
   advanceJob(fakes.store, job.id, { status: "done", stepLabel: "Lemon Butter Salmon is on your Menu", recipeId: "r_lemon_butter_salmon" });
-  const open = await screen.findByRole("link", { name: "Open the recipe" }, { timeout: 3000 });
+  const open = await screen.findByRole("link", { name: "Open the recipe" });
   expect(open).toHaveAttribute("href", expect.stringContaining("r_lemon_butter_salmon"));
   expect(screen.getByRole("heading", { name: "Recipe added" })).toBeInTheDocument();
 });
@@ -70,7 +70,7 @@ test("a video with no recipe says so, and nothing is invented", async () => {
   await screen.findByRole("list", { name: "Progress" });
   const job = [...fakes.store.jobs.values()].find((j) => j.sourceUrl === "https://www.instagram.com/reel/dance/")!;
   advanceJob(fakes.store, job.id, { status: "no_recipe", stepLabel: "No recipe in this video", error: "Only a dance, no cooking" });
-  expect(await screen.findByText(/Only a dance, no cooking\./, {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText(/Only a dance, no cooking\./)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Open the recipe" })).not.toBeInTheDocument();
 });
 
@@ -82,7 +82,7 @@ test("a failed import shows the reason and points at the cookies setting", async
   await screen.findByRole("list", { name: "Progress" });
   const job = [...fakes.store.jobs.values()].find((j) => j.sourceUrl === "https://www.instagram.com/reel/private/")!;
   advanceJob(fakes.store, job.id, { status: "failed", stepLabel: "Couldn't import this video", error: "yt-dlp: login required" });
-  const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+  const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("yt-dlp: login required.");
   expect(within(alert).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "#/settings");
 });
@@ -119,7 +119,7 @@ async function importDone(fakes: ReturnType<typeof createFakeAdapters>, recipeId
   await screen.findByRole("list", { name: "Progress" });
   const job = [...fakes.store.jobs.values()].find((j) => j.sourceUrl === "https://www.youtube.com/shorts/fajita")!;
   advanceJob(fakes.store, job.id, { status: "done", stepLabel: `${title} is on your Menu`, recipeId });
-  await screen.findByRole("heading", { name: "Recipe added" }, { timeout: 3000 });
+  await screen.findByRole("heading", { name: "Recipe added" });
 }
 
 test("Add to my Box picks the import into the week's Box, with See the Menu next to it", async () => {

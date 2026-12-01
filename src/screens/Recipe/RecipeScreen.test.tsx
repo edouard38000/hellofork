@@ -107,10 +107,10 @@ test("while the Agent writes the Recipe, the page says so and shows it once it's
   await waitFor(() => expect([...fakes.store.jobs.values()].some((j) => j.kind === "recipe" && j.recipeId === ID)).toBe(true));
   // The card says the Agent is on it (the fake's write leaves the card alone, so set it as the core would).
   menu.cards = menu.cards.map((c) => (c.id === ID ? { ...c, recipeStatus: "writing" } : c));
-  expect(await screen.findByText(/Your AI is writing this recipe/, undefined, { timeout: 4000 })).toBeInTheDocument();
+  expect(await screen.findByText(/Your AI is writing this recipe/)).toBeInTheDocument();
 
   fakes.store.recipes.set(ID, recipe);
-  expect(await screen.findByText("Nutrition Values", undefined, { timeout: 4000 })).toBeInTheDocument();
+  expect(await screen.findByText("Nutrition Values")).toBeInTheDocument();
 });
 
 test("mark as cooked is saved", async () => {

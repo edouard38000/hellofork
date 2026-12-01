@@ -110,7 +110,7 @@ test("the Box picks up a recipe once it's written, then the Order comes back", a
   fakes.store.boxes.set("2026-W49", { ...box, recipeIds: [...box.recipeIds, extra.id] });
   expect(await screen.findByRole("link", { name: /Order \d+ items/ }, { timeout: 6000 })).toBeInTheDocument();
   expect(screen.queryByText(/still being written/)).not.toBeInTheDocument();
-}, 10000);
+});
 
 // Picks the Box is still missing (B4): picks whose Recipe isn't in the Box.
 function addPicks(fakes: ReturnType<typeof createFakeAdapters>, n: number, status: "writing" | "failed") {

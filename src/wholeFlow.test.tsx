@@ -124,7 +124,7 @@ test("a first run walks onboarding → Plan → Menu → Recipe → Cook → Box
   const writing = fakes.store.menus.get(THIS_WEEK)!;
   fakes.store.menus.set(THIS_WEEK, { ...writing, status: "ready", jobId: null, picks: [], cards: fixtures.menu.cards.map((c) => ({ ...c, cooked: false })) });
   advanceJob(fakes.store, writing.jobId!);
-  await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(fixtures.menu.cards.length), { timeout: 4000 });
+  await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(fixtures.menu.cards.length));
   expect(screen.getByText("0 of 3")).toBeInTheDocument();
   // Cards wear the badges of the Plan's nutrition goal: High protein only, never the fixture's High fiber.
   const honey = within(screen.getByRole("article", { name: "Honey Garlic Chicken" }));
@@ -242,7 +242,7 @@ test("spec 2: goals → badges → save to the Cookbook → Cook → rate → Or
   const writing = fakes.store.menus.get(THIS_WEEK)!;
   fakes.store.menus.set(THIS_WEEK, { ...writing, status: "ready", jobId: null, picks: [], cards: fixtures.menu.cards.map((c) => ({ ...c, cooked: false })) });
   advanceJob(fakes.store, writing.jobId!);
-  await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(fixtures.menu.cards.length), { timeout: 4000 });
+  await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(fixtures.menu.cards.length));
   const honey = within(screen.getByRole("article", { name: "Honey Garlic Chicken" }));
   expect(within(honey.getByRole("list", { name: "Nutrition goals it meets" })).getByText("High protein · 48 g")).toBeInTheDocument();
   expect(screen.queryByText(/High fiber/)).not.toBeInTheDocument();
@@ -293,7 +293,7 @@ test("spec 2: goals → badges → save to the Cookbook → Cook → rate → Or
   expect(await h1("Checkout")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Fill my Safeway cart again" }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep them and add my box" }));
-  await waitFor(() => expect(fakes.store.opened).toHaveLength(1), { timeout: 4000 });
+  await waitFor(() => expect(fakes.store.opened).toHaveLength(1));
   expect(fakes.store.opened[0]).toMatch(/^https:\/\/www\.instacart\.com\//);
   // Not on the visit that opened Instacart: the person is still paying there.
   expect(screen.queryByRole("region", { name: "Did you place this order?" })).not.toBeInTheDocument();

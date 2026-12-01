@@ -17,6 +17,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
+    // Room for a few of src/test-setup.ts's 5 s waits in one test under a loaded full run (#138).
+    testTimeout: 15000,
     // A test reads a stylesheet's text with `?raw` (the quick view's title contrast, ticket #104); other CSS stays
     // out of the tests.
     css: { include: [/\.css\?raw$/] },
