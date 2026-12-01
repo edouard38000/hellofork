@@ -14,7 +14,7 @@ use super::prompts::{INSTACART_REACH, INSTACART_RETAILERS};
 use super::runner::{AgentRunner, McpServer};
 use super::{claude_connector_setup, now_rfc3339, spec};
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::types::{AgentKind, InstacartReach, ReachCheck, Store, StoreSource};
+use crate::types::{AgentKind, InstacartReach, ReachCheck, Store, StoreListing, StoreSource};
 
 /// The one Claude Code tool the Store list may use: Instacart's retailers tool. The cart and product search are
 /// denied ([`super::runner::claude_tool_args`]).
@@ -107,6 +107,9 @@ struct ReachAnswer {
 #[serde(rename_all = "camelCase")]
 struct StoresAnswer {
     stores: Vec<StoreAnswer>,
+    /// The ZIP code of the Instacart delivery address the tool listed stores for, when its result showed it; else
+    /// null.
+    address_postal_code: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -117,6 +120,72 @@ struct StoreAnswer {
     /// Instacart's store slug ("smart-final"), only when the tool's result carried one.
     slug: Option<String>,
     logo_url: Option<String>,
+    /// What the retailer mainly sells: "grocery", "wholesale_club", "pharmacy", "alcohol", "pet", "beauty",
+    /// "flowers", "home", "office", "electronics", "convenience" or "other".
+    kind: String,
+}
+
+/// The retailer kinds the Store list keeps: the prompt asks the Agent for one per retailer
+/// (`instacart_retailers.v4`), and only these sell a week of dinners' ingredients.
+pub const GROCERY_KINDS: &[&str] = &["grocery", "wholesale_club"];
+
+/// Chains that are never grocers, by [`instacart_slug`] of their name: dropped whatever kind the Agent gave them,
+/// so a mislabel can't put a drugstore on the Store list. Matches the slug or its start ("cvs" also drops
+/// "cvs-pharmacy-y-mas"). Each was seen on Instacart's retailer lists.
+pub const NOT_GROCERS: &[&str] = &[
+    "cvs",
+    "walgreens",
+    "rite-aid",
+    "ulta",
+    "sephora",
+    "petco",
+    "petsmart",
+    "total-wine-more",
+    "bevmo",
+    "the-home-depot",
+    "best-buy",
+    "staples",
+    "office-depot",
+    "1-800-flowers",
+    "vitamin-shoppe",
+    "gnc",
+    "7-eleven",
+    "party-city",
+];
+
+/// Whether a listed retailer goes on the Store list: its kind is on [`GROCERY_KINDS`] and its Store id isn't
+/// one of [`NOT_GROCERS`].
+pub fn is_grocer(id: &str, kind: &str) -> bool {
+    let kind = kind.trim().to_lowercase().replace([' ', '-'], "_");
+    GROCERY_KINDS.contains(&kind.as_str())
+        && !NOT_GROCERS
+            .iter()
+            .any(|n| id == *n || id.strip_prefix(n).is_some_and(|rest| rest.starts_with('-')))
+}
+
+/// The first run of exactly 5 digits in `text` ("CA 94110-2201" → "94110").
+fn first_zip(text: &str) -> Option<&str> {
+    let b = text.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i].is_ascii_digit() {
+            let start = i;
+            while i < b.len() && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i - start == 5 {
+                return Some(&text[start..i]);
+            }
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Whether `zip` is a US ZIP code: 5 digits.
+pub fn is_zip(zip: &str) -> bool {
+    zip.len() == 5 && zip.chars().all(|c| c.is_ascii_digit())
 }
 
 /// Instacart store slugs that don't follow [`instacart_slug`]'s rule, by that rule's slug of the name. Each was
@@ -251,11 +320,14 @@ impl AgentRunner {
         })
     }
 
-    /// The person's Instacart retailers, listed by the Agent with its Instacart tool: for `postal_code` when the tool
-    /// takes one, else for the delivery address saved in their Instacart account (the claude.ai tool takes no ZIP).
-    pub async fn list_stores(&self, kind: AgentKind, postal_code: &str) -> Result<Vec<Store>> {
+    /// The person's Instacart grocers, listed by the Agent with its Instacart tool. The claude.ai retailers tool
+    /// takes no ZIP code: it lists the stores for the account's default delivery address, so the answer carries that
+    /// address's ZIP code when the tool's result showed it, and the screen says when it isn't `postal_code` (or
+    /// unknown). Only grocers are kept ([`is_grocer`]). A ZIP code that isn't 5 digits is refused before any Agent
+    /// run; it still goes in the prompt, for a tool that takes one.
+    pub async fn list_stores(&self, kind: AgentKind, postal_code: &str) -> Result<StoreListing> {
         let zip = postal_code.trim();
-        if zip.len() != 5 || !zip.chars().all(|c| c.is_ascii_digit()) {
+        if !is_zip(zip) {
             return Err(CoreError::new(
                 ErrorCode::Invalid,
                 format!("\"{postal_code}\" is not a US ZIP code (5 digits)."),
@@ -277,7 +349,7 @@ impl AgentRunner {
                 continue;
             }
             let id = store_id(&name, s.slug.as_deref(), kind != AgentKind::Claude);
-            if id.is_empty() || stores.iter().any(|x| x.id == id) {
+            if id.is_empty() || !is_grocer(&id, &s.kind) || stores.iter().any(|x| x.id == id) {
                 continue;
             }
             stores.push(Store {
@@ -289,7 +361,14 @@ impl AgentRunner {
                 source: StoreSource::Instacart,
             });
         }
-        Ok(stores)
+        Ok(StoreListing {
+            stores,
+            address_postal_code: answer
+                .address_postal_code
+                .as_deref()
+                .and_then(first_zip)
+                .map(str::to_string),
+        })
     }
 }
 
@@ -392,6 +471,44 @@ mod tests {
             store_id("Total Wine & More", Some("total-wine-and-more"), false),
             "total-wine-more"
         );
+    }
+
+    #[test]
+    fn only_grocers_stay() {
+        assert!(is_grocer("safeway", "grocery"));
+        assert!(is_grocer("costco", "Wholesale club"));
+        assert!(is_grocer("sprouts", " GROCERY "));
+        assert!(
+            !is_grocer("petco", "grocery"),
+            "a known non-grocer, mislabelled"
+        );
+        assert!(!is_grocer("cvs-pharmacy-y-mas", "grocery"));
+        assert!(is_grocer("lowes-foods", "grocery"), "a supermarket chain");
+        assert!(!is_grocer("lowes", "home"));
+        assert!(
+            is_grocer("cvsx-market", "grocery"),
+            "only whole slug parts match"
+        );
+        assert!(!is_grocer("kroger", "pharmacy"));
+        assert!(!is_grocer("kroger", ""));
+        assert!(!is_grocer("total-wine-more", "alcohol"));
+    }
+
+    #[test]
+    fn first_zips() {
+        assert_eq!(first_zip("94110"), Some("94110"));
+        assert_eq!(first_zip("CA 94110-2201"), Some("94110"));
+        assert_eq!(first_zip("123 Main St, 10001"), Some("10001"));
+        assert_eq!(first_zip("941100"), None);
+        assert_eq!(first_zip(""), None);
+    }
+
+    #[test]
+    fn zips_are_five_digits() {
+        assert!(is_zip("94110"));
+        for bad in ["9411", "941100", "9411a", "", "94 10"] {
+            assert!(!is_zip(bad), "{bad}");
+        }
     }
 
     #[test]

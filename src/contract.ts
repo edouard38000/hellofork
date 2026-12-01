@@ -612,6 +612,13 @@ export interface ConnectorSetup {
   steps: string[];
 }
 
+/** agent.listStores' answer: the grocers listed and the ZIP code of the Instacart delivery address they deliver to
+ * (null when the Agent's tool didn't show it). The claude.ai tool lists stores for the account's default address. */
+export interface StoreListing {
+  stores: Store[];
+  addressPostalCode: string | null;
+}
+
 export interface ReachCheck {
   agent: AgentKind;
   reach: InstacartReach;
@@ -741,8 +748,8 @@ export interface AgentAdapter {
   signIn(kind: AgentKind): Promise<AgentAction>;
   /** agent.checkInstacart */
   checkInstacart(kind: AgentKind): Promise<ReachCheck>;
-  /** agent.listStores: Instacart retailers delivering to `postalCode`, via the Agent. */
-  listStores(kind: AgentKind, postalCode: string): Promise<Store[]>;
+  /** agent.listStores: Instacart grocers for the person, via the Agent (refused when `postalCode` isn't 5 digits). */
+  listStores(kind: AgentKind, postalCode: string): Promise<StoreListing>;
 }
 
 /** Plan/Menu: the Plan, weeks, Menus, picks, swaps, Past weeks. Tickets #3, #8, #11. */

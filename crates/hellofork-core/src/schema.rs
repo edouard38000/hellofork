@@ -78,6 +78,7 @@ pub fn contract() -> Value {
     add("OrderResult", schema::<OrderResult>());
     add("StoreList", schema::<StoreList>());
     add("Store", schema::<Store>());
+    add("StoreListing", schema::<StoreListing>());
     add("Photo", schema::<Photo>());
     add("Settings", schema::<Settings>());
     add("SettingsPatch", schema::<SettingsPatch>());

@@ -13,7 +13,8 @@ run can always say which prompt it used. `{{name}}` marks a value the core fills
 | `instacart_reach.v1.txt` | `agent.checkInstacart` (Codex, Gemini) | List a few Instacart retailers with your Instacart tool, or say you have none |
 | `instacart_retailers.v1.txt` | (superseded by v2) | Asked for an id "exactly as the tool returned it"; the tool returns names only |
 | `instacart_retailers.v2.txt` | (superseded by v3) | Asked for retailers delivering to a ZIP code; the claude.ai retailers tool takes no ZIP code, so a ZIP other than the account's address got an empty list |
-| `instacart_retailers.v3.txt` | `agent.listStores` | Instacart retailers for the person: the ZIP code passed when the tool takes one, else the stores for the Instacart account's delivery address, as they are; exact names, the store slug only when the tool returned one |
+| `instacart_retailers.v3.txt` | (superseded by v4) | Returned the account address's stores whatever the ZIP code, non-grocers included (B8) |
+| `instacart_retailers.v4.txt` | `agent.listStores` | The person's grocery retailers from the retailers tool, which lists the stores for the account's default delivery address (never changed); that address's ZIP code when the tool shows it, so the Store step can say when it isn't the ZIP typed; each retailer's kind, which the core filters to grocers; exact names, the store slug only when the tool returned one |
 | `order_cart_check.v1.txt` | `order.start` | View the Store's cart with the cart tool, change nothing, report its items |
 | `order_fill.v1.txt` | `order.start` / `order.answer` | One cart call quick-adding the Fill List (emptying it first only on the person's yes); report added, already in the cart, not found and the checkout link; never check out or pay |
 | `order_report.v1.txt` | `order.answer` / `order.start` | The fill's report wasn't valid JSON: rewrite it without any tool (the cart is never written twice) |

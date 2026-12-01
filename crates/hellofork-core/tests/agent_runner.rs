@@ -390,23 +390,25 @@ async fn claude_reach_looks_again_when_the_connector_is_still_pending() {
 async fn claude_lists_stores_with_read_only_instacart_tools() {
     let fake = Fake::new("claude");
     // What the claude.ai Instacart retailers tool gives today: names only, so most slugs are derived.
-    let answer = json!({"stores": [
-        {"name": "Safeway", "slug": "safeway", "logoUrl": "https://example.com/safeway.png"},
-        {"name": "Sprouts Farmers Market", "slug": null, "logoUrl": null},
-        {"name": "Smart & Final", "slug": "Smart & Final", "logoUrl": null},
-        {"name": "CVS®", "slug": null, "logoUrl": null},
-        {"name": "Safeway", "slug": null, "logoUrl": null}
+    let answer = json!({"addressPostalCode": "94110", "stores": [
+        {"name": "Safeway", "slug": "safeway", "logoUrl": "https://example.com/safeway.png", "kind": "grocery"},
+        {"name": "Sprouts Farmers Market", "slug": null, "logoUrl": null, "kind": "grocery"},
+        {"name": "Smart & Final", "slug": "Smart & Final", "logoUrl": null, "kind": "grocery"},
+        {"name": "Costco", "slug": null, "logoUrl": null, "kind": "wholesale_club"},
+        {"name": "Safeway", "slug": null, "logoUrl": null, "kind": "grocery"}
     ]});
     fake.write("out", &claude_out(INSTACART, &answer.to_string()));
-    let stores = fake
+    let listing = fake
         .runner()
         .list_stores(AgentKind::Claude, "94110")
         .await
         .unwrap();
+    assert_eq!(listing.address_postal_code.as_deref(), Some("94110"));
+    let stores = listing.stores;
     let ids: Vec<&str> = stores.iter().map(|s| s.id.as_str()).collect();
-    assert_eq!(ids, ["safeway", "sprouts", "smart-final", "cvs"]);
+    assert_eq!(ids, ["safeway", "sprouts", "smart-final", "costco"]);
     assert_eq!(stores[0].name, "Safeway");
-    assert_eq!(stores[3].name, "CVS®");
+    assert_eq!(stores[2].name, "Smart & Final");
     assert_eq!(stores[1].source, StoreSource::Instacart);
     // Every id makes a Store search link on Instacart, not the all-Instacart fallback.
     for s in &stores {
@@ -440,6 +442,105 @@ async fn claude_lists_stores_with_read_only_instacart_tools() {
         .await
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::Invalid);
+}
+
+#[tokio::test]
+async fn store_list_keeps_grocers_only() {
+    let fake = Fake::new("codex");
+    let answer = json!({"addressPostalCode": null, "stores": [
+        {"name": "Kroger", "slug": "kroger", "logoUrl": null, "kind": "grocery"},
+        {"name": "CVS®", "slug": null, "logoUrl": null, "kind": "pharmacy"},
+        {"name": "Walgreens", "slug": "walgreens", "logoUrl": null, "kind": "grocery"},
+        {"name": "Total Wine & More", "slug": null, "logoUrl": null, "kind": "alcohol"},
+        {"name": "Petco", "slug": "petco", "logoUrl": null, "kind": "pet"},
+        {"name": "Costco", "slug": "costco", "logoUrl": null, "kind": "Wholesale club"},
+        {"name": "Corner Shop", "slug": null, "logoUrl": null, "kind": "convenience"}
+    ]});
+    fake.write("last.1", &answer.to_string());
+    fake.write("out", "{\"type\":\"turn.completed\"}\n");
+    let stores = fake
+        .runner()
+        .list_stores(AgentKind::Codex, " 10001 ")
+        .await
+        .unwrap()
+        .stores;
+    let ids: Vec<&str> = stores.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["kroger", "costco"],
+        "a drugstore labelled grocery is still dropped"
+    );
+    let prompt = fake.prompt(1);
+    assert!(prompt.contains("ZIP code 10001"), "{prompt}");
+    assert!(prompt.contains("Only grocery retailers"), "{prompt}");
+    assert!(
+        prompt.contains("never pass set_default_address_id"),
+        "the Store list never changes the person's address"
+    );
+}
+
+#[tokio::test]
+async fn store_list_says_which_address_zip_its_stores_deliver_to() {
+    let safeway = json!({"name": "Safeway", "slug": null, "logoUrl": null, "kind": "grocery"});
+    let list = |zip: Value, typed: &'static str| {
+        let answer = json!({"addressPostalCode": zip, "stores": [safeway.clone()]});
+        async move {
+            let fake = Fake::new("claude");
+            fake.write("out", &claude_out(INSTACART, &answer.to_string()));
+            fake.runner()
+                .list_stores(AgentKind::Claude, typed)
+                .await
+                .unwrap()
+        }
+    };
+    // The address is in the typed ZIP code (reported as ZIP+4).
+    let l = list(json!("94110-2201"), "94110").await;
+    assert_eq!(l.address_postal_code.as_deref(), Some("94110"));
+    assert_eq!(l.stores.len(), 1);
+    // The address is in another ZIP code: the stores stay, and the screen says where they deliver.
+    let l = list(json!("CA 94110"), "10001").await;
+    assert_eq!(l.address_postal_code.as_deref(), Some("94110"));
+    assert_eq!(
+        l.stores.len(),
+        1,
+        "an unconfirmed ZIP never empties the list"
+    );
+    // The tool's result didn't show the address.
+    let l = list(Value::Null, "10001").await;
+    assert_eq!(l.address_postal_code, None);
+    assert_eq!(l.stores.len(), 1);
+    // Something that isn't a ZIP code counts as unknown.
+    let l = list(json!("nowhere"), "10001").await;
+    assert_eq!(l.address_postal_code, None);
+}
+
+#[tokio::test]
+async fn store_list_is_empty_only_when_no_grocer_is_listed() {
+    let fake = Fake::new("claude");
+    let answer = json!({"addressPostalCode": "99950", "stores": [
+        {"name": "CVS®", "slug": null, "logoUrl": null, "kind": "pharmacy"}
+    ]});
+    fake.write("out", &claude_out(INSTACART, &answer.to_string()));
+    let l = fake
+        .runner()
+        .list_stores(AgentKind::Claude, "99950")
+        .await
+        .unwrap();
+    assert!(l.stores.is_empty());
+}
+
+#[tokio::test]
+async fn a_bad_zip_is_refused_before_any_agent_run() {
+    let fake = Fake::new("claude");
+    for bad in ["9411", "941100", "abcde", ""] {
+        let err = fake
+            .runner()
+            .list_stores(AgentKind::Claude, bad)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code, ErrorCode::Invalid, "{bad}");
+    }
+    assert_eq!(fake.runs(), 0);
 }
 
 #[tokio::test]

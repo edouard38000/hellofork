@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::Timestamp;
+use super::{Store, Timestamp};
 
 /// The AI command line the person already uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -75,6 +75,17 @@ pub enum InstacartReach {
 pub struct ConnectorSetup {
     pub url: String,
     pub steps: Vec<String>,
+}
+
+/// `agent.listStores`' answer: the grocers the Agent's Instacart tool listed and, when its result showed it, the ZIP
+/// code of the Instacart delivery address they deliver to (the claude.ai tool lists stores for the account's default
+/// address and takes no ZIP code).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreListing {
+    pub stores: Vec<Store>,
+    /// The delivery address's 5-digit ZIP code, or null when the tool's result didn't show it.
+    pub address_postal_code: Option<String>,
 }
 
 /// The Instacart reach check's result, saved in Settings.

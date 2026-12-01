@@ -1,0 +1,13 @@
+List the Instacart grocery retailers the person can shop at, using your Instacart tool (its retailers tool). The person gave ZIP code {{postal_code}}. Do not add anything to any cart, do not search for products and never check out.
+
+The retailers tool lists the stores for the delivery address saved as the default in the person's Instacart account. Never change that address: never pass set_default_address_id or any other address change. Give that address's ZIP code as addressPostalCode when the tool's result shows the address (for example in its addresses), else null. Never guess it and never put {{postal_code}} there unless the tool's address shows it.
+
+Only grocery retailers: stores where the person can buy the ingredients for a week of dinners (supermarkets, grocery stores, wholesale clubs like Costco, natural and international grocers). Leave out pharmacies, drugstores, alcohol-only shops, pet stores, beauty stores, flower shops, home improvement, office supply, electronics and convenience stores.
+
+For each retailer give:
+- name: the retailer's name exactly as the tool returned it (for example "Smart & Final"), unchanged.
+- slug: Instacart's store slug, the part after "instacart.com/store/" in the retailer's Instacart address (for example "smart-final"), only if the tool's result contains it as a slug, key or store URL. The retailers tool often returns names only: then give null. Never make a slug up from the name and never put the name here.
+- logoUrl: the logo URL the tool returned, or null.
+- kind: what the retailer mainly sells, one of "grocery", "wholesale_club", "pharmacy", "alcohol", "pet", "beauty", "flowers", "home", "office", "electronics", "convenience", "other". Use the category the tool gives when it gives one.
+
+Keep the tool's order. If you have no Instacart tool, or it returned no grocery retailer, return an empty list. Never invent retailers.

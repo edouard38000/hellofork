@@ -28,6 +28,9 @@ export function createFakeAgentAdapter(store: FakeStore = createFakeStore()): Ag
     signIn: async (kind) => ({ kind, action: "sign_in", ran: true, command: `${kind} login`, url: null, message: `Finish signing in to ${LABEL[kind]} in the terminal window.` }),
     checkInstacart: async (kind) =>
       kind === "claude" && store.settings.reach ? store.settings.reach : { agent: kind, reach: "list_only", detail: `${LABEL[kind]} has no Instacart connector.`, setup: null, checkedAt: store.now() },
-    listStores: async () => (store.settings.store ? [store.settings.store, { id: "costco", name: "Costco", logoUrl: null, source: "instacart" }] : []),
+    listStores: async (_kind, postalCode) => ({
+      stores: store.settings.store ? [store.settings.store, { id: "costco", name: "Costco", logoUrl: null, source: "instacart" }] : [],
+      addressPostalCode: postalCode,
+    }),
   };
 }

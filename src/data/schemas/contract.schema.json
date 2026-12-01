@@ -4536,6 +4536,73 @@
     "title": "StoreList",
     "type": "object"
   },
+  "StoreListing": {
+    "$defs": {
+      "Store": {
+        "description": "The Instacart retailer that fills the cart.",
+        "properties": {
+          "id": {
+            "description": "Instacart's retailer slug (\"costco\"), or a slug of the typed name.",
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/StoreSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StoreSource": {
+        "oneOf": [
+          {
+            "const": "instacart",
+            "description": "Listed by the Agent from Instacart's retailers near the person.",
+            "type": "string"
+          },
+          {
+            "const": "typed",
+            "description": "Typed by the person (Agent without Instacart reach).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "`agent.listStores`' answer: the grocers the Agent's Instacart tool listed and, when its result showed it, the ZIP\ncode of the Instacart delivery address they deliver to (the claude.ai tool lists stores for the account's default\naddress and takes no ZIP code).",
+    "properties": {
+      "addressPostalCode": {
+        "description": "The delivery address's 5-digit ZIP code, or null when the tool's result didn't show it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "stores": {
+        "items": {
+          "$ref": "#/$defs/Store"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "stores"
+    ],
+    "title": "StoreListing",
+    "type": "object"
+  },
   "WeekSummary": {
     "$defs": {
       "MenuStatus": {

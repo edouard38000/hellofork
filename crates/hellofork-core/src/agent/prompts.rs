@@ -30,8 +30,9 @@ pub const JSON_ONLY: Prompt = prompt!("json_only", 1);
 pub const FILES: Prompt = prompt!("files", 1);
 pub const JSON_RETRY: Prompt = prompt!("json_retry", 1);
 pub const INSTACART_REACH: Prompt = prompt!("instacart_reach", 1);
-/// v2 (ticket #24): asks for Instacart's store slug, only when the tool returned one, and the exact name.
-pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 3);
+/// v4 (ticket #62): grocers at the person's ZIP code only, each with its kind; the account address's ZIP when the
+/// tool takes none.
+pub const INSTACART_RETAILERS: Prompt = prompt!("instacart_retailers", 4);
 /// The Order run (ticket #10): a read-only look at the cart, then the one cart write.
 pub const ORDER_CART_CHECK: Prompt = prompt!("order_cart_check", 1);
 pub const ORDER_FILL: Prompt = prompt!("order_fill", 1);

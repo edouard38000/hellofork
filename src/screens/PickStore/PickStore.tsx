@@ -1,6 +1,8 @@
-// Onboarding, step 4: pick your Store. With Instacart reach the Agent lists the retailers delivering to the ZIP
-// code; without, the person types their Store's name (ticket #5).
-import { useEffect, useState } from "react";
+// Onboarding, step 4 (and Settings): pick your Store. With Instacart reach the Agent lists the grocery retailers for
+// the person's Instacart default address (the core filters to grocers; the claude.ai tool takes no ZIP code), says
+// when that address isn't in the ZIP code typed, says so when there are none, and a typed name is looked up in that
+// list; without reach, the person types their Store's name and search links use it (tickets #5, #62).
+import { useEffect, useRef, useState } from "react";
 import type { Settings, Store } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { ChoiceCard, OnboardingStep } from "../../components/OnboardingStep/OnboardingStep";
@@ -20,6 +22,31 @@ export function typedStore(name: string): Store {
   return { id, name: name.trim(), logoUrl: null, source: "typed" };
 }
 
+/** A name folded for comparing: accents and marks dropped, lower case, letters and digits only ("Lowe's" → "lowes"). */
+function fold(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/** The listed Store a typed name means: the same name, else one whose name starts with the other ("Costco Wholesale"
+ * and "Costco"). Null when none does. */
+export function matchStore(name: string, stores: Store[]): Store | null {
+  const typed = fold(name);
+  if (typed.length === 0) return null;
+  const exact = stores.find((s) => fold(s.name) === typed);
+  if (exact) return exact;
+  if (typed.length < 3) return null;
+  return (
+    stores.find((s) => {
+      const listed = fold(s.name);
+      return listed.length >= 3 && (listed.startsWith(typed) || typed.startsWith(listed));
+    }) ?? null
+  );
+}
+
 function StoreTile({ store }: { store: Store }) {
   return store.logoUrl ? <img src={store.logoUrl} alt="" /> : <span aria-hidden>{store.name.slice(0, 1).toUpperCase()}</span>;
 }
@@ -29,12 +56,25 @@ export function PickStore() {
   const [saved, setSaved] = useState<Settings | null>(null);
   const [zip, setZip] = useState("");
   const [stores, setStores] = useState<Store[] | null>(null);
+  /** The ZIP code `stores` were listed for. */
+  const [listedFor, setListedFor] = useState("");
+  /** The ZIP code of the Instacart address `stores` deliver to; null when the Agent's tool didn't show it. */
+  const [addressZip, setAddressZip] = useState<string | null>(null);
   const [picked, setPicked] = useState<Store | null>(null);
   const [typed, setTyped] = useState(false);
   const [name, setName] = useState("");
+  /** The typed name the Agent couldn't find on Instacart. */
+  const [notFound, setNotFound] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  // What the fields hold now, for answers that arrive after the person changed them.
+  const zipNow = useRef(zip);
+  zipNow.current = zip;
+  const nameNow = useRef(name);
+  nameNow.current = name;
 
   useEffect(() => {
     let live = true;
@@ -55,16 +95,28 @@ export function PickStore() {
 
   const canList = saved?.reach?.reach === "full_cart_fill" && !!saved.agent;
   const agentLabel = saved?.agent ? { claude: "Claude Code", codex: "Codex CLI", gemini: "Gemini CLI" }[saved.agent] : "your AI";
+  const zipOk = ZIP.test(zip);
+
+  /** The grocers delivering to the ZIP code, listed once per ZIP code. Never runs the Agent for a bad ZIP code. */
+  async function listFor(code: string): Promise<Store[] | null> {
+    if (!saved?.agent || !ZIP.test(code)) return null;
+    if (stores && listedFor === code) return stores;
+    const listing = await agent.listStores(saved.agent, code);
+    // The ZIP code changed while the Agent ran: this list is for the old one.
+    if (zipNow.current !== code) return null;
+    setStores(listing.stores);
+    setAddressZip(listing.addressPostalCode);
+    setListedFor(code);
+    return listing.stores;
+  }
 
   async function find() {
-    if (finding || !saved?.agent || !ZIP.test(zip)) return;
+    if (finding || !zipOk) return;
     setFinding(true);
     setError(null);
     try {
-      const list = await agent.listStores(saved.agent, zip);
-      setStores(list);
-      setPicked(list.find((s) => s.id === saved.store?.id) ?? list[0] ?? null);
-      if (list.length === 0) setTyped(true);
+      const list = await listFor(zip);
+      if (list) setPicked(list.find((s) => s.id === saved?.store?.id) ?? list[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -72,13 +124,10 @@ export function PickStore() {
     }
   }
 
-  const choice: Store | null = typed ? (name.trim() ? typedStore(name) : null) : picked;
-
-  async function finish() {
-    if (!choice) return;
+  async function save(store: Store) {
     setSaving(true);
     try {
-      await settings.update({ store: choice, postalCode: ZIP.test(zip) ? zip : (saved?.postalCode ?? null), onboarded: true });
+      await settings.update({ store, postalCode: zipOk ? zip : (saved?.postalCode ?? null), onboarded: true });
       navigate(saved?.onboarded ? { screen: "settings" } : { screen: "plan" });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -86,30 +135,73 @@ export function PickStore() {
     }
   }
 
+  /** With reach, a typed name is looked up among the ZIP code's Instacart grocers before it is saved. */
+  async function checkTyped() {
+    const asked = name.trim();
+    setFinding(true);
+    setError(null);
+    try {
+      const list = await listFor(zip);
+      // Nothing to do for a ZIP code or a name the person changed meanwhile: they press Finish again.
+      if (!list || nameNow.current.trim() !== asked) return;
+      const hit = matchStore(asked, list);
+      if (hit) await save(hit);
+      else setNotFound(asked);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFinding(false);
+    }
+  }
+
+  const checks = typed && canList;
+  const ready = typed ? name.trim().length > 0 && (!checks || (zipOk && notFound === null)) : picked !== null;
+
+  function finish() {
+    if (!ready || saving || finding) return;
+    if (checks) void checkTyped();
+    else if (typed) void save(typedStore(name));
+    else if (picked) void save(picked);
+  }
+
+  function tryAnotherZip() {
+    setZip("");
+    setStores(null);
+    setListedFor("");
+    setPicked(null);
+    zipInput.current?.focus();
+  }
+
+  const empty = !typed && stores !== null && stores.length === 0 && listedFor === zip;
+
   return (
     <OnboardingStep
       stage="Store"
       title="Where do you shop?"
-      lead={canList && !typed ? `Enter your ZIP code and ${agentLabel} lists your Instacart stores (Instacart uses the delivery address saved in your account).` : "Tell us your ZIP code and the store you shop at on Instacart."}
+      lead={canList && !typed ? `Enter your ZIP code and ${agentLabel} lists the grocery stores that deliver there on Instacart.` : "Tell us your ZIP code and the store you shop at on Instacart."}
       onBack={() => navigate({ screen: "instacart" })}
-      next={{ label: saved?.onboarded ? "Save" : "Finish", onClick: finish, disabled: !choice, busy: saving }}
+      next={{ label: saved?.onboarded ? "Save" : "Finish", onClick: finish, disabled: !ready, busy: saving || (checks && finding) }}
     >
       <div className="onb-inline">
         <label className="onb-field-label">
           ZIP code
           <span className="field">
             <input
+              ref={zipInput}
               inputMode="numeric"
               autoComplete="postal-code"
               maxLength={5}
               placeholder="94110"
               value={zip}
+              aria-invalid={zip.length > 0 && !zipOk}
               onChange={(e) => {
-                const next = e.target.value.replace(/\D/g, "");
+                const next = e.target.value.replace(/\D/g, "").slice(0, 5);
                 if (next !== zip) {
                   // Stores listed for another ZIP code don't apply any more.
                   setStores(null);
+                  setListedFor("");
                   setPicked(null);
+                  setNotFound(null);
                 }
                 setZip(next);
               }}
@@ -120,25 +212,51 @@ export function PickStore() {
           </span>
         </label>
         {canList && !typed ? (
-          <button type="button" className="btn btn--primary" style={{ minHeight: 56 }} onClick={() => void find()} disabled={!ZIP.test(zip) || finding}>
+          <button type="button" className="btn btn--primary" style={{ minHeight: 56 }} onClick={() => void find()} disabled={!zipOk || finding}>
             {finding ? <Spinner /> : <Icon name="search" size={20} />} Find stores
           </button>
         ) : null}
       </div>
+      {zip.length > 0 && !zipOk ? <p role="note">A ZIP code has 5 digits.</p> : null}
 
       {error ? <ErrorState message={error} onRetry={canList && !typed ? () => void find() : undefined} /> : null}
 
       {finding ? (
         <div className="onb-working" role="status">
-          <Spinner /> Asking {agentLabel} for Instacart stores near {zip}…
+          <Spinner /> {checks ? `Looking for ${name.trim()} on Instacart near ${zip}…` : `Asking ${agentLabel} for Instacart stores near ${zip}…`}
         </div>
       ) : null}
 
-      {!typed && stores && stores.length > 0 ? (
+      {!typed && stores && stores.length > 0 && listedFor === zip ? (
         <div className="store-grid" role="radiogroup" aria-label="Stores">
           {stores.map((s) => (
             <ChoiceCard key={s.id} name="store" selected={picked?.id === s.id} onSelect={() => setPicked(s)} title={s.name} subtitle="on Instacart" media={<StoreTile store={s} />} />
           ))}
+        </div>
+      ) : null}
+
+      {!typed && stores && stores.length > 0 && listedFor === zip && addressZip !== zip ? (
+        <p role="note">
+          {addressZip === null
+            ? "These stores deliver to your Instacart default address."
+            : `These stores deliver to your Instacart address (ZIP ${addressZip}), not ${zip}. Change your default address in Instacart, or type your store's name.`}
+        </p>
+      ) : null}
+
+      {empty ? (
+        <div className="notice notice--info" role="status">
+          <Icon name="store" />
+          <div className="notice__body">
+            <strong>No stores found near {listedFor}</strong> {agentLabel} found no grocery store on Instacart that delivers there.
+            <div className="notice__actions">
+              <button type="button" className="btn btn--secondary" onClick={tryAnotherZip}>
+                Try another ZIP
+              </button>
+              <button type="button" className="btn btn--secondary" onClick={() => setTyped(true)}>
+                Type your store's name instead
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -147,13 +265,54 @@ export function PickStore() {
           Your store
           <span className="field">
             <Icon name="store" size={22} />
-            <input placeholder="Safeway, Costco, Kroger…" value={name} onChange={(e) => setName(e.target.value)} />
+            <input
+              ref={nameInput}
+              placeholder="Safeway, Costco, Kroger…"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNotFound(null);
+              }}
+            />
           </span>
         </label>
       ) : null}
 
-      {canList ? (
-        <button type="button" className="linklike" onClick={() => setTyped((t) => !t)}>
+      {typed && !canList ? <p>Instacart search links will use the store name you type here.</p> : null}
+
+      {typed && notFound !== null ? (
+        <div className="notice notice--warn" role="alert">
+          <Icon name="alert" />
+          <div className="notice__body">
+            <strong>We couldn't find {notFound} on Instacart</strong> near {zip}. Keep it to use that name in search links, or change it.
+            <div className="notice__actions">
+              <button type="button" className="btn btn--primary" onClick={() => void save(typedStore(notFound))} disabled={saving}>
+                Keep it anyway
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => {
+                  setNotFound(null);
+                  nameInput.current?.focus();
+                }}
+              >
+                Change
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {canList && !empty ? (
+        <button
+          type="button"
+          className="linklike"
+          onClick={() => {
+            setTyped((t) => !t);
+            setNotFound(null);
+          }}
+        >
           {typed ? "Find stores near me instead" : "Type your store's name instead"}
         </button>
       ) : null}

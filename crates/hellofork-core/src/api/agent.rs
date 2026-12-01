@@ -115,8 +115,9 @@ impl Core {
         self.checks_runner().await.check_instacart(kind).await
     }
 
-    /// `agent.listStores`: Instacart retailers that deliver to `postal_code`, listed by the Agent.
-    pub async fn list_stores(&self, kind: AgentKind, postal_code: String) -> Result<Vec<Store>> {
+    /// `agent.listStores`: the person's Instacart grocers, listed by the Agent, with the ZIP code of the delivery
+    /// address they deliver to when known. A ZIP code that isn't 5 digits is refused before any Agent run.
+    pub async fn list_stores(&self, kind: AgentKind, postal_code: String) -> Result<StoreListing> {
         self.checks_runner()
             .await
             .list_stores(kind, &postal_code)
