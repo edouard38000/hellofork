@@ -73,7 +73,8 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
     },
     listPastWeeks: async () =>
       store.weeks
-        .filter((w) => w.kind === "past")
+        // Like the core: every past week, and every Ordered week (it moves to Past weeks before it ends).
+        .filter((w) => w.kind === "past" || w.ordered)
         .reverse()
         .map((week): PastWeek => {
           // The fixtures hold one Menu; a past week shows its cards as that week's picks.
@@ -86,6 +87,15 @@ export function createFakeMenuAdapter(store: FakeStore = createFakeStore()): Men
       const menu = menuOf(week);
       const next: Menu = { ...menu, status: menu.status === "empty" ? "ready" : menu.status, cards: menu.cards.some((c) => c.id === recipeId) ? menu.cards : [...menu.cards, { ...source, cooked: false }] };
       store.menus.set(week, next);
+      return next;
+    },
+    markOrdered: async (week, ordered) => {
+      const at = store.weeks.findIndex((w) => w.id === week);
+      if (at < 0) throw new CoreError("invalid_args", `not a week the fixtures know: ${week}`);
+      const before = store.weeks[at];
+      // Like the core: marking an Ordered week again keeps when it was first marked.
+      const next = { ...before, ordered, orderedAt: ordered ? (before.orderedAt ?? store.now()) : null };
+      store.weeks[at] = next;
       return next;
     },
   };

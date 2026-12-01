@@ -7,7 +7,10 @@ import { AdaptersProvider } from "../../adapters";
 import { createFakeAdapters } from "../../adapters/fake";
 import { OrderScreen } from "./OrderScreen";
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 const lastOrderJob = (f: ReturnType<typeof createFakeAdapters>) => [...f.store.jobs.values()].filter((j) => j.kind === "order").at(-1);
 
@@ -316,4 +319,151 @@ test("the Store list has no water line (#114)", async () => {
   const list = within(await screen.findByRole("region", { name: "Store list" }));
   expect(list.getByText("Garlic")).toBeInTheDocument();
   expect(list.queryByText(/water/i)).not.toBeInTheDocument();
+});
+
+// Ordered weeks (#112): HelloFork can't see Instacart's checkout, so the person says when they placed the Order.
+const w49 = (f: ReturnType<typeof createFakeAdapters>) => f.store.weeks.find((w) => w.id === "2026-W49")!;
+const placed = () => screen.queryByRole("region", { name: "Did you place this order?" });
+
+test("after the checkout link opened, the next visit asks 'Did you place this order?', and Yes marks the week Ordered", async () => {
+  const fakes = createFakeAdapters();
+  const view = (
+    <AdaptersProvider value={fakes}>
+      <OrderScreen week="2026-W49" />
+    </AdaptersProvider>
+  );
+  const first = render(view);
+  fireEvent.click(await screen.findByRole("button", { name: /Review and pay on Instacart/ }));
+  await waitFor(() => expect(fakes.store.opened).toHaveLength(1));
+  // Not on the visit that opened Instacart: the person is still paying there.
+  expect(placed()).not.toBeInTheDocument();
+  first.unmount();
+
+  render(view);
+  const prompt = within(await screen.findByRole("region", { name: "Did you place this order?" }));
+  expect(w49(fakes).ordered).toBe(false);
+  fireEvent.click(prompt.getByRole("button", { name: "Yes, I placed it" }));
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  expect(placed()).not.toBeInTheDocument();
+  expect(w49(fakes)).toMatchObject({ ordered: true, orderedAt: "2026-11-30T12:00:00Z" });
+  expect(screen.getByRole("link", { name: "See it in Past weeks" })).toHaveAttribute("href", "#/past-weeks");
+  expect(screen.queryByRole("button", { name: "Mark as ordered" })).not.toBeInTheDocument();
+  // Only the checkout button opened Instacart.
+  expect(fakes.store.opened).toHaveLength(1);
+});
+
+test("Not yet changes nothing, and the question comes back on the next visit", async () => {
+  const fakes = createFakeAdapters();
+  const view = (
+    <AdaptersProvider value={fakes}>
+      <OrderScreen week="2026-W49" />
+    </AdaptersProvider>
+  );
+  // The Order finishing opens its checkout link by itself: that counts too.
+  const first = render(view);
+  fireEvent.click(await screen.findByRole("button", { name: "Fill my Safeway cart again" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep them and add my box" }));
+  await waitFor(() => expect(fakes.store.opened).toHaveLength(1));
+  first.unmount();
+
+  const second = render(view);
+  fireEvent.click(within(await screen.findByRole("region", { name: "Did you place this order?" })).getByRole("button", { name: "Not yet" }));
+  await waitFor(() => expect(placed()).not.toBeInTheDocument());
+  expect(w49(fakes).ordered).toBe(false);
+  expect(screen.getByRole("button", { name: "Mark as ordered" })).toBeInTheDocument();
+  second.unmount();
+
+  render(view);
+  expect(await screen.findByRole("region", { name: "Did you place this order?" })).toBeInTheDocument();
+  expect(w49(fakes).ordered).toBe(false);
+});
+
+test("a week never sent to Instacart's checkout doesn't ask", async () => {
+  renderOrder();
+  await screen.findByRole("button", { name: /Review and pay on Instacart/ });
+  expect(await screen.findByRole("button", { name: "Mark as ordered" })).toBeInTheDocument();
+  expect(placed()).not.toBeInTheDocument();
+});
+
+test.each([
+  ["full cart fill", (_: ReturnType<typeof createFakeAdapters>) => {}, () => screen.findByRole("button", { name: "Fill my Safeway cart again" })],
+  ["Store list", listOnly, () => screen.findByText(/Your Agent can't fill an Instacart cart/)],
+  [
+    "Demo",
+    (f: ReturnType<typeof createFakeAdapters>) => {
+      f.store.settings = { ...f.store.settings, agent: "demo", reach: { ...f.store.settings.reach!, agent: "demo", reach: "list_only" } };
+    },
+    () => screen.findByText(/your Store list for this week's demo recipes/),
+  ],
+])("Mark as ordered is on the Order with %s, and marks the week Ordered", async (_mode, setup, modeShown) => {
+  const fakes = renderOrder(setup);
+  expect(await modeShown()).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as ordered" }));
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  expect(w49(fakes).ordered).toBe(true);
+  expect(await fakes.menu.listPastWeeks()).toEqual(expect.arrayContaining([expect.objectContaining({ week: expect.objectContaining({ id: "2026-W49", ordered: true }) })]));
+  expect(fakes.store.opened).toEqual([]);
+});
+
+test("an Ordered week says so instead of asking", async () => {
+  localStorage.setItem("hellofork.order.asking", JSON.stringify(["2026-W49"]));
+  renderOrder((f) => {
+    f.store.weeks = f.store.weeks.map((w) => (w.id === "2026-W49" ? { ...w, ordered: true, orderedAt: "2026-11-30T12:00:00Z" } : w));
+  });
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  expect(placed()).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Mark as ordered" })).not.toBeInTheDocument();
+});
+
+test("while the question is up, it is the only way to mark the week", async () => {
+  localStorage.setItem("hellofork.order.asking", JSON.stringify(["2026-W49"]));
+  renderOrder();
+  expect(await screen.findByRole("region", { name: "Did you place this order?" })).toBeInTheDocument();
+  await screen.findByRole("button", { name: /Review and pay on Instacart/ });
+  expect(screen.queryByRole("button", { name: "Mark as ordered" })).not.toBeInTheDocument();
+});
+
+test("coming back after that week ended, the next week's Order asks about it by name", async () => {
+  localStorage.setItem("hellofork.order.asking", JSON.stringify(["2026-W50"]));
+  const fakes = renderOrder();
+  const prompt = within(await screen.findByRole("region", { name: "Did you place this order?" }));
+  expect(prompt.getByText("Your Order for Dec 7 – 13")).toBeInTheDocument();
+  fireEvent.click(prompt.getByRole("button", { name: "Yes, I placed it" }));
+  await waitFor(() => expect(placed()).not.toBeInTheDocument());
+  expect(fakes.store.weeks.find((w) => w.id === "2026-W50")?.ordered).toBe(true);
+  // The week on screen is untouched.
+  expect(w49(fakes).ordered).toBe(false);
+  expect(screen.getByRole("button", { name: "Mark as ordered" })).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("hellofork.order.asking")!)).toEqual([]);
+});
+
+test("each week keeps its own mark when the screen moves between weeks", async () => {
+  const fakes = createFakeAdapters();
+  const at = (week: string) => (
+    <AdaptersProvider value={fakes}>
+      <OrderScreen week={week} />
+    </AdaptersProvider>
+  );
+  const view = render(at("2026-W49"));
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as ordered" }));
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  view.rerender(at("2026-W48"));
+  // W48 is Ordered in the fixtures; W49 was just marked.
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  view.rerender(at("2026-W49"));
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Mark as ordered" })).not.toBeInTheDocument();
+});
+
+test("a mark that fails says why and can be tried again", async () => {
+  localStorage.setItem("hellofork.order.asking", JSON.stringify(["2026-W49"]));
+  const fakes = renderOrder();
+  const markOrdered = vi.spyOn(fakes.menu, "markOrdered").mockRejectedValueOnce(new Error("The core is busy."));
+  const prompt = within(await screen.findByRole("region", { name: "Did you place this order?" }));
+  fireEvent.click(prompt.getByRole("button", { name: "Yes, I placed it" }));
+  expect(await prompt.findByRole("alert")).toHaveTextContent("The core is busy.");
+  expect(w49(fakes).ordered).toBe(false);
+  fireEvent.click(prompt.getByRole("button", { name: "Yes, I placed it" }));
+  expect(await screen.findByText(/You marked this week as ordered/)).toBeInTheDocument();
+  expect(markOrdered).toHaveBeenCalledTimes(2);
 });

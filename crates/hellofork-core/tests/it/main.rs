@@ -18,6 +18,7 @@ mod fill_list_covers_the_box;
 mod menu;
 mod nutrition;
 mod order;
+mod ordered;
 mod past_weeks;
 mod recipes;
 mod scaling;

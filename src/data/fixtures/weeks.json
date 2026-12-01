@@ -8,7 +8,8 @@
     "menuStatus": "ready",
     "picks": 3,
     "cooked": 2,
-    "ordered": true
+    "ordered": true,
+    "orderedAt": "2026-11-27T18:30:00Z"
   },
   {
     "id": "2026-W49",
@@ -19,7 +20,8 @@
     "menuStatus": "ready",
     "picks": 3,
     "cooked": 1,
-    "ordered": true
+    "ordered": false,
+    "orderedAt": null
   },
   {
     "id": "2026-W50",
@@ -30,7 +32,8 @@
     "menuStatus": "writing",
     "picks": 0,
     "cooked": 0,
-    "ordered": false
+    "ordered": false,
+    "orderedAt": null
   },
   {
     "id": "2026-W51",
@@ -41,6 +44,7 @@
     "menuStatus": "empty",
     "picks": 0,
     "cooked": 0,
-    "ordered": false
+    "ordered": false,
+    "orderedAt": null
   }
 ]

@@ -12,5 +12,6 @@ export function createMenuAdapter(t: Transport): MenuAdapter {
     swapCard: (week: WeekId, recipeId: RecipeId) => t.call("menu.swapCard", { week, recipeId }),
     listPastWeeks: () => t.call("menu.listPastWeeks"),
     addToWeek: (recipeId: RecipeId, week: WeekId) => t.call("menu.addToWeek", { recipeId, week }),
+    markOrdered: (week: WeekId, ordered: boolean) => t.call("menu.markOrdered", { week, ordered }),
   };
 }

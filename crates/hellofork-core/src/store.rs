@@ -770,7 +770,7 @@ impl Store {
                (SELECT status FROM menus WHERE week = ?1) AS status,
                (SELECT COUNT(*) FROM picks WHERE week = ?1) AS picks,
                (SELECT COUNT(*) FROM menu_cards WHERE week = ?1 AND cooked = 1) AS cooked,
-               EXISTS (SELECT 1 FROM orders WHERE week = ?1) AS ordered",
+               (SELECT marked_at FROM ordered_weeks WHERE week = ?1) AS ordered_at",
         )
         .bind(&week)
         .fetch_one(&self.pool)
@@ -788,7 +788,8 @@ impl Store {
             menu_status,
             picks: row.get::<i64, _>("picks") as u32,
             cooked: row.get::<i64, _>("cooked") as u32,
-            ordered: row.get::<bool, _>("ordered"),
+            ordered: row.get::<Option<String>, _>("ordered_at").is_some(),
+            ordered_at: row.get("ordered_at"),
             id: week,
         })
     }
@@ -802,20 +803,24 @@ impl Store {
         Ok(out)
     }
 
-    /// Every week before this one that has a Menu or an Order, newest first, with its picked cards (and
-    /// their cooked marks) and its latest Order.
+    /// Every week before this one that has a Menu or an Order, plus every Ordered week (an Ordered week
+    /// moves to Past weeks, even this week or a coming one), newest first, with its picked cards (and their
+    /// cooked marks) and its latest Order.
     pub async fn past_weeks(&self, today: NaiveDate) -> Result<Vec<PastWeek>> {
         let this_week = weeks::week_id(today);
-        let rows =
-            sqlx::query("SELECT week FROM menus UNION SELECT week FROM orders ORDER BY week DESC")
-                .fetch_all(&self.pool)
-                .await
-                .map_err(db)?;
+        let rows = sqlx::query(
+            "SELECT week, EXISTS (SELECT 1 FROM ordered_weeks o WHERE o.week = w.week) AS ordered
+             FROM (SELECT week FROM menus UNION SELECT week FROM orders UNION SELECT week FROM ordered_weeks) w
+             ORDER BY week DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
         let mut out = Vec::new();
         for row in rows {
             let week: String = row.get("week");
             // Ids sort as dates ("2026-W09" < "2026-W49" < "2027-W01").
-            if week >= this_week {
+            if week >= this_week && !row.get::<bool, _>("ordered") {
                 continue;
             }
             let cards = self.cards(&week).await?;
@@ -832,6 +837,26 @@ impl Store {
             });
         }
         Ok(out)
+    }
+
+    /// Marks `week` Ordered (the person said they placed its Order on Instacart) or takes the mark back, and
+    /// returns the week's summary. Marking a week already Ordered keeps when it was first marked.
+    pub async fn set_ordered(
+        &self,
+        week: &str,
+        ordered: bool,
+        today: NaiveDate,
+    ) -> Result<WeekSummary> {
+        let week = weeks::parse(week)?;
+        let query = if ordered {
+            sqlx::query("INSERT OR IGNORE INTO ordered_weeks (week, marked_at) VALUES (?, ?)")
+                .bind(&week)
+                .bind(now())
+        } else {
+            sqlx::query("DELETE FROM ordered_weeks WHERE week = ?").bind(&week)
+        };
+        query.execute(&self.pool).await.map_err(db)?;
+        self.week_summary(&week, today).await
     }
 
     // ---------------------------------------------------------------- Box

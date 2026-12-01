@@ -415,7 +415,11 @@ export interface WeekSummary {
   menuStatus: MenuStatus;
   picks: number;
   cooked: number;
+  /** Ordered: the person said they placed this week's Order on Instacart (`MenuAdapter.markOrdered`). Never
+   *  inferred from an Order run: HelloFork can't see Instacart's checkout. Same as `orderedAt !== null`. */
   ordered: boolean;
+  /** When the person marked the week Ordered; null while it isn't. */
+  orderedAt: Timestamp | null;
 }
 
 /** A card in the Menu grid. Its full Recipe (same id) comes from `RecipeAdapter.get` once written. */
@@ -802,6 +806,9 @@ export interface MenuAdapter {
   listPastWeeks(): Promise<PastWeek[]>;
   /** menu.addToWeek: re-add an existing Recipe to a coming week, no Agent run. */
   addToWeek(recipeId: RecipeId, week: WeekId): Promise<Menu>;
+  /** menu.markOrdered: the person marks the week Ordered, or takes the mark back (Past weeks' undo). An Ordered
+   *  week shows in Past weeks. Ticket #112. */
+  markOrdered(week: WeekId, ordered: boolean): Promise<WeekSummary>;
 }
 
 /** Recipe: full Recipes, scaling, cooked marks, cook mode's keep-awake. Tickets #3, #9. */
@@ -921,6 +928,7 @@ export const CORE_METHODS = [
   "menu.swapCard",
   "menu.listPastWeeks",
   "menu.addToWeek",
+  "menu.markOrdered",
   "recipe.get",
   "recipe.write",
   "recipe.scale",

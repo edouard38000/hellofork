@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Difficulty, OrderResult, Origin, Photo, Preference, RecipeId, WeekId};
+use super::{Difficulty, OrderResult, Origin, Photo, Preference, RecipeId, Timestamp, WeekId};
 
 /// Where a week sits: before this week, this week, or one of the next two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -79,7 +79,11 @@ pub struct WeekSummary {
     pub menu_status: MenuStatus,
     pub picks: u32,
     pub cooked: u32,
+    /// Ordered: the person said they placed this week's Order on Instacart (`menu.markOrdered`). Never inferred
+    /// from an Order run: HelloFork can't see Instacart's checkout. Same as `ordered_at` being set.
     pub ordered: bool,
+    /// When the person marked the week Ordered; `null` while it isn't.
+    pub ordered_at: Option<Timestamp>,
 }
 
 /// A recipe card in the Menu grid. Its full Recipe (same id) comes from `recipe.get` once written.

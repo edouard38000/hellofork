@@ -100,6 +100,8 @@ test("a refused re-add says why and keeps the sheet open", async () => {
 test("a stopped Order says so, and a card without its full Recipe can't come back", async () => {
   renderPast((fakes) => {
     fakes.store.orders.set("2026-W48", { ...fixtures.orderResult, week: "2026-W48", complete: false });
+    // Not marked Ordered: the stopped Order says so.
+    fakes.store.weeks = fakes.store.weeks.map((w) => (w.id === "2026-W48" ? { ...w, ordered: false, orderedAt: null } : w));
     const menu = fakes.store.menus.get("2026-W49")!;
     fakes.store.menus.set("2026-W49", { ...menu, cards: menu.cards.map((c) => (c.id === "r_sweet_potato_tacos" ? { ...c, recipeStatus: "failed" } : c)) });
   });
@@ -114,4 +116,36 @@ test("no past weeks yet points at this week's Menu", async () => {
   });
   expect(await screen.findByRole("heading", { name: "No past weeks yet" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Go to this week's Menu" })).toHaveAttribute("href", "#/menu");
+});
+
+// Ordered weeks (#112): the person can take back an Ordered mark from Past weeks.
+test("an Ordered week can be marked as not ordered again", async () => {
+  const fakes = renderPast();
+  const week = within(await screen.findByRole("region", { name: "Nov 23 – 29" }));
+  expect(week.getByText("3 recipes · 1 cooked · Ordered at Safeway")).toBeInTheDocument();
+  fireEvent.click(week.getByRole("button", { name: "Undo Ordered for Nov 23 – 29" }));
+  expect(await screen.findByText("Nov 23 – 29 is no longer marked as ordered.")).toBeInTheDocument();
+  expect(fakes.store.weeks.find((w) => w.id === "2026-W48")).toMatchObject({ ordered: false, orderedAt: null });
+  // Still a Past week (it is over), with its cart fill but no Ordered mark and no undo.
+  const after = within(await screen.findByRole("region", { name: "Nov 23 – 29" }));
+  await waitFor(() => expect(after.getByText("3 recipes · 1 cooked · Cart filled at Safeway")).toBeInTheDocument());
+  expect(after.queryByRole("button", { name: /Undo Ordered/ })).not.toBeInTheDocument();
+});
+
+test("this week shows once it is Ordered, and leaves again when the mark is undone", async () => {
+  const fakes = renderPast((f) => {
+    f.store.weeks = f.store.weeks.map((w) => (w.id === "2026-W49" ? { ...w, ordered: true, orderedAt: "2026-11-30T12:00:00Z" } : w));
+  });
+  const week = within(await screen.findByRole("region", { name: "Nov 30 – Dec 6" }));
+  expect(week.getByText(/· Ordered at Safeway$/)).toBeInTheDocument();
+  fireEvent.click(week.getByRole("button", { name: "Undo Ordered for Nov 30 – Dec 6" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Nov 30 – Dec 6" })).not.toBeInTheDocument());
+  expect(screen.getByRole("region", { name: "Nov 23 – 29" })).toBeInTheDocument();
+  expect(fakes.store.weeks.find((w) => w.id === "2026-W49")?.ordered).toBe(false);
+});
+
+test("an Ordered week with no Order run just says Ordered", async () => {
+  renderPast((f) => f.store.orders.delete("2026-W48"));
+  const week = within(await screen.findByRole("region", { name: "Nov 23 – 29" }));
+  expect(week.getByText("3 recipes · 1 cooked · Ordered")).toBeInTheDocument();
 });

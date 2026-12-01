@@ -127,6 +127,24 @@
   margin-top: 16px;
 }
 
+/* Ordered weeks (ticket #112): "Did you place this order?" up top, "Mark as ordered" at the bottom. */
+.order__placed {
+  border: 2px solid var(--hf-success);
+}
+.order__choices--row {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-top: 0;
+}
+.order__choices--row .btn,
+.order__mark .btn {
+  min-height: 56px;
+  font-size: var(--hf-text-h2);
+}
+.order__mark {
+  padding-top: 8px;
+  border-top: 1px solid var(--hf-line);
+}
+
 @media (max-width: 560px) {
   .order-row {
     flex-wrap: wrap;

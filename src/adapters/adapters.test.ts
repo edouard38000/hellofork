@@ -102,6 +102,7 @@ async function callEverything(t: Transport) {
   await a.menu.swapCard(w, r);
   await a.menu.listPastWeeks();
   await a.menu.addToWeek(r, "2026-W50");
+  await a.menu.markOrdered(w, true);
   await a.recipe.get(r);
   await a.recipe.write(r);
   await a.recipe.scale(r, 4);
@@ -155,6 +156,7 @@ describe("real adapters", () => {
     expect(args.get("order.answer")).toEqual({ jobId: "j_order_w49", answer: "keep_items" });
     expect(args.get("settings.setPexelsKey")).toEqual({ key: null });
     expect(args.get("videoImport.addToBox")).toEqual({ recipeId: "r_honey_garlic_chicken", week: "2026-W49", swapOut: null });
+    expect(args.get("menu.markOrdered")).toEqual({ week: "2026-W49", ordered: true });
     expect(args.get("menu.listWeeks")).toBeUndefined();
   });
 

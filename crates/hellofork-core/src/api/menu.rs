@@ -64,6 +64,15 @@ impl Core {
         crate::menu::annotate(store, menu).await
     }
 
+    /// `menu.markOrdered`: Marks a week Ordered, or takes the mark back (ticket #112). Only the person sets it:
+    /// HelloFork can't see Instacart's checkout. An Ordered week shows in Past weeks.
+    pub async fn mark_ordered(&self, week: WeekId, ordered: bool) -> Result<WeekSummary> {
+        self.store()
+            .await?
+            .set_ordered(&week, ordered, weeks::today())
+            .await
+    }
+
     /// The Menu writer (ticket #8, `crate::menu`): the person's chosen Agent, the store and the Photos service.
     async fn menu_writer(&self) -> Result<MenuWriter> {
         let store = self.store().await?.clone();

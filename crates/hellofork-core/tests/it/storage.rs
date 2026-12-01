@@ -322,7 +322,8 @@ async fn weeks_roll_into_past_weeks() {
     assert_eq!(w48.week.kind, WeekKind::Past);
     assert_eq!(w48.week.label, "Nov 23 – 29");
     assert_eq!((w48.week.picks, w48.week.cooked), (2, 1));
-    assert!(w48.week.ordered);
+    // An Order run alone never makes a week Ordered: only the person says so (`menu.markOrdered`).
+    assert!(!w48.week.ordered && w48.week.ordered_at.is_none());
     assert_eq!(
         w48.picks
             .iter()

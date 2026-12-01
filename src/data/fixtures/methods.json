@@ -19,6 +19,7 @@
     "menu.swapCard",
     "menu.listPastWeeks",
     "menu.addToWeek",
+    "menu.markOrdered",
     "recipe.get",
     "recipe.write",
     "recipe.scale",

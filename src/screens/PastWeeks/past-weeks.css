@@ -54,6 +54,10 @@
   font-size: var(--hf-text-body);
   color: var(--hf-muted);
 }
+.pweek__undo {
+  margin-left: auto;
+  min-height: 44px;
+}
 .pweek__none {
   color: var(--hf-muted);
 }

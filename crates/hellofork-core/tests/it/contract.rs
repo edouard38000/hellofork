@@ -115,6 +115,7 @@ fn sample_args(method: &str) -> Value {
         "menu.setPicks" => json!({"week": "2026-W49", "picks": [recipe]}),
         "menu.swapCard" => json!({"week": "2026-W49", "recipeId": recipe}),
         "menu.addToWeek" => json!({"recipeId": recipe, "week": "2026-W50"}),
+        "menu.markOrdered" => json!({"week": "2026-W49", "ordered": true}),
         "recipe.get" | "recipe.write" => json!({"id": recipe}),
         "recipe.scale" => json!({"id": recipe, "people": 4}),
         "recipe.markCooked" => json!({"id": recipe, "week": "2026-W49", "cooked": true}),
@@ -182,6 +183,8 @@ const BUILT: &[&str] = &[
     "videoImport.addToBox",
     // Ticket #11 (Past weeks re-add): tests/it/past_weeks.rs.
     "menu.addToWeek",
+    // Ticket #112 (Ordered weeks): tests/it/ordered.rs.
+    "menu.markOrdered",
     // Ticket #13 (Phone companion): tests/it/companion.rs. phone.start opens a server on the network.
     "phone.start",
     "phone.stop",

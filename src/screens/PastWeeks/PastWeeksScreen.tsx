@@ -1,6 +1,8 @@
 // Past weeks (ticket #11), after a meal-kit service's past deliveries: one section per earlier week, newest first, with
 // what was picked, which Recipes were cooked and the Order. A card opens the Recipe through the usual recipe route;
 // "Cook again" puts it on this week's or a coming week's Menu (menu.addToWeek, no Agent run).
+// Ordered weeks (ticket #112) show here too, even before they end, and the person can undo the mark
+// (menu.markOrdered): a week marked by mistake isn't stuck.
 // Lifted from the earlier recipe-video project's Home screen (web/src/screens/Home.tsx): the section heads, the card with its photo link
 // and corner button, the list skeleton, the empty state and the sheet behind the corner button.
 import { useCallback, useState } from "react";
@@ -15,10 +17,12 @@ import "./past-weeks.css";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** "3 recipes · 2 cooked · Ordered at Safeway". */
+/** "3 recipes · 2 cooked · Ordered at Safeway". Ordered only when the person said so; an Order run alone is a
+ *  filled cart. */
 export function weekLine(p: PastWeek): string {
   const parts = [plural(p.picks.length, "recipe"), `${p.picks.filter((c) => c.cooked).length} cooked`];
-  if (p.order) parts.push(p.order.complete ? `Ordered at ${p.order.store.name}` : `Order at ${p.order.store.name} stopped partway`);
+  if (p.week.ordered) parts.push(p.order ? `Ordered at ${p.order.store.name}` : "Ordered");
+  else if (p.order) parts.push(p.order.complete ? `Cart filled at ${p.order.store.name}` : `Order at ${p.order.store.name} stopped partway`);
   return parts.join(" · ");
 }
 
@@ -57,13 +61,51 @@ function PastCard({ card, week, canAgain, onAgain }: { card: RecipeCard; week: s
   );
 }
 
-function WeekSection({ past, canAgain, onAgain }: { past: PastWeek; canAgain: boolean; onAgain: (card: RecipeCard) => void }) {
+/** An Ordered week's undo: takes the mark back (menu.markOrdered). */
+function UndoOrdered({ week, onUndone }: { week: WeekSummary; onUndone: (w: WeekSummary) => void }) {
+  const { menu } = useAdapters();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const undo = () => {
+    setBusy(true);
+    setError(null);
+    menu.markOrdered(week.id, false).then(onUndone, (e: unknown) => {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    });
+  };
+  return (
+    <>
+      <button type="button" className="btn btn--ghost pweek__undo" disabled={busy} onClick={undo} aria-label={`Undo Ordered for ${week.label}`}>
+        Undo Ordered
+      </button>
+      {error ? (
+        <p className="again__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function WeekSection({
+  past,
+  canAgain,
+  onAgain,
+  onUnordered,
+}: {
+  past: PastWeek;
+  canAgain: boolean;
+  onAgain: (card: RecipeCard) => void;
+  onUnordered: (w: WeekSummary) => void;
+}) {
   const titleId = `past-${past.week.id}`;
   return (
     <section className="pweek" aria-labelledby={titleId}>
       <div className="pweek__head">
         <h2 id={titleId}>{past.week.label}</h2>
         <span className="pweek__line">{weekLine(past)}</span>
+        {past.week.ordered ? <UndoOrdered week={past.week} onUndone={onUnordered} /> : null}
       </div>
       {past.picks.length ? (
         <div className="pweek__grid">
@@ -146,13 +188,15 @@ export function PastWeeksScreen() {
   const weeks = useAsync(() => menu.listWeeks(), [menu]);
   const [again, setAgain] = useState<RecipeCard | null>(null);
   const [added, setAdded] = useState<{ title: string; week: WeekSummary; already: boolean } | null>(null);
+  const [unordered, setUnordered] = useState<WeekSummary | null>(null);
+  const { setData: setPast } = past;
   const close = useCallback(() => setAgain(null), []);
 
   return (
     <div className="past">
       <header className="past__head">
         <h1>Past weeks</h1>
-        <p className="past__sub">What you picked and cooked. Bring a favorite back to a coming week.</p>
+        <p className="past__sub">What you picked, cooked and ordered. Bring a favorite back to a coming week.</p>
       </header>
 
       {added ? (
@@ -162,6 +206,13 @@ export function PastWeeksScreen() {
             <strong>{added.title}</strong> {added.already ? "is already on the Menu for" : "is on the Menu for"} {added.week.label}.{" "}
             <a href={href({ screen: "menu", week: added.week.id })}>See that Menu</a>
           </div>
+        </div>
+      ) : null}
+
+      {unordered ? (
+        <div className="notice notice--info" role="status">
+          <Icon name="info" />
+          <div className="notice__body">{unordered.label} is no longer marked as ordered.</div>
         </div>
       ) : null}
 
@@ -178,7 +229,17 @@ export function PastWeeksScreen() {
         </div>
       ) : null}
       {past.data?.map((p) => (
-        <WeekSection key={p.week.id} past={p} canAgain={weeks.data !== null} onAgain={setAgain} />
+        <WeekSection
+          key={p.week.id}
+          past={p}
+          canAgain={weeks.data !== null}
+          onAgain={setAgain}
+          onUnordered={(w) => {
+            setUnordered(w);
+            // The week loses its mark; this week or a coming one leaves Past weeks once it isn't Ordered.
+            setPast((past.data ?? []).flatMap((x) => (x.week.id !== w.id ? [x] : w.kind === "past" ? [{ ...x, week: w }] : [])));
+          }}
+        />
       ))}
 
       {again && weeks.data ? (

@@ -2331,7 +2331,15 @@
             "$ref": "#/$defs/MenuStatus"
           },
           "ordered": {
+            "description": "Ordered: the person said they placed this week's Order on Instacart (`menu.markOrdered`). Never inferred\nfrom an Order run: HelloFork can't see Instacart's checkout. Same as `ordered_at` being set.",
             "type": "boolean"
+          },
+          "orderedAt": {
+            "description": "When the person marked the week Ordered; `null` while it isn't.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "picks": {
             "format": "uint32",
@@ -5192,7 +5200,15 @@
         "$ref": "#/$defs/MenuStatus"
       },
       "ordered": {
+        "description": "Ordered: the person said they placed this week's Order on Instacart (`menu.markOrdered`). Never inferred\nfrom an Order run: HelloFork can't see Instacart's checkout. Same as `ordered_at` being set.",
         "type": "boolean"
+      },
+      "orderedAt": {
+        "description": "When the person marked the week Ordered; `null` while it isn't.",
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "picks": {
         "format": "uint32",

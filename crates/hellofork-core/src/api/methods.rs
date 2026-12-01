@@ -56,7 +56,7 @@ core_methods! {
     "settings.update" => update_settings(patch: SettingsPatch);
     "settings.setPexelsKey" => set_pexels_key(key: Option<String>);
     "settings.openExternal" => open_external(url: String);
-    // Plan/Menu (tickets #3, #8, #11)
+    // Plan/Menu (tickets #3, #8, #11, #112)
     "menu.getPlan" => get_plan();
     "menu.savePlan" => save_plan(plan: Plan);
     "menu.listWeeks" => list_weeks();
@@ -66,6 +66,7 @@ core_methods! {
     "menu.swapCard" => swap_card(week: WeekId, recipe_id: RecipeId);
     "menu.listPastWeeks" => list_past_weeks();
     "menu.addToWeek" => add_to_week(recipe_id: RecipeId, week: WeekId);
+    "menu.markOrdered" => mark_ordered(week: WeekId, ordered: bool);
     // Recipe (tickets #3, #9)
     "recipe.get" => get_recipe(id: RecipeId);
     "recipe.write" => write_recipe(id: RecipeId);
