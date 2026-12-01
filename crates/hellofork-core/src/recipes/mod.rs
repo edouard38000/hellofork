@@ -2,11 +2,12 @@
 //! scales it for 2/3/4/6 people ([`scale`]) and cook mode keeps the screen awake ([`awake`]).
 //!
 //! Writing a Recipe is a `recipe` Job: the card (title, time, calories, tags...) and the Plan (avoid-lists,
-//! notes) go into `prompts/recipe.v3.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
+//! notes) go into `prompts/recipe.v4.txt`; the Agent answers one [`RecipeDraft`], validated against its JSON
 //! Schema by the Agent runner (one retry with the error), then checked here for what a schema can't say
-//! (steps point at real ingredients, amounts present, each ingredient's `contains` allergens in the Recipe's
-//! `allergens`, nothing from the avoid-lists). A draft that fails those checks gets one more run with the problem
-//! named. The card's own fields win over the draft's, so the recipe page always matches the Menu card.
+//! (steps point at real ingredients, amounts present, nothing from the avoid-lists). The allergens are the core's,
+//! not the Agent's: [`crate::allergens::derive`] decides each ingredient's `contains` from its name and the
+//! Recipe's `allergens` as their union (ticket #93). A draft that fails those checks gets one more run with the
+//! problem named. The card's own fields win over the draft's, so the recipe page always matches the Menu card.
 //! `recipe.get` answers `null` until the Recipe is saved.
 //!
 //! [`write_week`] writes a week's missing Recipes one after another, picked cards first (the Menu writer starts it
@@ -344,9 +345,10 @@ pub fn prompt_for(card: &RecipeCard, plan: Option<&Plan>) -> String {
 
 /// Checks what the schema can't and tidies what is safe to tidy. The card's fields win (the recipe page
 /// matches the Menu card); steps are renumbered 1, 2, 3; unknown ingredient refs and non-positive timers are
-/// dropped; `to_taste` loses its amount; step titles are trimmed (an empty one is dropped) and an ingredient's
-/// `contains` loses repeats. Missing amounts, duplicate ids, empty lists, a `contains` allergen the Recipe's
-/// `allergens` don't list and anything on the Plan's avoid-lists are errors (worth a retry).
+/// dropped; `to_taste` loses its amount; step titles are trimmed (an empty one is dropped). The allergens are
+/// decided by [`crate::allergens::derive`], whatever the Agent listed. Missing amounts, duplicate ids, empty
+/// lists and anything on the Plan's avoid-lists (an avoided allergen in the derived list included) are errors
+/// (worth a retry).
 pub fn check_draft(
     draft: &mut RecipeDraft,
     card: &RecipeCard,
@@ -397,19 +399,8 @@ pub fn check_draft(
         if ing.note.as_deref().is_some_and(|n| n.trim().is_empty()) {
             ing.note = None;
         }
-        let mut seen = HashSet::new();
-        ing.contains.retain(|a| seen.insert(*a));
-        for a in &ing.contains {
-            if !draft.allergens.contains(a) {
-                problems.push(format!(
-                    "{} ({}) contains {}, but the recipe's allergens don't list it",
-                    ing.name,
-                    ing.id,
-                    word(a)
-                ));
-            }
-        }
     }
+    crate::allergens::derive(draft);
     for (i, step) in draft.steps.iter_mut().enumerate() {
         step.index = i as u32 + 1;
         step.ingredient_ids.retain(|id| ids.contains(id));
@@ -433,8 +424,15 @@ pub fn check_draft(
     if let Some(plan) = plan {
         for a in &draft.allergens {
             if plan.avoid_allergens.contains(a) {
+                let names: Vec<&str> = draft
+                    .ingredients
+                    .iter()
+                    .filter(|i| i.contains.contains(a))
+                    .map(|i| i.name.as_str())
+                    .collect();
                 problems.push(format!(
-                    "it contains {}, which the cook never eats",
+                    "{} contains {}, which the cook never eats",
+                    names.join(", "),
                     word(a)
                 ));
             }

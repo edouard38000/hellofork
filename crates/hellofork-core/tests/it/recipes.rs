@@ -202,7 +202,9 @@ async fn an_answer_that_breaks_the_schema_is_retried() {
 async fn a_recipe_with_an_avoided_allergen_is_retried_with_the_problem() {
     let fake = Fake::new();
     let mut bad = draft_json();
-    bad["allergens"] = json!(["soy", "peanuts"]);
+    // The Agent's own list says nothing of peanuts: the core's table finds them in the ingredient.
+    bad["allergens"] = json!(["soy"]);
+    bad["ingredients"][4]["name"] = json!("Roasted peanuts");
     bad["ingredients"][2]["name"] = json!("Cremini mushrooms");
     fake.answer(Some(1), &bad.to_string());
     fake.answer(Some(2), &draft_json().to_string());
@@ -215,34 +217,56 @@ async fn a_recipe_with_an_avoided_allergen_is_retried_with_the_problem() {
     assert_eq!(fake.runs(), 2);
     let retry = fake.prompt(2);
     assert!(
-        retry.contains("peanuts, which the cook never eats"),
+        retry.contains("Roasted peanuts contains peanuts, which the cook never eats"),
         "{retry}"
     );
     assert!(retry.contains("Cremini mushrooms is on the cook's never-use list"));
 }
 
+/// An avoided allergen the table finds still fails the draft once its one retry has it too (ticket #93).
 #[tokio::test]
-async fn a_contains_allergen_missing_from_the_recipes_allergens_is_retried_with_the_problem() {
+async fn an_avoided_allergen_found_by_the_table_fails_the_draft_after_its_retry() {
     let fake = Fake::new();
     let mut bad = draft_json();
-    // Soy sauce (i6) says soy and wheat; the Recipe's allergens forget wheat.
-    assert_eq!(bad["ingredients"][5]["contains"], json!(["soy", "wheat"]));
+    bad["allergens"] = json!([]);
+    bad["ingredients"][4]["name"] = json!("Creamy peanut butter");
+    bad["ingredients"][4]["contains"] = json!([]);
+    fake.answer(None, &bad.to_string());
+    let store = store_with_cards(&[]).await;
+
+    let job = recipes::write_now(&store, &fake.runner(), CHICKEN)
+        .await
+        .unwrap();
+    assert_eq!(job.status, JobStatus::Failed, "{job:?}");
+    assert_eq!(fake.runs(), 2);
+    let error = job.error.as_deref().unwrap();
+    assert!(error.contains("after one retry"), "{error}");
+    assert!(
+        error.contains("Creamy peanut butter contains peanuts, which the cook never eats"),
+        "{error}"
+    );
+    assert_eq!(store.recipe(CHICKEN).await.unwrap(), None);
+}
+
+/// The Agent's recipe-level list forgets wheat (from Soy sauce): the draft is accepted at once, wheat added, and
+/// the old "recipe's allergens don't list it" retry is gone (ticket #93).
+#[tokio::test]
+async fn a_draft_missing_an_ingredients_allergen_is_accepted_with_it_added() {
+    let fake = Fake::new();
+    let mut bad = draft_json();
+    assert_eq!(bad["ingredients"][5]["name"], json!("Soy sauce"));
     bad["allergens"] = json!(["soy"]);
-    fake.answer(Some(1), &bad.to_string());
-    fake.answer(Some(2), &draft_json().to_string());
+    bad["ingredients"][5]["contains"] = json!(["soy"]);
+    fake.answer(None, &bad.to_string());
     let store = store_with_cards(&[]).await;
 
     let job = recipes::write_now(&store, &fake.runner(), CHICKEN)
         .await
         .unwrap();
     assert_eq!(job.status, JobStatus::Done, "{job:?}");
-    assert_eq!(fake.runs(), 2);
-    let retry = fake.prompt(2);
-    assert!(
-        retry.contains("Soy sauce (i6) contains wheat, but the recipe's allergens don't list it"),
-        "{retry}"
-    );
+    assert_eq!(fake.runs(), 1);
     let recipe = store.recipe(CHICKEN).await.unwrap().expect("saved");
+    assert_eq!(recipe.draft.allergens, vec![Allergen::Soy, Allergen::Wheat]);
     assert_eq!(
         recipe.draft.ingredients[5].contains,
         vec![Allergen::Soy, Allergen::Wheat]
@@ -253,19 +277,39 @@ async fn a_contains_allergen_missing_from_the_recipes_allergens_is_retried_with_
     );
 }
 
+/// Same ingredients, same allergens, whatever the Agent's lists say (ticket #93).
+#[test]
+fn two_drafts_with_different_agent_lists_get_identical_allergens() {
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    let mut a: RecipeDraft = serde_json::from_value(draft_json()).unwrap();
+    let mut b = a.clone();
+    a.allergens = vec![];
+    b.allergens = vec![Allergen::Fish, Allergen::Sesame, Allergen::Soy];
+    // The Agent's per-ingredient lists differ too, on names the table knows.
+    b.ingredients[0].contains = vec![Allergen::Milk];
+    b.ingredients[5].contains = vec![];
+    recipes::check_draft(&mut a, &card, None).unwrap();
+    recipes::check_draft(&mut b, &card, None).unwrap();
+    assert_eq!(a.allergens, vec![Allergen::Soy, Allergen::Wheat]);
+    assert_eq!(a.allergens, b.allergens);
+    assert_eq!(a.ingredients, b.ingredients);
+}
+
 #[test]
 fn the_prompt_asks_for_step_titles_and_each_ingredients_allergens() {
     let card: Menu = fixture("menu.json");
     let card = card.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
     let prompt = recipes::prompt_for(&card, None);
-    assert_eq!(recipes::RECIPE_PROMPT.version, 3);
+    assert_eq!(recipes::RECIPE_PROMPT.version, 4);
     for want in [
         "short `title` of two to five words",
         "`contains` lists the major US allergens that ingredient itself contains",
-        "Every allergen in an ingredient's `contains` must also be in `allergens`",
+        "`allergens`: always []. The app works out the recipe's allergens from its ingredients.",
     ] {
         assert!(prompt.contains(want), "prompt lacks {want}");
     }
+    assert!(!prompt.contains("must also be in `allergens`"));
 }
 
 #[test]
@@ -285,14 +329,15 @@ fn step_titles_are_tidied_and_repeated_allergens_dropped() {
     );
 }
 
-/// A Recipe saved before ticket #59 has no step titles and no `contains`: it loads unchanged, with no titles and
-/// empty lists, and still passes the draft check.
+/// A Recipe saved before ticket #59 has no step titles and no `contains`: it parses with no titles and empty
+/// lists, loads from the store with the core's allergens (ticket #93), and still passes the draft check.
 #[tokio::test]
-async fn an_old_recipe_without_titles_or_contains_loads_unchanged() {
+async fn an_old_recipe_without_titles_or_contains_loads_with_derived_allergens() {
     let mut old: Value = fixture::<Vec<Value>>("recipes.json").remove(0);
     for ing in old["ingredients"].as_array_mut().unwrap() {
         ing.as_object_mut().unwrap().remove("contains");
     }
+    old["allergens"] = json!([]);
     for step in old["steps"].as_array_mut().unwrap() {
         step.as_object_mut().unwrap().remove("title");
     }
@@ -309,9 +354,9 @@ async fn an_old_recipe_without_titles_or_contains_loads_unchanged() {
     assert_eq!(recipe.draft.title, new.draft.title);
     assert_eq!(recipe.draft.ingredients.len(), new.draft.ingredients.len());
     assert_eq!(recipe.draft.steps[2].text, new.draft.steps[2].text);
-    assert_eq!(recipe.draft.allergens, new.draft.allergens);
+    assert!(recipe.draft.allergens.is_empty());
 
-    // Read back from a database row written before the change.
+    // Read back from a database row written before the change: the core decides the allergens on the way out.
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("hellofork.db");
     let store = Store::open_file(&path).await.unwrap();
@@ -326,8 +371,15 @@ async fn an_old_recipe_without_titles_or_contains_loads_unchanged() {
         .await
         .unwrap();
     raw.close().await;
-    assert_eq!(store.recipe(CHICKEN).await.unwrap(), Some(recipe.clone()));
-    let mut draft = recipe.draft.clone();
+    let loaded = store.recipe(CHICKEN).await.unwrap().expect("saved");
+    assert_eq!(loaded.draft.allergens, vec![Allergen::Soy, Allergen::Wheat]);
+    assert_eq!(loaded.draft.allergens, new.draft.allergens);
+    assert_eq!(
+        loaded.draft.ingredients[5].contains,
+        vec![Allergen::Soy, Allergen::Wheat]
+    );
+    assert_eq!(store.recipes().await.unwrap(), vec![loaded.clone()]);
+    let mut draft = loaded.draft.clone();
     let menu: Menu = fixture("menu.json");
     let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
     recipes::check_draft(&mut draft, &card, None).unwrap();

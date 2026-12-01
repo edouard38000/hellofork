@@ -2,6 +2,7 @@
 //! No Tauri dependency: it builds and tests on Linux and macOS alike.
 
 pub mod agent;
+pub mod allergens;
 pub mod api;
 pub mod companion;
 pub mod error;

@@ -8,6 +8,7 @@
 mod common;
 
 mod agent_runner;
+mod allergens;
 mod companion;
 mod contract;
 mod edge_states;

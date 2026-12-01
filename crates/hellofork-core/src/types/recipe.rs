@@ -46,7 +46,8 @@ pub struct Ingredient {
     /// "finely chopped", "or 1 tsp dried".
     pub note: Option<String>,
     /// The major allergens this ingredient contains ("Soy sauce": soy, wheat), each also listed in the Recipe's
-    /// `allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.
+    /// `allergens`; empty when it contains none. Decided by the core from the name (`crate::allergens`); the
+    /// Agent's list is kept only for a name the core's table doesn't fully know.
     #[serde(default)]
     pub contains: Vec<Allergen>,
 }
@@ -117,6 +118,8 @@ pub struct RecipeDraft {
     pub preferences: Vec<Preference>,
     /// "chicken", "beef", "salmon", "tofu"... (keeps a Menu's proteins varied).
     pub main_protein: String,
+    /// Every major allergen in the Recipe: the union of its ingredients' `contains`, decided by the core
+    /// (`crate::allergens`). The Agent sends [] and any list it sends is ignored.
     pub allergens: Vec<Allergen>,
     /// "Large pan", "Baking sheet".
     pub utensils: Vec<String>,

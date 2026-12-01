@@ -64,6 +64,14 @@ fn body<T: DeserializeOwned>(row: &SqliteRow) -> Result<T> {
     from_json(row.get::<&str, _>("body"))
 }
 
+/// A stored Recipe with its allergens decided now by [`crate::allergens::derive`] (ticket #93), so Recipes saved
+/// before that ticket, or before a table change, load with the core's list.
+fn recipe_body(row: &SqliteRow) -> Result<Recipe> {
+    let mut recipe: Recipe = body(row)?;
+    crate::allergens::derive(&mut recipe.draft);
+    Ok(recipe)
+}
+
 /// [`DEFAULT_STAPLES`] as Settings carry them.
 fn default_staples() -> Vec<String> {
     DEFAULT_STAPLES.iter().map(|s| s.to_string()).collect()
@@ -384,7 +392,7 @@ impl Store {
             .fetch_optional(&self.pool)
             .await
             .map_err(db)?;
-        row.as_ref().map(body).transpose()
+        row.as_ref().map(recipe_body).transpose()
     }
 
     /// Every saved Recipe, newest first.
@@ -393,7 +401,7 @@ impl Store {
             .fetch_all(&self.pool)
             .await
             .map_err(db)?;
-        rows.iter().map(body).collect()
+        rows.iter().map(recipe_body).collect()
     }
 
     // ---------------------------------------------------------------- Menus and cards

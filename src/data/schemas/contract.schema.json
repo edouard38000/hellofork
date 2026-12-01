@@ -2403,7 +2403,7 @@
           },
           "contains": {
             "default": [],
-            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Decided by the core from the name (`crate::allergens`); the\nAgent's list is kept only for a name the core's table doesn't fully know.",
             "items": {
               "$ref": "#/$defs/Allergen"
             },
@@ -2704,6 +2704,7 @@
     "description": "A full Recipe in a meal-kit service's shape, US units.",
     "properties": {
       "allergens": {
+        "description": "Every major allergen in the Recipe: the union of its ingredients' `contains`, decided by the core\n(`crate::allergens`). The Agent sends [] and any list it sends is ignored.",
         "items": {
           "$ref": "#/$defs/Allergen"
         },
@@ -3184,7 +3185,7 @@
           },
           "contains": {
             "default": [],
-            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Decided by the core from the name (`crate::allergens`); the\nAgent's list is kept only for a name the core's table doesn't fully know.",
             "items": {
               "$ref": "#/$defs/Allergen"
             },
@@ -3358,6 +3359,7 @@
     "description": "What the Agent returns when it writes a Recipe (validated against this type's JSON Schema). The core adds\n`id`, `photo`, `origin` and `createdAt` to make a [`Recipe`].",
     "properties": {
       "allergens": {
+        "description": "Every major allergen in the Recipe: the union of its ingredients' `contains`, decided by the core\n(`crate::allergens`). The Agent sends [] and any list it sends is ignored.",
         "items": {
           "$ref": "#/$defs/Allergen"
         },
@@ -3518,7 +3520,7 @@
           },
           "contains": {
             "default": [],
-            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Recipes saved before ticket #59 load with an empty list.",
+            "description": "The major allergens this ingredient contains (\"Soy sauce\": soy, wheat), each also listed in the Recipe's\n`allergens`; empty when it contains none. Decided by the core from the name (`crate::allergens`); the\nAgent's list is kept only for a name the core's table doesn't fully know.",
             "items": {
               "$ref": "#/$defs/Allergen"
             },
@@ -3819,6 +3821,7 @@
     "description": "A Recipe with its ingredient amounts scaled for `people` (the recipe page's 2/3/4/6 switch, the Box).",
     "properties": {
       "allergens": {
+        "description": "Every major allergen in the Recipe: the union of its ingredients' `contains`, decided by the core\n(`crate::allergens`). The Agent sends [] and any list it sends is ignored.",
         "items": {
           "$ref": "#/$defs/Allergen"
         },

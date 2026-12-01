@@ -42,7 +42,8 @@ pub const MENU_CARDS: Prompt = prompt!("menu_cards", 2);
 /// v2 (ticket #57): the Plan's diet, likes and dislikes.
 pub const SWAP_CARD: Prompt = prompt!("swap_card", 2);
 /// v3 (ticket #59): a short title per step and each ingredient's allergens (`contains`).
-pub const RECIPE: Prompt = prompt!("recipe", 3);
+/// v4 (ticket #93): `allergens` is always [], the core decides it from the ingredients.
+pub const RECIPE: Prompt = prompt!("recipe", 4);
 /// Video import (ticket #12): one video's recipe, or no recipe.
 pub const VIDEO_IMPORT: Prompt = prompt!("video_import", 1);
 
