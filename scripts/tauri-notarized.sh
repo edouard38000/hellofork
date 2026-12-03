@@ -6,8 +6,9 @@
 # Tauri's bundler notarizes and staples the .app, but only signs the .dmg around it; Gatekeeper then rejects the
 # downloaded dmg itself as "Unnotarized Developer ID". This closes that gap.
 #
-# Reads APPLE_ID, APPLE_PASSWORD (an app-specific password) and APPLE_TEAM_ID from the environment, the same
-# variables Tauri uses for the .app. Without them (a dry run without the Apple secrets) the dmg is left as built.
+# Reads APPLE_CERTIFICATE, APPLE_ID, APPLE_PASSWORD (an app-specific password) and APPLE_TEAM_ID from the
+# environment, the same variables Tauri uses to sign and notarize the .app. Without all of them (a dry run without
+# the Apple secrets) the dmg is left as built.
 # Never echo the command lines below: they carry the password.
 set -euo pipefail
 
@@ -20,8 +21,10 @@ pnpm tauri "$@"
 if [ "${1:-}" != build ] || [ "$(uname -s)" != Darwin ]; then
   exit 0
 fi
-if [ -z "${APPLE_ID:-}" ] || [ -z "${APPLE_PASSWORD:-}" ] || [ -z "${APPLE_TEAM_ID:-}" ]; then
-  echo "dmg notarization skipped: APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID are not all set"
+# Without the certificate the dmg is unsigned, and Apple would reject it.
+if [ -z "${APPLE_CERTIFICATE:-}" ] || [ -z "${APPLE_ID:-}" ] || [ -z "${APPLE_PASSWORD:-}" ] \
+  || [ -z "${APPLE_TEAM_ID:-}" ]; then
+  echo "dmg notarization skipped: APPLE_CERTIFICATE, APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID are not all set"
   exit 0
 fi
 
