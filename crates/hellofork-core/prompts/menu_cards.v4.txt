@@ -15,7 +15,7 @@ Rules:
 - "calories" is per serving, realistic for the dish.
 - Original dishes, written in your own words. Do not copy any meal-kit company's recipe names or descriptions.
 - "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides or the finishing touch, e.g. "with Garlic Green Beans & Lemon Rice".
-- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Low Carb.
 - "mainProtein" is one lowercase word or two: chicken, beef, pork, turkey, salmon, shrimp, cod, tofu, chickpeas, black beans, eggs, halloumi...
 - HelloFork draws each card's picture from its title, subtitle and main protein, so name the real main ingredients and sides in them ("Teriyaki Salmon Bowl" "with Bok Choy & Jasmine Rice"), not only a sauce or a style.
 - "difficulty" is easy for most cards, medium for a few.

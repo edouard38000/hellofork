@@ -15,7 +15,7 @@ Rules:
 - "calories" is per serving, realistic for the dish.
 - Original dishes, written in your own words. Do not copy any meal-kit company's recipe names or descriptions.
 - "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides or the finishing touch, e.g. "with Garlic Green Beans & Lemon Rice".
-- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Low Carb.
 - "mainProtein" is one lowercase word or two: chicken, beef, pork, turkey, salmon, shrimp, cod, tofu, chickpeas, black beans, eggs, halloumi...
 - "photoQuery" is a short, concrete photo search phrase of 3 to 6 words: the dish type plus its main ingredient, as a food photographer would tag the photo, e.g. "teriyaki salmon rice bowl", "chicken tacos with salsa", "creamy tomato pasta". No brand names, no adjectives like "delicious" or "easy", not the full title.
 - "difficulty" is easy for most cards, medium for a few.

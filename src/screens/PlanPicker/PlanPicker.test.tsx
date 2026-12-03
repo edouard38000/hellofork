@@ -43,13 +43,13 @@ test("a first Plan walks every step with Back / Next and saves, then goes to the
   await onStep(1, "What should your Menu lean towards?");
   expect(screen.getByText(`Step 1 of ${SUMMARY_STEP}`)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Back/ })).toBeDisabled();
-  // Meat & Veggies is preselected; one preference is required.
-  const meat = screen.getByRole("button", { name: /Meat & Veggies/ });
+  // Meat & Vegetables is preselected; one preference is required.
+  const meat = screen.getByRole("button", { name: /Meat & Vegetables/ });
   expect(meat).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(meat);
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   fireEvent.click(meat);
-  fireEvent.click(screen.getByRole("button", { name: /Quick & Easy/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Quick/ }));
   next();
 
   await onStep(2, "How many are you cooking for?");
@@ -142,7 +142,7 @@ test("a first Plan walks every step with Back / Next and saves, then goes to the
 test("preferences stop at 6", async () => {
   renderPicker({ noPlan: true });
   await onStep(1, "What should your Menu lean towards?");
-  for (const l of [/^Veggie/, /Family Friendly/, /Fit & Wholesome/, /Quick & Easy/, /Pescatarian/]) fireEvent.click(screen.getByRole("button", { name: l }));
+  for (const l of [/^Veggie/, /Family Favorites/, /Balanced/, /Quick/, /Pescatarian/]) fireEvent.click(screen.getByRole("button", { name: l }));
   expect(screen.getByRole("button", { name: /Pescatarian/ })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /High Protein/ })).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("button", { name: /High Protein/ })).toBeDisabled();
@@ -279,7 +279,7 @@ test("editing a saved Plan opens on the summary with every answer, and saves it"
   const summary = within(screen.getByRole("region", { name: "Plan summary" }));
   expect(summary.getByText("3 meals for 2 people per week")).toBeInTheDocument();
   expect(summary.getByText("6")).toBeInTheDocument();
-  expect(summary.getByText("Meat & Veggies, Quick & Easy")).toBeInTheDocument();
+  expect(summary.getByText("Meat & Vegetables, Quick")).toBeInTheDocument();
   expect(summary.getByText("Flexitarian")).toBeInTheDocument();
   expect(summary.getByText("Mexican, Bowls")).toBeInTheDocument();
   expect(summary.getByText("Lamb")).toBeInTheDocument();

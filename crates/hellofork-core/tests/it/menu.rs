@@ -159,7 +159,7 @@ async fn the_agent_writes_a_menu_from_the_plan() {
     let prompt = fake.prompt(1);
     assert!(prompt.contains("Write 6 recipe cards"));
     assert!(prompt.contains("Never use: peanuts, mushrooms"));
-    assert!(prompt.contains("Meat & Veggies"));
+    assert!(prompt.contains("Meat & Vegetables"));
     assert!(prompt.contains("We like it a little spicy."));
     assert!(prompt.contains("draws each card's picture"));
     assert!(!prompt.contains("photo"), "no photo search phrase any more");
