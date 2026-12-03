@@ -1,0 +1,122 @@
+# Claude PR review, with anthropics/claude-code-action (pinned below).
+#
+# Who gets reviewed:
+# - A pull request by a trusted author (author_association OWNER, MEMBER or
+#   COLLABORATOR) is reviewed automatically when it opens, reopens, leaves
+#   draft and on every push.
+# - Anyone else's pull request is reviewed only when the owner adds the
+#   `review` label and the branch lives in this repo. Only the `labeled` event
+#   starts that review, so after new commits the label has to be added again
+#   (remove it, then add it).
+# - A pull request from a fork never reaches the reviewer, whoever wrote it: under
+#   `pull_request` GitHub gives fork code no secrets, and the action skips forks
+#   by default. The `outside-fork` job only writes a summary; those pull
+#   requests are reviewed locally.
+#
+# Never `pull_request_target`: it would run fork code with this repo's secrets.
+# The reviewer only reads and comments. It never pushes or merges: the job's
+# token has `contents: read`, and the action uses that token (github_token)
+# instead of its GitHub App, whose token would carry `contents: write`.
+name: Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  review:
+    name: Claude review
+    # Only branches in this repo: a fork's run gets no secrets, so it could
+    # never review. Fork pull requests go to `outside-fork` instead.
+    if: >-
+      ${{ github.event.pull_request.head.repo.full_name == github.repository
+      && ((github.event.action != 'labeled'
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+      || (github.event.action == 'labeled' && github.event.label.name == 'review')) }}
+    # GitHub-hosted only: this public repo must never use a self-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Job-level, so a skipped run (another label added) never cancels a review.
+    concurrency:
+      group: review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: Review
+        id: review
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1.0.293
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request's diff (`gh pr diff`). Read surrounding
+            code in the checkout only where the diff needs it. Be concise.
+
+            Report only real problems:
+            - bugs and logic errors;
+            - security issues;
+            - secrets, keys or tokens in code, config or docs;
+            - changes that break the build, the tests or CI;
+            - anything that adds personal data (names, emails, phone numbers,
+              addresses) or the name of a real meal-kit company or brand.
+            Skip style preferences unless they hide a bug.
+
+            Label every finding must-fix, should-fix or nit.
+
+            Post each finding that points at a line as an inline comment with
+            mcp__github_inline_comment__create_inline_comment.
+
+            Then post exactly one summary comment with `gh pr comment`: the
+            findings as a short list (label, file:line, one sentence each), or
+            "No findings." End it with one line: `Verdict: ship` or
+            `Verdict: hold: <reason>` (hold if there is any must-fix).
+
+            No praise. Don't restate or summarise what the diff does.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # The action hides Claude's output, so a failed run says only
+      # "is_error". Print just the final result message (the error text).
+      - name: Show why the review failed
+        if: failure()
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file || format('{0}/claude-execution-output.json', runner.temp) }}
+        run: |
+          if [ -f "$EXECUTION_FILE" ]; then
+            jq -r '[.[] | select(.type == "result")] | last | .result // "no result message"' "$EXECUTION_FILE" | head -c 1000
+          else
+            echo "No execution file at $EXECUTION_FILE"
+          fi
+
+  outside-fork:
+    name: Outside fork PR
+    if: >-
+      ${{ github.event.pull_request.head.repo.full_name != github.repository
+      && ((github.event.action != 'labeled'
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+      || (github.event.action == 'labeled' && github.event.label.name == 'review')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Summary
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || 'a deleted fork' }}
+        run: |
+          {
+            echo "### Outside fork PR: reviewed locally"
+            echo
+            echo "The branch comes from ${HEAD_REPO}. Fork code never runs with this repo's secrets, so it is not reviewed here."
+          } >>"$GITHUB_STEP_SUMMARY"
