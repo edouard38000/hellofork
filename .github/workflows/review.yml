@@ -1,0 +1,67 @@
+# The PR review loop (edouard38000/review-loop, pinned at the v7 tag).
+#
+# Who gets reviewed:
+# - A pull request by a trusted author (author_association OWNER, MEMBER or
+#   COLLABORATOR) is reviewed automatically when it opens, reopens, leaves
+#   draft and on every push.
+# - Anyone else's pull request is reviewed only when Edouard adds the `review`
+#   label. Only the `labeled` event starts that review, so after new commits
+#   the label has to be added again (remove it, then add it).
+# - A labelled pull request from a fork never reaches the reviewer: under
+#   `pull_request` GitHub gives fork code no secrets, and review-loop's own
+#   skip decision refuses forks. The `outside-fork` job only writes a summary;
+#   the orchestrator reviews those pull requests locally.
+#
+# Never `pull_request_target`: it would run fork code with this repo's secrets.
+# The Merge gate only merges for edouard_login and trusted_authors, and never
+# for a fork, so an outside pull request is never auto-merged.
+name: Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  review:
+    if: >-
+      ${{ (github.event.action != 'labeled'
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+      || (github.event.action == 'labeled'
+      && github.event.label.name == 'review'
+      && github.event.pull_request.head.repo.full_name == github.repository) }}
+    uses: edouard38000/review-loop/.github/workflows/review.yml@v7
+    with:
+      # GitHub-hosted only: this public repo must never use a self-hosted runner.
+      runner: '"ubuntu-latest"'
+      edouard_login: edouard38000
+      # Builders push as edouard38000 too, so no other author is trusted.
+      trusted_authors: ''
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+  outside-fork:
+    name: Outside fork PR
+    if: >-
+      ${{ github.event.action == 'labeled'
+      && github.event.label.name == 'review'
+      && github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Summary
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || 'a deleted fork' }}
+        run: |
+          {
+            echo "### Outside fork PR: reviewed by the orchestrator locally"
+            echo
+            echo "The branch comes from ${HEAD_REPO}. Fork code never runs with this repo's secrets, so the review loop does not review it here."
+          } >>"$GITHUB_STEP_SUMMARY"
