@@ -1015,15 +1015,15 @@ pub(crate) fn has_word(text: &str, phrase: &str) -> bool {
 
 pub fn preference_label(p: Preference) -> &'static str {
     match p {
-        Preference::MeatAndVeggies => "Meat & Veggies",
+        Preference::MeatAndVeggies => "Meat & Vegetables",
         Preference::Veggie => "Veggie (no meat or fish)",
-        Preference::FamilyFriendly => "Family Friendly (kid-tested)",
-        Preference::FitAndWholesome => "Fit & Wholesome",
-        Preference::QuickAndEasy => "Quick & Easy (30 minutes or less)",
+        Preference::FamilyFriendly => "Family Favorites (kid-tested)",
+        Preference::FitAndWholesome => "Balanced",
+        Preference::QuickAndEasy => "Quick (30 minutes or less)",
         Preference::Pescatarian => "Pescatarian (fish, seafood and vegetables; no meat)",
-        Preference::CalorieSmart => "Calorie Smart (about 650 calories or less per serving)",
+        Preference::CalorieSmart => "Lighter (about 650 calories or less per serving)",
         Preference::HighProtein => "High Protein",
-        Preference::CarbSmart => "Carb Smart (lighter on carbs)",
+        Preference::CarbSmart => "Low Carb (lighter on carbs)",
         Preference::Mediterranean => "Mediterranean",
     }
 }
@@ -1080,7 +1080,7 @@ mod tests {
         assert!(p.contains("Write 9 recipe cards"));
         assert!(p.contains("pick 3 of them"));
         assert!(p.contains("Never use: peanuts, mushrooms, pork"));
-        assert!(p.contains("Meat & Veggies"));
+        assert!(p.contains("Meat & Vegetables"));
         assert!(p.contains("We like it a little spicy."));
         assert!(!p.contains("photo"));
         assert!(!p.contains("{{"));

@@ -71,7 +71,7 @@ what you like, get a weekly menu that fits you, cook from a clear recipe card, a
 without writing a shopping list. Most people who want that already pay for an AI, and grocery delivery is already a
 click away on Instacart. HelloFork ties the two together, for free.
 
-- **Your Plan:** preferences (Meat & Veggies, Veggie, Quick & Easy...), people (2, 3, 4 or 6), recipes per week
+- **Your Plan:** preferences (Meat & Vegetables, Veggie, Quick...), people (2, 3, 4 or 6), recipes per week
   (2–6), anything to avoid, and up to 3 goals and 3 nutrition goals (High protein, Calorie smart...). Menu cards
   wear a badge when a recipe meets one of your nutrition goals.
 - **A weekly Menu** for this week and the next two, written by your own Agent to fit your Plan. Every dish gets a picture

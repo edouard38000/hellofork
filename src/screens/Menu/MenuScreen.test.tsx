@@ -246,7 +246,7 @@ test("Pick for me fills the remaining picks in the suggested order, never past t
 
   fireEvent.click(screen.getByRole("button", { name: "Pick for me" }));
   await waitFor(() => expect(screen.getByText("3 of 3")).toBeInTheDocument());
-  // The Plan's first preference (Meat & Veggies) first, in display order: chicken, then steak.
+  // The Plan's first preference (Meat & Vegetables) first, in display order: chicken, then steak.
   expect(fakes.store.menus.get("2026-W49")?.picks).toEqual(["r_sweet_potato_tacos", "r_honey_garlic_chicken", "r_steak_fajita_bowls"]);
   expect(screen.queryByRole("button", { name: "Pick for me" })).not.toBeInTheDocument();
 

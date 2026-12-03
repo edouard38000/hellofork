@@ -1,7 +1,7 @@
 You are planning one week of home-cooked dinners for a meal-kit style weekly menu. The person wants to swap one card for something different. Write exactly 1 new recipe card.
 
 Their plan:
-- Preferences: Meat & Veggies, Quick & Easy (30 minutes or less)
+- Preferences: Meat & Vegetables, Quick (30 minutes or less)
 - Diet: flexitarian
 - People per meal: 2
 - Recipes they will cook this week: 2
@@ -27,7 +27,7 @@ Rules:
 - Weeknight cooking for 2 people, 20 to 45 minutes. "calories" is per serving.
 - An original dish in your own words; do not copy any meal-kit company's recipe names or descriptions.
 - "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides.
-- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Low Carb.
 - "mainProtein" is one lowercase word or two.
 - HelloFork draws each card's picture from its title, subtitle and main protein, so name the real main ingredients and sides in them.
 - Steer the week toward their goals: Save money (build cards on cheaper ingredients (chicken thighs, ground meat, eggs, beans and lentils, rice, pasta, potatoes, seasonal vegetables), few premium cuts or seafood, and fresh ingredients shared across cards); Cook as a family (kid-friendly dishes with simple steps others at home can help with (assembling, mixing, topping)).

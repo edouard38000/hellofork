@@ -108,15 +108,15 @@ export type Preference =
   | "mediterranean";
 
 export const PREFERENCES: readonly { id: Preference; label: string; blurb: string }[] = [
-  { id: "meat_and_veggies", label: "Meat & Veggies", blurb: "Hearty proteins with plenty of vegetables" },
+  { id: "meat_and_veggies", label: "Meat & Vegetables", blurb: "Hearty proteins with plenty of vegetables" },
   { id: "veggie", label: "Veggie", blurb: "Meat-free dishes, full of flavor" },
-  { id: "family_friendly", label: "Family Friendly", blurb: "Kid-tested, crowd-pleasing dinners" },
-  { id: "fit_and_wholesome", label: "Fit & Wholesome", blurb: "Balanced, nutrient-rich plates" },
-  { id: "quick_and_easy", label: "Quick & Easy", blurb: "On the table in 30 minutes or less" },
+  { id: "family_friendly", label: "Family Favorites", blurb: "Kid-tested, crowd-pleasing dinners" },
+  { id: "fit_and_wholesome", label: "Balanced", blurb: "Nutrient-rich, well-rounded plates" },
+  { id: "quick_and_easy", label: "Quick", blurb: "On the table in 30 minutes or less" },
   { id: "pescatarian", label: "Pescatarian", blurb: "Fish, seafood and vegetables" },
-  { id: "calorie_smart", label: "Calorie Smart", blurb: "Around 650 calories or less per serving" },
+  { id: "calorie_smart", label: "Lighter", blurb: "Around 650 calories or less per serving" },
   { id: "high_protein", label: "High Protein", blurb: "Protein-packed for active weeks" },
-  { id: "carb_smart", label: "Carb Smart", blurb: "Lighter on carbs, big on taste" },
+  { id: "carb_smart", label: "Low Carb", blurb: "Lighter on carbs, big on taste" },
   { id: "mediterranean", label: "Mediterranean", blurb: "Olive oil, herbs, grains and greens" },
 ];
 

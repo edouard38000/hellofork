@@ -16,7 +16,7 @@ Rules:
 - Weeknight cooking for {{people}} people, 20 to 45 minutes. "calories" is per serving.
 - An original dish in your own words; do not copy any meal-kit company's recipe names or descriptions.
 - "title" is the dish's name (2 to 6 words, title case). "subtitle" starts with "with" and names the sides.
-- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Carb Smart.
+- "tags" are 1 to 3 short display tags from: Quick, Kid Friendly, Spicy, Veggie, One Pan, High Protein, Under 650 Calories, Low Carb.
 - "mainProtein" is one lowercase word or two.
 - "photoQuery" is a short, concrete photo search phrase of 3 to 6 words: the dish type plus its main ingredient, e.g. "teriyaki salmon rice bowl". No brand names, no adjectives, not the full title.
 {{notes}}
