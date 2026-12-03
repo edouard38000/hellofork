@@ -8,7 +8,7 @@
 #   `review` label and the branch lives in this repo. Only the `labeled` event
 #   starts that review, so after new commits the label has to be added again
 #   (remove it, then add it).
-# - A labelled pull request from a fork never reaches the reviewer: under
+# - A pull request from a fork never reaches the reviewer, whoever wrote it: under
 #   `pull_request` GitHub gives fork code no secrets, and the action skips forks
 #   by default. The `outside-fork` job only writes a summary; those pull
 #   requests are reviewed locally.
@@ -28,12 +28,13 @@ permissions: {}
 jobs:
   review:
     name: Claude review
+    # Only branches in this repo: a fork's run gets no secrets, so it could
+    # never review. Fork pull requests go to `outside-fork` instead.
     if: >-
-      ${{ (github.event.action != 'labeled'
+      ${{ github.event.pull_request.head.repo.full_name == github.repository
+      && ((github.event.action != 'labeled'
       && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
-      || (github.event.action == 'labeled'
-      && github.event.label.name == 'review'
-      && github.event.pull_request.head.repo.full_name == github.repository) }}
+      || (github.event.action == 'labeled' && github.event.label.name == 'review')) }}
     # GitHub-hosted only: this public repo must never use a self-hosted runner.
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -102,9 +103,10 @@ jobs:
   outside-fork:
     name: Outside fork PR
     if: >-
-      ${{ github.event.action == 'labeled'
-      && github.event.label.name == 'review'
-      && github.event.pull_request.head.repo.full_name != github.repository }}
+      ${{ github.event.pull_request.head.repo.full_name != github.repository
+      && ((github.event.action != 'labeled'
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+      || (github.event.action == 'labeled' && github.event.label.name == 'review')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
