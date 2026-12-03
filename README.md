@@ -53,6 +53,9 @@
       </ul>
     </li>
     <li><a href="#usage">Usage</a></li>
+    <li><a href="#code-signing-policy">Code signing policy</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+    <li><a href="#uninstall">Uninstall</a></li>
     <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#contributing">Contributing</a></li>
     <li><a href="#license">License</a></li>
@@ -264,6 +267,91 @@ and the Box checklist over your Wi-Fi.
 
 The screenshots show sample recipes; the dish pictures and ingredient icons are drawn from the bundled Noto Emoji
 icons, plus tofu and tempeh drawn in their style (see [Acknowledgments](#acknowledgments)).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CODE SIGNING POLICY -->
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+Windows signing is being set up. Once the project is accepted, Windows releases are signed through SignPath. Until
+then the Windows installer is unsigned, and Windows shows a SmartScreen warning on first install. The Mac app is
+signed with an Apple Developer ID and notarized by Apple.
+
+Team roles:
+
+* Committers and reviewers: [edouard38000](https://github.com/edouard38000)
+* Approvers: [edouard38000](https://github.com/edouard38000)
+
+Release builds run from this repository's source in GitHub Actions, on GitHub-hosted runners. Every signed release
+is approved by hand: a release runs only when the maintainer pushes a version tag, and each SignPath signing request
+is approved by hand.
+
+What the app sends over the network is described under [Privacy](#privacy).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- PRIVACY -->
+## Privacy
+
+HelloFork has no telemetry, no analytics, no server of its own and no accounts. Your Plan, Menus, recipes, ratings
+and orders stay in a SQLite database in the app's data folder on your computer.
+
+HelloFork does not transfer any information to other networked systems unless you ask it to, with two exceptions
+that run on their own at startup. Both download files; neither sends your data.
+
+* **Update check.** A release build fetches
+  [`latest.json`](https://github.com/edouard38000/hellofork/releases/latest/download/latest.json) from this
+  repository's latest GitHub release once at startup. If a newer signed version is there, it downloads it from
+  GitHub Releases. Builds from source skip the check.
+* **ffmpeg download.** Video import needs ffmpeg, which isn't bundled. Until it is in the data folder, the app
+  downloads it at startup through [ffmpeg-sidecar](https://github.com/nathanbabcock/ffmpeg-sidecar): from
+  www.gyan.dev on Windows, ffmpeg.martin-riedl.de on an Intel Mac and www.osxexperts.net on Apple silicon. If that
+  fails, it uses an ffmpeg already installed on your computer.
+
+Everything else happens only when you ask for it:
+
+* **Your Agent.** HelloFork runs the AI command-line tool you picked (Claude Code, Codex CLI or Gemini CLI) on your
+  computer, under your own account, when it writes a Menu, a recipe or an Order, checks Instacart or lists Stores.
+  The Agent sends HelloFork's prompt, which includes your Plan and the week's recipes, to its own provider
+  (Anthropic, OpenAI or Google), under that provider's terms. For a video import, the prompt holds the video's
+  caption, subtitles and the creator's comments. Demo mode runs no Agent.
+* **Agent screen.** When you open it, during onboarding or from Settings, HelloFork sends a short test prompt
+  through each Agent installed on your computer, to check it is signed in. The prompt holds none of your data. Its
+  Install and Sign in buttons run that Agent's official installer or sign-in in a terminal window.
+* **Instacart.** Only when you press Order, or set up your Store. Your Agent fills your cart through its Instacart
+  connector, and HelloFork opens Instacart links in your browser. Store logos on the Store screen load from the
+  image links Instacart returns. HelloFork never pays and never sees your Instacart password.
+* **Video import.** When you paste a link, yt-dlp downloads that video, and HelloFork tries up to two links in its
+  caption and reads the first recipe page it finds. If you turn on browser cookies in Settings, yt-dlp sends that
+  browser's cookies for the video site to that site.
+* **Phone companion.** When you turn it on, HelloFork serves the Menu and recipes to your phone over your home
+  Wi-Fi. It stays on your local network and needs the token in the QR code.
+* **Links you click**, such as the Agents' install pages, open in your browser.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- UNINSTALL -->
+## Uninstall
+
+**macOS:**
+
+1. Quit HelloFork.
+2. Drag HelloFork from Applications to the Trash.
+3. Optional: delete its data folder, `~/Library/Application Support/com.hellofork.desktop`. It holds your recipes,
+   Plan and past weeks, and the downloaded ffmpeg. The app's logs are in `~/Library/Logs/com.hellofork.desktop`, and
+   its web view may leave `~/Library/Caches/com.hellofork.desktop` and `~/Library/WebKit/com.hellofork.desktop`.
+
+**Windows:**
+
+1. Open Settings > Apps > Installed apps > HelloFork > Uninstall.
+2. Optional: delete its data folder, `%APPDATA%\com.hellofork.desktop`. It holds your recipes, Plan and past weeks,
+   and the downloaded ffmpeg. The logs and the web view's data are in `%LOCALAPPDATA%\com.hellofork.desktop`.
+
+On both, Agent runs use a scratch folder, `hellofork-agent`, in your system's temp folder (`$TMPDIR` on a Mac,
+`%TEMP%` on Windows). yt-dlp may leave its cache in `~/.cache/yt-dlp` (`%USERPROFILE%\.cache\yt-dlp` on
+Windows). Uninstalling HelloFork leaves your Agent and its Instacart connector in place.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
