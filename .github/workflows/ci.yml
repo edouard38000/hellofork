@@ -1,12 +1,7 @@
 name: CI
 
-# Runner choice (#174): while the repository is private, `web` and `core` run on the self-hosted runner, which
-# has Rust, Node 22 and corepack installed. Once it is public they run on GitHub-hosted `ubuntu-latest` (free for
-# public repositories). This moves our own jobs off the home server, but a fork PR runs its own copy of this file and can edit
-# `runs-on`: the home server runner must also be removed from the repository before it goes public (docs/going-public.md).
-# The steps guarded with `!github.event.repository.private` install on a hosted runner what the home server provides.
-# `desktop` needs webkit2gtk, which the home server image lacks, so it runs only on a hosted runner, and only once the
-# repository is public.
+# Every job runs on GitHub-hosted runners. Steps guarded with `!github.event.repository.private` install the
+# toolchain on the hosted runner.
 
 on:
   pull_request:
@@ -23,7 +18,7 @@ concurrency:
 jobs:
   web:
     name: Web (typecheck, build, test)
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       # actions/checkout v4.4.0
@@ -45,7 +40,7 @@ jobs:
 
   core:
     name: Core (fmt, clippy, test)
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       # actions/checkout v4.4.0
@@ -68,7 +63,7 @@ jobs:
       - name: Test
         run: cargo test --locked -p hellofork-core
 
-  # The Tauri app (`src-tauri`, crate hellofork-desktop). Skipped while the repository is private: the home server has no
+  # The Tauri app (`src-tauri`, crate hellofork-desktop). Skipped while the repository is private: the self-hosted runner had no
   # webkit2gtk-4.1, and private repositories have no hosted minutes left. Its first real run is the first push or pull
   # request after going public (docs/going-public.md).
   desktop:

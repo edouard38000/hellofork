@@ -28,9 +28,7 @@ jobs:
   draft:
     name: Draft release
     if: github.event_name == 'push'
-    # Self-hosted runner while private, GitHub-hosted once public (#174); the home server runner must also be removed from the
-    # repository before it goes public, since a fork PR can edit `runs-on` (docs/going-public.md).
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       release_id: ${{ steps.draft.outputs.result }}
@@ -214,7 +212,7 @@ jobs:
     name: Publish the release
     if: github.event_name == 'push'
     needs: [draft, build]
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     # Copying the two installers moves a few hundred MB through the runner.
     timeout-minutes: 15
     steps:

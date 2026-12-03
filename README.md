@@ -322,7 +322,8 @@ Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information
 <!-- CONTACT -->
 ## Contact
 
-Maintainer: [@edouard38000](https://github.com/edouard38000)
+Maintainer: [@edouard38000](https://github.com/edouard38000) on GitHub, @edouardtheginger on
+[Instagram](https://www.instagram.com/edouardtheginger/) and [TikTok](https://www.tiktok.com/@edouardtheginger)
 
 Questions and bugs: [open an issue](https://github.com/edouard38000/hellofork/issues)
 
