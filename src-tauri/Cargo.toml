@@ -31,6 +31,9 @@ tauri-plugin-shell = "2.6.0"
 tauri-plugin-updater = "2.14.1"
 # Share and print (ticket #109): "Copy recipe" puts the Recipe text on the clipboard (the official plugin) and
 # "Share…" opens the OS share sheet with it (sharekit, MIT, one maintainer: macOS and Windows, refused on Linux).
+# sharekit is on a 0.4 release candidate because it is the first release built on `windows` 0.62, the version Tauri
+# 2.13 uses: 0.3.1 wants `windows` 0.61 and does not compile on Windows next to it (two `HWND` types). Move it
+# (and `@choochmeque/tauri-plugin-sharekit-api` in package.json) to 0.4.0 once that ships.
 # Both pinned exactly. Printing needs no plugin: the webview's own `window.print()`.
 tauri-plugin-clipboard-manager = "=2.5.0"
-tauri-plugin-sharekit = "=0.3.1"
+tauri-plugin-sharekit = "=0.4.0-rc.8"

@@ -38,7 +38,13 @@ export function createShareAdapter(): ShareAdapter {
     share: async (text) => {
       if (isTauri()) {
         const { shareText } = await import("@choochmeque/tauri-plugin-sharekit-api");
-        await shareText(text);
+        try {
+          await shareText(text);
+        } catch (e) {
+          // The person closed the sheet (sharekit 0.4 reports it): nothing to report.
+          if (String(e).includes("Share cancelled")) return;
+          throw e;
+        }
         return;
       }
       if (typeof navigator.share !== "function") throw new Error("This device has no share sheet.");
