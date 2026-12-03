@@ -1,10 +1,12 @@
 # Release: the signed and notarized macOS universal app and the Windows installer, built by tauri-action on
 # GitHub-hosted runners, plus the updater manifest (`latest.json`) the app checks at startup.
 #
+# The Mac .app and the .dmg around it are each notarized and stapled (the dmg by scripts/tauri-notarized.sh).
+#
 # - Push a tag `vX.Y.Z` (X.Y.Z = the workspace version in Cargo.toml) to publish a release. Every signing secret
 #   must be set first: run `scripts/release-setup.sh` once (it sets them with `gh secret set`).
 # - Run it by hand (workflow_dispatch) for a dry run, from any branch or tag: both platforms build, no release is
-#   made, and the bundles are kept as workflow artifacts. Missing secrets are fine there: the Mac app is then unsigned and has no updater key.
+#   made, and the bundles are kept as workflow artifacts. Missing secrets are fine there: the Mac app is then unsigned (nothing notarized) and has no updater key.
 #
 # Secrets (never in the repo): APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_ID, APPLE_PASSWORD,
 # APPLE_TEAM_ID, TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD. Variable: TAURI_UPDATER_PUBKEY.
@@ -94,11 +96,16 @@ jobs:
             # A universal build compiles each arch, so Tauri wants the sidecar under all three triples.
             sidecars: aarch64-apple-darwin x86_64-apple-darwin universal-apple-darwin
             args: --target universal-apple-darwin
+            # `pnpm tauri`, then notarizes and staples the .dmg (Tauri only does that for the .app inside it). It
+            # runs inside tauri-action's build, so every dmg it uploads, to the release or the dry run's artifacts,
+            # is the stapled one.
+            tauri_script: bash scripts/tauri-notarized.sh
           - name: Windows
             os: windows-latest
             rust_targets: ""
             sidecars: x86_64-pc-windows-msvc
             args: ""
+            tauri_script: pnpm tauri
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -199,7 +206,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tauriScript: pnpm tauri
+          tauriScript: ${{ matrix.tauri_script }}
           args: ${{ matrix.args }} --config ${{ env.RELEASE_CONFIG }}
           # A tag uploads into the draft release (published by the last job once both platforms are in); a dry
           # run makes none and keeps the bundles as workflow artifacts.
