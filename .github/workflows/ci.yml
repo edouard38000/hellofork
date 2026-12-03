@@ -56,6 +56,9 @@ jobs:
         if: ${{ !github.event.repository.private }}
         # Swatinem/rust-cache v2.9.3
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: ffmpeg (hosted runner only, for the video import tests)
+        if: ${{ !github.event.repository.private }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
