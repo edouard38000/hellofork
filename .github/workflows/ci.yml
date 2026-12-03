@@ -1,9 +1,20 @@
 name: CI
 
+# Runner choice (#174): while the repository is private, `web` and `core` run on the self-hosted runner, which
+# has Rust, Node 22 and corepack installed. Once it is public they run on GitHub-hosted `ubuntu-latest` (free for
+# public repositories). This moves our own jobs off the home server, but a fork PR runs its own copy of this file and can edit
+# `runs-on`: the home server runner must also be removed from the repository before it goes public (docs/going-public.md).
+# The steps guarded with `!github.event.repository.private` install on a hosted runner what the home server provides.
+# `desktop` needs webkit2gtk, which the home server image lacks, so it runs only on a hosted runner, and only once the
+# repository is public.
+
 on:
   pull_request:
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,10 +23,17 @@ concurrency:
 jobs:
   web:
     name: Web (typecheck, build, test)
-    runs-on: [self-hosted]
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Node 22 (hosted runner only)
+        if: ${{ !github.event.repository.private }}
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
       - name: Install
         run: corepack pnpm install --frozen-lockfile
       - name: Typecheck
@@ -27,13 +45,67 @@ jobs:
 
   core:
     name: Core (fmt, clippy, test)
-    runs-on: [self-hosted]
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Rust stable (hosted runner only)
+        if: ${{ !github.event.repository.private }}
+        # dtolnay/rust-toolchain, stable branch
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Rust cache (hosted runner only)
+        if: ${{ !github.event.repository.private }}
+        # Swatinem/rust-cache v2.9.3
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --locked -p hellofork-core --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked -p hellofork-core
+
+  # The Tauri app (`src-tauri`, crate hellofork-desktop). Skipped while the repository is private: the home server has no
+  # webkit2gtk-4.1, and private repositories have no hosted minutes left. Its first real run is the first push or pull
+  # request after going public (docs/going-public.md).
+  desktop:
+    name: Desktop (clippy, test)
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # Tauri 2's Linux prerequisites (https://v2.tauri.app/start/prerequisites/, Debian).
+      - name: Tauri system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev
+      # actions/setup-node v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      # dtolnay/rust-toolchain, stable branch
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          components: clippy
+      # Swatinem/rust-cache v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      # `tauri::generate_context!` embeds the frontend (`frontendDist: ../dist`), so it has to be built first.
+      - name: Frontend dist
+        run: |
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm build
+      # tauri-build checks that every `externalBin` exists for the host triple: fetch the pinned, checksummed yt-dlp.
+      - name: yt-dlp sidecar
+        run: sh scripts/fetch-yt-dlp.sh
+      - name: Clippy
+        run: cargo clippy --locked -p hellofork-desktop --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked -p hellofork-desktop
