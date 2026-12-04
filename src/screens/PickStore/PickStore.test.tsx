@@ -224,6 +224,27 @@ test("stores the Agent lists for a ZIP code changed meanwhile are dropped", asyn
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 });
 
+test("while a typed name is checked, the spinner names the store asked, even if the field changes", async () => {
+  const fakes = createFakeAdapters();
+  let answer: (listing: StoreListing) => void = () => {};
+  fakes.agent.listStores = () => new Promise<StoreListing>((resolve) => (answer = resolve));
+  render(
+    <AdaptersProvider value={fakes}>
+      <PickStore />
+    </AdaptersProvider>,
+  );
+  await screen.findByDisplayValue("94110");
+  fireEvent.click(screen.getByRole("button", { name: "Type your store's name instead" }));
+  const name = screen.getByLabelText("Your store");
+  fireEvent.change(name, { target: { value: "  Costco " } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Looking for Costco on Instacart near 94110…")).toBeInTheDocument();
+  fireEvent.change(name, { target: { value: "" } });
+  expect(screen.getByText("Looking for Costco on Instacart near 94110…")).toBeInTheDocument();
+  await act(async () => answer({ stores: [costco], addressPostalCode: "94110" }));
+  expect(screen.queryByText(/Looking for/)).not.toBeInTheDocument();
+});
+
 for (const [label, addressPostalCode, line] of [
   ["in the ZIP code typed", "10001", null],
   ["in another ZIP code", "94110", "These stores deliver to your Instacart address (ZIP 94110), not 10001. Change your default address in Instacart, or type your store's name."],

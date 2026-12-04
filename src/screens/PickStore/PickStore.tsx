@@ -76,6 +76,8 @@ export function PickStore() {
   /** The typed name the Agent couldn't find on Instacart. */
   const [notFound, setNotFound] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  /** The typed name being looked up while `finding`; empty while the Agent lists stores for a ZIP code. */
+  const [asking, setAsking] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const zipInput = useRef<HTMLInputElement>(null);
@@ -124,6 +126,7 @@ export function PickStore() {
 
   async function find() {
     if (finding || !zipOk) return;
+    setAsking("");
     setFinding(true);
     setError(null);
     try {
@@ -150,6 +153,7 @@ export function PickStore() {
   /** With reach, a typed name is looked up among the ZIP code's Instacart grocers before it is saved. */
   async function checkTyped() {
     const asked = name.trim();
+    setAsking(asked);
     setFinding(true);
     setError(null);
     try {
@@ -235,7 +239,7 @@ export function PickStore() {
 
       {finding ? (
         <div className="onb-working" role="status">
-          <Spinner /> {checks ? `Looking for ${name.trim()} on Instacart near ${zip}…` : `Asking ${agentLabel} for Instacart stores near ${zip}…`}
+          <Spinner /> {asking ? `Looking for ${asking} on Instacart near ${zip}…` : `Asking ${agentLabel} for Instacart stores near ${zip}…`}
         </div>
       ) : null}
 
