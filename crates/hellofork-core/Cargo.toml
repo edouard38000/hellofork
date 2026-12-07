@@ -46,6 +46,8 @@ tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.3"
 # Decodes the companion's QR code back to its URL in the tests.
 rqrr = "0.10"
+# Ticket #7: property tests in tests/props.rs (Ephyra, as in cutroom). Pre-release, so pinned exactly.
+ephyra = "=0.0.1"
 tokio = { workspace = true, features = ["net", "io-util"] }
 
 [[bin]]

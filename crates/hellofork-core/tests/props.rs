@@ -1,0 +1,735 @@
+//! Property tests for hellofork-core with Ephyra (#7): allergens (health), Recipe scaling and the
+//! weekly Box (a wrong amount is a wrong order), names and weeks. The setup is cutroom's
+//! (`crates/cutroom-core/tests/props.rs`): generators in `tests/props/`, CI on a fixed
+//! `EPHYRA_SEED`, a nightly run on a new seed.
+//!
+//! The defaults below keep CI fast. A longer local run:
+//! `EPHYRA_TESTS=5000 EPHYRA_BUDGET_MS=60000 cargo test -p hellofork-core --test props`.
+//! A failure prints an `EPHYRA_REPLAY=seed:iteration` line that reruns exactly that case.
+//!
+//! A normal run replays and saves its counterexamples in the tracked `.ephyra/regressions/`.
+//! A long run (the ignored `__ephyra_check_*` tests Ephyra adds, run with `ephyra check`) keeps its
+//! own in `.ephyra/long-runs/`, which git ignores and normal runs don't read: see [`props`].
+//! `EPHYRA_REGRESSIONS_DIR` still overrides both.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use ephyra::prelude::*;
+use hellofork_core::allergens::{Lookup, ingredient_allergens, lookup};
+use hellofork_core::recipes::scale::{kitchen_amount, scale_amount};
+use hellofork_core::recipes::scale_step_text;
+use hellofork_core::shopping::names::singularise;
+use hellofork_core::shopping::{
+    BoxMarks, Dimension, amount_label, build_box, clean_name, dimension_of, is_staple,
+    normalise_name, to_measure,
+};
+use hellofork_core::types::{Allergen, Unit};
+use hellofork_core::weeks;
+
+#[path = "props/allergen_names.rs"]
+mod allergen_names;
+#[path = "props/amounts.rs"]
+mod amounts;
+#[path = "props/names.rs"]
+mod names;
+#[path = "props/picks.rs"]
+mod picks;
+#[path = "props/step_text.rs"]
+mod step_text;
+
+use allergen_names::{AgentSaid, Padded, Plural, Styled};
+use amounts::{Amount, Family, TwoFactors, family, same_dimension, size};
+use names::{Name, Shift};
+use picks::Picks;
+use step_text::{OneAmount, Text};
+
+// ---------------------------------------------------------------- generators
+
+fn styled_phrases() -> BoxGen<Styled> {
+    allergen_names::styled
+        .with_shrink(allergen_names::shrink_styled)
+        .boxed()
+}
+
+fn plural_phrases() -> BoxGen<Plural> {
+    allergen_names::plural_phrase.boxed()
+}
+
+fn padded_phrases() -> BoxGen<Padded> {
+    allergen_names::padded
+        .with_shrink(allergen_names::shrink_padded)
+        .boxed()
+}
+
+fn agent_names() -> BoxGen<AgentSaid> {
+    allergen_names::agent_said
+        .with_shrink(allergen_names::shrink_agent_said)
+        .boxed()
+}
+
+fn amounts() -> BoxGen<Amount> {
+    amounts::amount.boxed()
+}
+
+fn two_factors() -> BoxGen<TwoFactors> {
+    amounts::two_factors.boxed()
+}
+
+fn any_texts() -> BoxGen<Text> {
+    step_text::any_text
+        .with_shrink(step_text::shrink_text)
+        .boxed()
+}
+
+fn prose_without_units() -> BoxGen<Text> {
+    step_text::prose_without_units
+        .with_shrink(step_text::shrink_text)
+        .boxed()
+}
+
+fn prose_with_labels() -> BoxGen<Text> {
+    step_text::prose_with_labels
+        .with_shrink(step_text::shrink_text)
+        .boxed()
+}
+
+fn one_amounts() -> BoxGen<OneAmount> {
+    step_text::one_amount.boxed()
+}
+
+fn picks() -> BoxGen<Picks> {
+    picks::picks.with_shrink(picks::shrink_picks).boxed()
+}
+
+fn names() -> BoxGen<Name> {
+    names::name.with_shrink(names::shrink_name).boxed()
+}
+
+fn phrases() -> BoxGen<String> {
+    names::phrase.boxed()
+}
+
+fn dates() -> BoxGen<chrono::NaiveDate> {
+    names::date.boxed()
+}
+
+fn shifts() -> BoxGen<Shift> {
+    names::shift.boxed()
+}
+
+// ---------------------------------------------------------------- config
+
+/// Where a normal run replays and saves counterexamples: tracked, so a bug found once stays
+/// checked on every run.
+const REGRESSIONS: &str = ".ephyra/regressions";
+
+/// Where a long run saves its counterexamples: ignored by git and never read by a normal run, so
+/// a long run leaves no change a builder could commit by mistake.
+const LONG_RUN_REGRESSIONS: &str = ".ephyra/long-runs";
+
+/// The ignored test Ephyra adds for a property's long run is `__ephyra_check_<property>`, and it
+/// builds its config from the same expression as the property. The test harness names the thread
+/// a test runs on after the test, which is the only thing that tells the two apart.
+fn regressions_dir() -> &'static str {
+    let long_run = std::thread::current().name().is_some_and(|test| {
+        test.rsplit("::")
+            .next()
+            .unwrap_or(test)
+            .starts_with("__ephyra_check_")
+    });
+    if long_run {
+        LONG_RUN_REGRESSIONS
+    } else {
+        REGRESSIONS
+    }
+}
+
+/// The config of every property: `tests` inputs, with its counterexamples in the folder of the
+/// run it's in ([`regressions_dir`]).
+fn props(tests: u64) -> Config {
+    Config::default()
+        .tests(tests)
+        .regressions_dir(regressions_dir())
+}
+
+#[test]
+fn long_runs_keep_their_counterexamples_out_of_the_tracked_regressions() {
+    assert_eq!(props(1).regressions.dir, Path::new(REGRESSIONS));
+    assert!(props(1).regressions.replay);
+    for (thread, folder) in [
+        (
+            "props::__ephyra_check_box_lines_are_the_exact_sums_on_the_ladder",
+            LONG_RUN_REGRESSIONS,
+        ),
+        ("__ephyra_check_x", LONG_RUN_REGRESSIONS),
+        ("box_lines_are_the_exact_sums_on_the_ladder", REGRESSIONS),
+        ("a__ephyra_check_b", REGRESSIONS),
+    ] {
+        let dir = std::thread::Builder::new()
+            .name(thread.into())
+            .spawn(|| props(1).regressions.dir)
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(dir, Path::new(folder), "on thread {thread}");
+    }
+}
+
+/// Every property takes its config from [`props`], so none has a long run that writes into the
+/// tracked regressions.
+#[test]
+fn every_property_picks_its_regressions_folder() {
+    let source = include_str!("props.rs");
+    let attribute = concat!("#[ephyra", "::test(");
+    let properties: Vec<&str> = source
+        .lines()
+        .filter(|l| l.trim_start().starts_with(attribute))
+        .collect();
+    assert!(
+        properties.len() >= 18,
+        "found {} properties",
+        properties.len()
+    );
+    for line in properties {
+        let config = &line.trim_start()[attribute.len()..];
+        assert!(
+            config.starts_with("config = props("),
+            "a property without props(): {line}"
+        );
+    }
+}
+
+/// The generators' fixed lists say what they claim.
+#[test]
+fn the_generators_lists_hold() {
+    assert!(
+        allergen_names::overlaps_exist(),
+        "no neutral word starts a table phrase"
+    );
+    for name in picks::PLAIN {
+        assert!(!is_staple(name, &[]), "{name} is a Staple");
+    }
+    for name in picks::OILS {
+        assert!(is_staple(name, &[]), "{name} is no Staple");
+    }
+    assert!(is_staple("Water", &[]));
+}
+
+// ---------------------------------------------------------------- allergens (property 1)
+
+fn allergens_of(name: &str) -> Vec<Allergen> {
+    ingredient_allergens(name, &[])
+}
+
+/// `None` when every allergen of `want` is in `name`'s; else the message.
+fn misses(name: &str, want: &[Allergen]) -> Option<String> {
+    let got = allergens_of(name);
+    let missing: Vec<_> = want.iter().filter(|a| !got.contains(a)).collect();
+    (!missing.is_empty()).then(|| {
+        format!(
+            "{name:?}: lookup {:?}, allergens {got:?}, missing {missing:?}",
+            lookup(name)
+        )
+    })
+}
+
+/// A table phrase in any case, with accents the matcher folds, its words joined by spaces,
+/// hyphens, commas or slashes, has the table's allergens.
+#[ephyra::test(config = props(1000), gen = styled_phrases())]
+fn a_table_phrase_in_any_case_or_accents_keeps_its_allergens(s: Styled) -> TestResult {
+    let name = s.name();
+    classify(name != s.phrase.text, "restyled");
+    classify(s.phrase.text.contains(' '), "several words");
+    match misses(&name, s.phrase.allergens) {
+        None => TestResult::Pass,
+        Some(m) => TestResult::fail(m),
+    }
+}
+
+/// A table phrase with its last word made plural has the table's allergens.
+#[ignore = "bug #9"]
+#[ephyra::test(config = props(1000), gen = plural_phrases())]
+fn a_plural_table_phrase_keeps_its_allergens(p: Plural) -> TestResult {
+    let name = p.name();
+    classify(!p.phrase.allergens.is_empty(), "has allergens");
+    match misses(&name, p.phrase.allergens) {
+        None => TestResult::Pass,
+        Some(m) => TestResult::fail(m),
+    }
+}
+
+/// A table phrase with neutral words and numbers around it ("2 green bean curd", "fresh peanut
+/// butter, chopped") has the table's allergens: a neutral word never swallows the phrase's start.
+#[ignore = "bug #8"]
+#[ephyra::test(config = props(1000), gen = padded_phrases())]
+fn neutral_words_around_a_table_phrase_keep_its_allergens(p: Padded) -> TestResult {
+    let name = p.name();
+    classify(
+        !p.before.is_empty() || !p.after.is_empty(),
+        "neutral words around",
+    );
+    classify(!p.phrase.allergens.is_empty(), "has allergens");
+    match misses(&name, p.phrase.allergens) {
+        None => TestResult::Pass,
+        Some(m) => TestResult::fail(m),
+    }
+}
+
+// ---------------------------------------------------------------- allergens (property 2)
+
+/// When the table knows only part of a name, or none of it, the Agent's allergens all stay, with
+/// every allergen the known phrases name; the list is sorted (by JSON name) without repeats.
+#[ephyra::test(config = props(1000), gen = agent_names())]
+fn partial_and_unknown_never_drop_the_agents_allergens(a: AgentSaid) -> TestResult {
+    let name = a.name();
+    let got = ingredient_allergens(&name, &a.agent);
+    let floor: Vec<Allergen> = match lookup(&name) {
+        Lookup::Known(_) => {
+            classify(true, "known");
+            return TestResult::Pass;
+        }
+        Lookup::Partial(found) => {
+            classify(true, "partial");
+            found
+        }
+        Lookup::Unknown => {
+            classify(true, "unknown");
+            Vec::new()
+        }
+    };
+    classify(!a.agent.is_empty(), "the Agent flagged some");
+    if let Some(dropped) = a.agent.iter().chain(&floor).find(|x| !got.contains(x)) {
+        return TestResult::fail(format!(
+            "{name:?} with the Agent's {:?}: got {got:?}, dropped {dropped:?}",
+            a.agent
+        ));
+    }
+    let order: Vec<usize> = got
+        .iter()
+        .map(|x| {
+            allergen_names::ALLERGENS
+                .iter()
+                .position(|y| y == x)
+                .expect("one of the nine")
+        })
+        .collect();
+    TestResult::check(
+        order.windows(2).all(|w| w[0] < w[1]),
+        format!("{got:?} is not sorted without repeats"),
+    )
+}
+
+// ---------------------------------------------------------------- the unit ladder (property 3)
+
+/// The ladder read twice reads the same, and a volume stays a volume, a weight a weight, any
+/// other unit itself.
+#[ephyra::test(config = props(2000), gen = amounts())]
+fn kitchen_amount_is_idempotent_and_keeps_the_dimension(a: Amount) -> TestResult {
+    let once = kitchen_amount(a.value, a.unit);
+    let twice = kitchen_amount(once.0, once.1);
+    classify(once.1 != a.unit, "moved unit");
+    if !same_dimension(a.unit, once.1) {
+        return TestResult::fail(format!("{a:?} became {once:?}"));
+    }
+    TestResult::check(once == twice, format!("{a:?}: {once:?} then {twice:?}"))
+}
+
+/// The most the ladder may move an amount, relative to it, from the steps the ladder rounds to
+/// (module docs of `recipes::scale`), worked out before the property ran:
+/// - volume, from ¼ tsp: kitchen fractions (0 ¼ ⅓ ½ ⅔ ¾ 1) in tsp and cups, quarter tbsp between.
+///   The widest relative gap is midway between ⅓ and ½ (0.4167), where a tie goes to ⅓ written
+///   0.33: 0.0867 / 0.4167 = 20.8%. So 21%;
+/// - weight from 1 oz: half ounces, then quarter pounds from 15¾ oz. Widest at 1.25 oz (to 1½):
+///   20%. Between ¼ and 1 oz, quarters: ⅜ oz to ½ is 33⅓%;
+/// - counts and cans from ½ (halves), cloves from 1 (whole), grams and millilitres from 1
+///   (whole, fives from 100): widest at ¾ count, 1½ clove, 1½ g: 33⅓%.
+const VOLUME_BOUND: f64 = 0.21;
+const WEIGHT_FROM_ONE_OZ_BOUND: f64 = 0.20;
+const ANY_BOUND: f64 = 1.0 / 3.0;
+
+/// The smallest amount the ladder writes in a unit's family (in that family's [`size`]): below
+/// it the ladder writes the smallest step, which no relative bound holds.
+fn floor(unit: Unit) -> f64 {
+    match unit {
+        Unit::Tsp | Unit::Tbsp | Unit::FlOz | Unit::Cup => 0.25,
+        Unit::Oz | Unit::Lb => 0.25,
+        Unit::Count | Unit::Can => 0.5,
+        _ => 1.0,
+    }
+}
+
+/// From each unit's smallest step up, the ladder moves an amount by at most the bound above.
+#[ephyra::test(config = props(2000), gen = amounts())]
+fn kitchen_amount_error_is_bounded(a: Amount) -> TestResult {
+    let exact = size(a.value, a.unit);
+    let (k, unit) = kitchen_amount(a.value, a.unit);
+    if matches!(a.unit, Unit::Pinch | Unit::ToTaste) {
+        // As given, but for the float-noise rounding every amount gets first (to a millionth).
+        return TestResult::check(
+            unit == a.unit && (k - a.value).abs() <= 5e-7,
+            format!("{a:?} moved to {k} {unit:?}"),
+        );
+    }
+    if exact < floor(a.unit) {
+        classify(true, "under the smallest step");
+        return TestResult::Pass;
+    }
+    let bound = match family(a.unit) {
+        Family::Volume(_) => VOLUME_BOUND,
+        Family::Weight(_) if exact >= 1.0 => WEIGHT_FROM_ONE_OZ_BOUND,
+        _ => ANY_BOUND,
+    } + 1e-9;
+    let error = (size(k, unit) - exact).abs() / exact;
+    TestResult::check(
+        error <= bound,
+        format!(
+            "{a:?} read {k} {unit:?}: {:.1}% off, bound {bound}",
+            error * 100.0
+        ),
+    )
+}
+
+/// More people never means less: an amount scaled by a bigger factor is at least as much.
+#[ephyra::test(config = props(2000), gen = two_factors())]
+fn scaling_is_monotone_in_the_factor(t: TwoFactors) -> TestResult {
+    let a = t.amount;
+    let low = scale_amount(a.value, a.unit, t.low);
+    let high = scale_amount(a.value, a.unit, t.high);
+    classify(low.1 != high.1, "different units");
+    TestResult::check(
+        size(low.0, low.1) <= size(high.0, high.1) + 1e-9,
+        format!(
+            "{a:?}: x{} gives {low:?}, x{} gives {high:?}",
+            t.low, t.high
+        ),
+    )
+}
+
+/// At factor 1 scaling is the ladder alone (pinches and "to taste" as written), and an amount
+/// already on the ladder stays as it is.
+#[ephyra::test(config = props(2000), gen = amounts())]
+fn factor_one_changes_nothing_beyond_rounding(a: Amount) -> TestResult {
+    let at_one = scale_amount(a.value, a.unit, 1.0);
+    let want = match a.unit {
+        Unit::Pinch | Unit::ToTaste => (a.value, a.unit),
+        _ => kitchen_amount(a.value, a.unit),
+    };
+    if at_one != want {
+        return TestResult::fail(format!("{a:?} at x1 is {at_one:?}, not {want:?}"));
+    }
+    let again = scale_amount(at_one.0, at_one.1, 1.0);
+    TestResult::check(
+        again == at_one,
+        format!("{a:?}: {at_one:?} at x1 is {again:?}"),
+    )
+}
+
+// ---------------------------------------------------------------- step text (property 4)
+
+/// Any text at all, at any factor: `scale_step_text` returns (a panic fails the property).
+#[ephyra::test(config = props(2000), gen = any_texts())]
+fn scale_step_text_never_panics(t: Text) -> bool {
+    let _ = scale_step_text(&t.text(), t.factor);
+    true
+}
+
+/// Factor 1 is a fixed point: once a step's amounts are written in kitchen fractions, scaling at
+/// factor 1 again leaves the text alone. (The ticket's "factor 1 leaves the text alone" is false
+/// as stated, by design: at factor 1, "0.5 tbsp" is rewritten "1½ tsp",
+/// `decimals_become_kitchen_fractions_at_the_base_servings` in `recipes/steps.rs`.)
+#[ignore = "bug #11"]
+#[ephyra::test(config = props(2000), gen = any_texts())]
+fn step_text_at_factor_one_is_a_fixed_point(t: Text) -> TestResult {
+    let text = t.text();
+    let once = scale_step_text(&text, 1.0);
+    let twice = scale_step_text(&once, 1.0);
+    classify(once != text, "rewritten");
+    TestResult::check(once == twice, format!("{text:?} -> {once:?} -> {twice:?}"))
+}
+
+/// Times, temperatures, sizes, plain counts and step numbers stay as written, at any factor.
+#[ephyra::test(config = props(500), gen = prose_without_units())]
+fn step_text_without_an_amount_stays_as_written(t: Text) -> TestResult {
+    let text = t.text();
+    let out = scale_step_text(&text, t.factor);
+    TestResult::check(out == text, format!("x{}: {text:?} -> {out:?}", t.factor))
+}
+
+/// Amounts written as the ingredient list writes them ("1½ tsp", "⅓ cup", "1¼ lb") stay as
+/// written at factor 1.
+#[ephyra::test(config = props(1000), gen = prose_with_labels())]
+fn ladder_amounts_stay_as_written_at_factor_one(t: Text) -> TestResult {
+    let text = t.text();
+    let out = scale_step_text(&text, 1.0);
+    TestResult::check(out == text, format!("{text:?} -> {out:?}"))
+}
+
+/// One amount in a step, in any spelling ("1-1/2 tablespoons", "1½ cups", "0.5 oz"), reads as the
+/// ingredient list reads the same amount scaled by the same factor.
+#[ephyra::test(config = props(2000), gen = one_amounts())]
+fn a_step_amount_reads_as_the_ingredient_list(a: OneAmount) -> TestResult {
+    let (amount, unit) = scale_amount(a.value, a.unit, a.factor);
+    let want = format!("Add {}{}", amount_label(amount, unit), a.follower);
+    let got = scale_step_text(&a.text(), a.factor);
+    TestResult::check(
+        got == want,
+        format!("{:?} x{}: {got:?}, want {want:?}", a.text(), a.factor),
+    )
+}
+
+// ---------------------------------------------------------------- the Box (property 5)
+
+/// The canonical unit string `build_box` merges by, for a contract unit.
+fn canonical(unit: Unit) -> Option<&'static str> {
+    Some(match unit {
+        Unit::G => "g",
+        Unit::Oz => "oz",
+        Unit::Lb => "lb",
+        Unit::Ml => "ml",
+        Unit::FlOz => "fl oz",
+        Unit::Cup => "cup",
+        Unit::Tbsp => "tbsp",
+        Unit::Tsp => "tsp",
+        Unit::Clove => "clove",
+        Unit::Can => "can",
+        Unit::Pinch => "pinch",
+        Unit::Count | Unit::ToTaste => return None,
+    })
+}
+
+/// A unit's size in its dimension's base unit (grams, millilitres; 1 for a count unit).
+fn base(unit: Unit) -> f64 {
+    to_measure(1.0, canonical(unit)).quantity
+}
+
+/// One expected Box line: every use of one ingredient in one dimension (or count unit).
+#[derive(Debug)]
+struct Expected {
+    id: String,
+    slot: &'static str,
+    /// The exact sum of the scaled uses, in grams, millilitres or the count unit.
+    total: f64,
+    units: Vec<Unit>,
+}
+
+/// The Box the module docs of `shopping::build` describe, from the uses alone: per ingredient and
+/// dimension, the exact sum of every use scaled to the people (a pinch is not scaled), water
+/// dropped, the neutral oils one ingredient, uses without an amount joining the ingredient's first
+/// line or making a "to taste" one. Lines in order of first appearance.
+fn expected_lines(p: &Picks) -> Vec<Expected> {
+    let mut lines: Vec<Expected> = Vec::new();
+    let mut keys: Vec<String> = Vec::new();
+    let mut no_amount: BTreeSet<String> = BTreeSet::new();
+    for pick in &p.picks {
+        let scale = if pick.base_servings == 0 {
+            1.0
+        } else {
+            f64::from(p.people) / f64::from(pick.base_servings)
+        };
+        for u in &pick.uses {
+            if u.name == "Water" {
+                continue;
+            }
+            let key = if picks::OILS.contains(&u.name) {
+                "cooking oil".to_string()
+            } else {
+                normalise_name(u.name)
+            };
+            if !keys.contains(&key) {
+                keys.push(key.clone());
+            }
+            let Some(amount) = u.amount.filter(|_| u.unit != Unit::ToTaste) else {
+                no_amount.insert(key);
+                continue;
+            };
+            let canon = canonical(u.unit);
+            let slot = match dimension_of(canon) {
+                Dimension::Mass => "mass",
+                Dimension::Volume => "volume",
+                Dimension::Count => canon.unwrap_or("count"),
+            };
+            let id = format!("{key}|{slot}");
+            let s = if u.unit == Unit::Pinch { 1.0 } else { scale };
+            let i = match lines.iter().position(|l| l.id == id) {
+                Some(i) => i,
+                None => {
+                    lines.push(Expected {
+                        id,
+                        slot,
+                        total: 0.0,
+                        units: Vec::new(),
+                    });
+                    lines.len() - 1
+                }
+            };
+            lines[i].total += amount * s * base(u.unit);
+            lines[i].units.push(u.unit);
+        }
+    }
+    let mut out = Vec::new();
+    for key in keys {
+        let mut mine: Vec<Expected> = Vec::new();
+        lines.retain_mut(|l| {
+            if l.id.starts_with(&format!("{key}|")) {
+                mine.push(Expected {
+                    id: std::mem::take(&mut l.id),
+                    slot: l.slot,
+                    total: l.total,
+                    units: std::mem::take(&mut l.units),
+                });
+                false
+            } else {
+                true
+            }
+        });
+        if mine.is_empty() && no_amount.contains(&key) {
+            mine.push(Expected {
+                id: format!("{key}|to_taste"),
+                slot: "to_taste",
+                total: 0.0,
+                units: Vec::new(),
+            });
+        }
+        out.extend(mine);
+    }
+    out
+}
+
+/// The amount and unit a line should read: its exact total, rounded once on the ladder, entering
+/// it in grams or millilitres when every use is metric (metric stays metric), pinches when every
+/// use is a pinch, else at the bottom of the US ladder (ounces, teaspoons).
+fn on_the_ladder(e: &Expected) -> (Option<f64>, Unit) {
+    let all = |unit: Unit| e.units.iter().all(|u| *u == unit);
+    let start = match e.slot {
+        "to_taste" => return (None, Unit::ToTaste),
+        "mass" if all(Unit::G) => Unit::G,
+        "mass" => Unit::Oz,
+        "volume" if all(Unit::Ml) => Unit::Ml,
+        "volume" if all(Unit::Pinch) => Unit::Pinch,
+        "volume" => Unit::Tsp,
+        "clove" => Unit::Clove,
+        "can" => Unit::Can,
+        _ => Unit::Count,
+    };
+    let (amount, unit) = kitchen_amount(e.total / base(start), start);
+    (Some(amount), unit)
+}
+
+/// Per ingredient and dimension, a Box line's amount is the sum of the Recipes' amounts scaled to
+/// the Plan's people, rounded once on the ladder; mass never turns into volume (nor volume into
+/// mass); every ingredient bought gets its lines, in order of first appearance, and water none.
+#[ephyra::test(config = props(500), gen = picks())]
+fn box_lines_are_the_exact_sums_on_the_ladder(p: Picks) -> TestResult {
+    let week = build_box(
+        "2026-W49".into(),
+        p.people,
+        &p.recipes(),
+        &[],
+        &BoxMarks::default(),
+    );
+    let want = expected_lines(&p);
+    let got_ids: Vec<&str> = week.lines.iter().map(|l| l.id.as_str()).collect();
+    let want_ids: Vec<&str> = want.iter().map(|e| e.id.as_str()).collect();
+    if got_ids != want_ids {
+        return TestResult::fail(format!("lines {got_ids:?}, want {want_ids:?}"));
+    }
+    classify(want.iter().any(|e| e.units.len() > 1), "merged uses");
+    classify(
+        want.iter()
+            .any(|e| e.units.iter().any(|u| *u != e.units[0])),
+        "mixed units",
+    );
+    for (line, e) in week.lines.iter().zip(&want) {
+        let fam = family(line.unit);
+        let right_dimension = match e.slot {
+            "mass" => matches!(fam, Family::Weight(_)) || line.unit == Unit::G,
+            "volume" => {
+                matches!(fam, Family::Volume(_)) || matches!(line.unit, Unit::Ml | Unit::Pinch)
+            }
+            _ => true,
+        };
+        if !right_dimension {
+            return TestResult::fail(format!("{}: {:?} {:?}", line.id, line.amount, line.unit));
+        }
+        let want = on_the_ladder(e);
+        if (line.amount, line.unit) != want {
+            return TestResult::fail(format!(
+                "{}: {:?} {:?}, want {want:?} (exact total {} in {:?})",
+                line.id, line.amount, line.unit, e.total, e.units
+            ));
+        }
+    }
+    TestResult::Pass
+}
+
+// ---------------------------------------------------------------- names and weeks (property 6)
+
+/// Cleaning a cleaned name changes nothing.
+#[ignore = "bug #10"]
+#[ephyra::test(config = props(2000), gen = names())]
+fn clean_name_is_idempotent(n: Name) -> TestResult {
+    let text = n.text();
+    let once = clean_name(&text);
+    let twice = clean_name(&once);
+    classify(once != text.to_lowercase(), "cleaned");
+    TestResult::check(once == twice, format!("{text:?} -> {once:?} -> {twice:?}"))
+}
+
+/// Normalising a normalised name changes nothing: a Box key is its own key.
+#[ignore = "bug #10"]
+#[ephyra::test(config = props(2000), gen = names())]
+fn normalise_name_is_idempotent(n: Name) -> TestResult {
+    let text = n.text();
+    let once = normalise_name(&text);
+    let twice = normalise_name(&once);
+    TestResult::check(once == twice, format!("{text:?} -> {once:?} -> {twice:?}"))
+}
+
+/// A singular stays singular.
+#[ephyra::test(config = props(2000), gen = phrases())]
+fn singularise_is_idempotent(phrase: String) -> TestResult {
+    let once = singularise(&phrase);
+    let twice = singularise(&once);
+    classify(once != phrase, "made singular");
+    TestResult::check(
+        once == twice,
+        format!("{phrase:?} -> {once:?} -> {twice:?}"),
+    )
+}
+
+/// The week a date is in starts on a Monday whose week is that week, within the 7 days before.
+#[ephyra::test(config = props(2000), gen = dates())]
+fn week_id_of_its_monday_is_the_week(date: chrono::NaiveDate) -> TestResult {
+    let week = weeks::week_id(date);
+    let monday = match weeks::monday(&week) {
+        Ok(m) => m,
+        Err(e) => return TestResult::fail(format!("{date}: {week} rejected: {e:?}")),
+    };
+    let back = weeks::week_id(monday);
+    let days = (date - monday).num_days();
+    TestResult::check(
+        back == week && (0..7).contains(&days),
+        format!("{date}: {week}, Monday {monday} is {back}, {days} days before"),
+    )
+}
+
+/// Moving a week by `n` and back by `n` gives the same week.
+#[ephyra::test(config = props(2000), gen = shifts())]
+fn shift_there_and_back_is_the_same_week(s: Shift) -> TestResult {
+    let week = weeks::week_id(s.date);
+    let there = match weeks::shift(&week, s.n) {
+        Ok(there) if weeks::parse(&there).is_ok() => there,
+        // The domain is four-digit years: outside them `week_id` writes "998-W31" or "10003-W26",
+        // which `monday` rejects (`weeks` only ever sees the weeks around today).
+        _ => {
+            classify(true, "out of four-digit years");
+            return TestResult::Pass;
+        }
+    };
+    let back = weeks::shift(&there, -s.n);
+    TestResult::check(
+        matches!(back.as_deref(), Ok(b) if b == week),
+        format!("{week} by {}: {there}, back {back:?}", s.n),
+    )
+}
