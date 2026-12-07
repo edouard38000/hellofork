@@ -17,3 +17,7 @@ target/
 
 # The yt-dlp sidecar, downloaded by scripts/fetch-yt-dlp.sh (ticket #12); never committed
 src-tauri/binaries/yt-dlp-*
+# Ephyra (#7): keep the regressions of known bugs, not the rest of a run's output.
+# A long run's counterexamples (.ephyra/long-runs) stay ignored with the rest.
+/crates/hellofork-core/.ephyra/*
+!/crates/hellofork-core/.ephyra/regressions/

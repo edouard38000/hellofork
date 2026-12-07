@@ -64,6 +64,10 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked -p hellofork-core --all-targets -- -D warnings
       - name: Test
+        # Ephyra's property tests (crates/hellofork-core/tests/props.rs, #7) run on a fixed seed here, so a rare
+        # case can't turn an unrelated pull request red. nightly-props.yml runs them on a new seed each night.
+        env:
+          EPHYRA_SEED: "7"
         run: cargo test --locked -p hellofork-core
 
   # The Tauri app (`src-tauri`, crate hellofork-desktop). Skipped while the repository is private: the self-hosted runner had no

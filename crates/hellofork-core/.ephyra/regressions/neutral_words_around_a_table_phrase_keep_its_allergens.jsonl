@@ -1,0 +1,1 @@
+{"name":"neutral_words_around_a_table_phrase_keep_its_allergens","seed":7,"iteration":15,"debug":"Padded { phrase: Phrase { text: \"bean curd\", allergens: [Soy] }, before: [\"salted\", \"cube\", \"green\"], after: [], sep: \", \" }","shrunk":"Padded { phrase: Phrase { text: \"bean curd\", allergens: [Soy] }, before: [\"green\"], after: [], sep: \" \" }","created":1796653455}
