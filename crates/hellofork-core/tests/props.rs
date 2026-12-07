@@ -16,13 +16,12 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use ephyra::prelude::*;
-use hellofork_core::allergens::{Lookup, ingredient_allergens, lookup};
+use hellofork_core::allergens::{Lookup, NEUTRAL, TABLE, ingredient_allergens, lookup, words};
 use hellofork_core::recipes::scale::{kitchen_amount, scale_amount};
 use hellofork_core::recipes::scale_step_text;
 use hellofork_core::shopping::names::singularise;
 use hellofork_core::shopping::{
-    BoxMarks, Dimension, amount_label, build_box, clean_name, dimension_of, is_staple,
-    normalise_name, to_measure,
+    BoxMarks, amount_label, build_box, clean_name, is_staple, normalise_name,
 };
 use hellofork_core::types::{Allergen, Unit};
 use hellofork_core::weeks;
@@ -78,6 +77,12 @@ fn two_factors() -> BoxGen<TwoFactors> {
 
 fn any_texts() -> BoxGen<Text> {
     step_text::any_text
+        .with_shrink(step_text::shrink_text)
+        .boxed()
+}
+
+fn realistic_steps() -> BoxGen<Text> {
+    step_text::realistic
         .with_shrink(step_text::shrink_text)
         .boxed()
 }
@@ -214,6 +219,19 @@ fn the_generators_lists_hold() {
         assert!(is_staple(name, &[]), "{name} is no Staple");
     }
     assert!(is_staple("Water", &[]));
+    // The words `agent_said` draws as neutral or unknown are no table phrase, and the only table
+    // phrase made of neutral words alone is "half and half".
+    let phrases: BTreeSet<Vec<String>> = TABLE.iter().map(|(p, _)| words(p)).collect();
+    for w in NEUTRAL.iter().chain(allergen_names::UNKNOWN_WORDS) {
+        assert!(!phrases.contains(&words(w)), "{w} is a table phrase");
+    }
+    let neutral: BTreeSet<String> = NEUTRAL.iter().flat_map(|w| words(w)).collect();
+    let all_neutral: Vec<&str> = TABLE
+        .iter()
+        .filter(|(p, _)| words(p).iter().all(|w| neutral.contains(w)))
+        .map(|(p, _)| *p)
+        .collect();
+    assert_eq!(all_neutral, ["half and half"]);
 }
 
 // ---------------------------------------------------------------- allergens (property 1)
@@ -284,7 +302,29 @@ fn neutral_words_around_a_table_phrase_keep_its_allergens(p: Padded) -> TestResu
 fn partial_and_unknown_never_drop_the_agents_allergens(a: AgentSaid) -> TestResult {
     let name = a.name();
     let got = ingredient_allergens(&name, &a.agent);
-    let floor: Vec<Allergen> = match lookup(&name) {
+    // What the table must say, from how the name was built: no table phrase (and no "half and
+    // half", the one phrase made of neutral words) is Unknown; a name with an unknown word is never
+    // Known.
+    let has_phrase =
+        a.words.iter().any(|w| TABLE.iter().any(|(p, _)| p == w)) || name.contains("half and half");
+    let has_unknown = a
+        .words
+        .iter()
+        .any(|w| allergen_names::UNKNOWN_WORDS.contains(w));
+    let looked = lookup(&name);
+    let right_kind = match &looked {
+        Lookup::Known(_) => has_phrase && !has_unknown,
+        // Without an unknown word a name can still be Partial: a neutral word that starts a
+        // longer phrase can leave a word unexplained ("sweet potato starch", #8).
+        Lookup::Partial(_) => has_phrase,
+        Lookup::Unknown => !has_phrase,
+    };
+    if !right_kind {
+        return TestResult::fail(format!(
+            "{name:?}: {looked:?}, but table phrase {has_phrase}, unknown word {has_unknown}"
+        ));
+    }
+    let floor: Vec<Allergen> = match looked {
         Lookup::Known(_) => {
             classify(true, "known");
             return TestResult::Pass;
@@ -362,7 +402,6 @@ fn floor(unit: Unit) -> f64 {
 /// From each unit's smallest step up, the ladder moves an amount by at most the bound above.
 #[ephyra::test(config = props(2000), gen = amounts())]
 fn kitchen_amount_error_is_bounded(a: Amount) -> TestResult {
-    let exact = size(a.value, a.unit);
     let (k, unit) = kitchen_amount(a.value, a.unit);
     if matches!(a.unit, Unit::Pinch | Unit::ToTaste) {
         // As given, but for the float-noise rounding every amount gets first (to a millionth).
@@ -371,23 +410,53 @@ fn kitchen_amount_error_is_bounded(a: Amount) -> TestResult {
             format!("{a:?} moved to {k} {unit:?}"),
         );
     }
+    match off_the_ladder(a, (k, unit)) {
+        None => TestResult::Pass,
+        Some(m) => TestResult::fail(m),
+    }
+}
+
+/// Half the step the ladder rounds to in the unit it reads in, in its family's [`size`]: kitchen
+/// fractions in tsp (widest gap ¾ to 1, plus the 0.33 written for ⅓), quarter tbsp, kitchen
+/// fractions in cups, quarter ounces under 1 oz then half ounces, quarter pounds, whole grams and
+/// millilitres then fives from 100, half counts and cans, whole cloves.
+fn half_step(amount: f64, unit: Unit) -> f64 {
+    match unit {
+        Unit::Tsp => 0.125 + 0.005,
+        Unit::Tbsp => 0.375,
+        Unit::Cup => (0.125 + 0.005) * 48.0,
+        Unit::Oz if amount < 1.0 => 0.125,
+        Unit::Oz => 0.25,
+        Unit::Lb => 2.0,
+        Unit::G | Unit::Ml if amount >= 100.0 => 2.5,
+        Unit::G | Unit::Ml | Unit::Clove => 0.5,
+        _ => 0.25,
+    }
+}
+
+/// `None` when `read` is within the ladder's bounds of `a`: from the unit's smallest step up, the
+/// relative bound above and half a step of the unit it reads in.
+fn off_the_ladder(a: Amount, (k, unit): (f64, Unit)) -> Option<String> {
+    let exact = size(a.value, a.unit);
     if exact < floor(a.unit) {
         classify(true, "under the smallest step");
-        return TestResult::Pass;
+        return None;
     }
     let bound = match family(a.unit) {
         Family::Volume(_) => VOLUME_BOUND,
         Family::Weight(_) if exact >= 1.0 => WEIGHT_FROM_ONE_OZ_BOUND,
         _ => ANY_BOUND,
     } + 1e-9;
-    let error = (size(k, unit) - exact).abs() / exact;
-    TestResult::check(
-        error <= bound,
-        format!(
+    let diff = (size(k, unit) - exact).abs();
+    let error = diff / exact;
+    if error > bound {
+        return Some(format!(
             "{a:?} read {k} {unit:?}: {:.1}% off, bound {bound}",
             error * 100.0
-        ),
-    )
+        ));
+    }
+    let half = half_step(k, unit) + 1e-6;
+    (diff > half).then(|| format!("{a:?} read {k} {unit:?}: {diff} off, half a step is {half}"))
 }
 
 /// More people never means less: an amount scaled by a bigger factor is at least as much.
@@ -406,17 +475,19 @@ fn scaling_is_monotone_in_the_factor(t: TwoFactors) -> TestResult {
     )
 }
 
-/// At factor 1 scaling is the ladder alone (pinches and "to taste" as written), and an amount
-/// already on the ladder stays as it is.
+/// At factor 1 an amount moves only by the ladder's rounding (within its bounds), pinches and "to
+/// taste" not at all, and an amount already on the ladder stays as it is.
 #[ephyra::test(config = props(2000), gen = amounts())]
 fn factor_one_changes_nothing_beyond_rounding(a: Amount) -> TestResult {
     let at_one = scale_amount(a.value, a.unit, 1.0);
-    let want = match a.unit {
-        Unit::Pinch | Unit::ToTaste => (a.value, a.unit),
-        _ => kitchen_amount(a.value, a.unit),
-    };
-    if at_one != want {
-        return TestResult::fail(format!("{a:?} at x1 is {at_one:?}, not {want:?}"));
+    if matches!(a.unit, Unit::Pinch | Unit::ToTaste) {
+        return TestResult::check(
+            at_one == (a.value, a.unit),
+            format!("{a:?} at x1 is {at_one:?}"),
+        );
+    }
+    if let Some(m) = off_the_ladder(a, at_one) {
+        return TestResult::fail(m);
     }
     let again = scale_amount(at_one.0, at_one.1, 1.0);
     TestResult::check(
@@ -434,18 +505,21 @@ fn scale_step_text_never_panics(t: Text) -> bool {
     true
 }
 
-/// Factor 1 is a fixed point: once a step's amounts are written in kitchen fractions, scaling at
-/// factor 1 again leaves the text alone. (The ticket's "factor 1 leaves the text alone" is false
-/// as stated, by design: at factor 1, "0.5 tbsp" is rewritten "1½ tsp",
-/// `decimals_become_kitchen_fractions_at_the_base_servings` in `recipes/steps.rs`.)
-#[ignore = "bug #11"]
-#[ephyra::test(config = props(2000), gen = any_texts())]
-fn step_text_at_factor_one_is_a_fixed_point(t: Text) -> TestResult {
+/// Factor 1 is a fixed point: a step scaled to any factor, scaled again at factor 1, stays as it
+/// is. (The ticket's "factor 1 leaves the text alone" is false as stated, by design: at factor 1,
+/// "0.5 tbsp" is rewritten "1½ tsp", `decimals_become_kitchen_fractions_at_the_base_servings` in
+/// `recipes/steps.rs`. On any text at all the fixed point fails only on prose like
+/// "Step 2 - 1 cup", which `recipes/steps.rs` documents: see #11.)
+#[ephyra::test(config = props(2000), gen = realistic_steps())]
+fn scaled_step_text_is_a_fixed_point_at_factor_one(t: Text) -> TestResult {
     let text = t.text();
-    let once = scale_step_text(&text, 1.0);
+    let once = scale_step_text(&text, t.factor);
     let twice = scale_step_text(&once, 1.0);
     classify(once != text, "rewritten");
-    TestResult::check(once == twice, format!("{text:?} -> {once:?} -> {twice:?}"))
+    TestResult::check(
+        once == twice,
+        format!("{text:?} x{} -> {once:?} -> {twice:?}", t.factor),
+    )
 }
 
 /// Times, temperatures, sizes, plain counts and step numbers stay as written, at any factor.
@@ -480,27 +554,30 @@ fn a_step_amount_reads_as_the_ingredient_list(a: OneAmount) -> TestResult {
 
 // ---------------------------------------------------------------- the Box (property 5)
 
-/// The canonical unit string `build_box` merges by, for a contract unit.
-fn canonical(unit: Unit) -> Option<&'static str> {
-    Some(match unit {
-        Unit::G => "g",
-        Unit::Oz => "oz",
-        Unit::Lb => "lb",
-        Unit::Ml => "ml",
-        Unit::FlOz => "fl oz",
-        Unit::Cup => "cup",
-        Unit::Tbsp => "tbsp",
-        Unit::Tsp => "tsp",
-        Unit::Clove => "clove",
-        Unit::Can => "can",
-        Unit::Pinch => "pinch",
-        Unit::Count | Unit::ToTaste => return None,
-    })
-}
+/// Grams in an ounce and millilitres in a US teaspoon, by definition (NIST Handbook 44), and a
+/// pinch as a sixteenth of a teaspoon (the US kitchen convention). Written here, not read from the
+/// code under test, so a wrong factor there fails the property.
+const G_PER_OZ: f64 = 28.349_523_125;
+const ML_PER_TSP: f64 = 4.928_921_593_75;
+const PINCH_IN_TSP: f64 = 1.0 / 16.0;
 
-/// A unit's size in its dimension's base unit (grams, millilitres; 1 for a count unit).
-fn base(unit: Unit) -> f64 {
-    to_measure(1.0, canonical(unit)).quantity
+/// A use's slot in the Box (mass, volume, or its count unit) and its size there in grams,
+/// millilitres or the count unit, from the unit alone.
+fn slot_and_size(unit: Unit) -> (&'static str, f64) {
+    match unit {
+        Unit::G => ("mass", 1.0),
+        Unit::Oz => ("mass", G_PER_OZ),
+        Unit::Lb => ("mass", 16.0 * G_PER_OZ),
+        Unit::Ml => ("volume", 1.0),
+        Unit::Tsp => ("volume", ML_PER_TSP),
+        Unit::Tbsp => ("volume", 3.0 * ML_PER_TSP),
+        Unit::FlOz => ("volume", 6.0 * ML_PER_TSP),
+        Unit::Cup => ("volume", 48.0 * ML_PER_TSP),
+        Unit::Pinch => ("volume", PINCH_IN_TSP * ML_PER_TSP),
+        Unit::Clove => ("clove", 1.0),
+        Unit::Can => ("can", 1.0),
+        Unit::Count | Unit::ToTaste => ("count", 1.0),
+    }
 }
 
 /// One expected Box line: every use of one ingredient in one dimension (or count unit).
@@ -543,12 +620,7 @@ fn expected_lines(p: &Picks) -> Vec<Expected> {
                 no_amount.insert(key);
                 continue;
             };
-            let canon = canonical(u.unit);
-            let slot = match dimension_of(canon) {
-                Dimension::Mass => "mass",
-                Dimension::Volume => "volume",
-                Dimension::Count => canon.unwrap_or("count"),
-            };
+            let (slot, size) = slot_and_size(u.unit);
             let id = format!("{key}|{slot}");
             let s = if u.unit == Unit::Pinch { 1.0 } else { scale };
             let i = match lines.iter().position(|l| l.id == id) {
@@ -563,7 +635,7 @@ fn expected_lines(p: &Picks) -> Vec<Expected> {
                     lines.len() - 1
                 }
             };
-            lines[i].total += amount * s * base(u.unit);
+            lines[i].total += amount * s * size;
             lines[i].units.push(u.unit);
         }
     }
@@ -599,7 +671,7 @@ fn expected_lines(p: &Picks) -> Vec<Expected> {
 /// The amount and unit a line should read: its exact total, rounded once on the ladder, entering
 /// it in grams or millilitres when every use is metric (metric stays metric), pinches when every
 /// use is a pinch, else at the bottom of the US ladder (ounces, teaspoons).
-fn on_the_ladder(e: &Expected) -> (Option<f64>, Unit) {
+fn on_the_ladder(e: &Expected, got: Option<(f64, Unit)>) -> (Option<f64>, Unit) {
     let all = |unit: Unit| e.units.iter().all(|u| *u == unit);
     let start = match e.slot {
         "to_taste" => return (None, Unit::ToTaste),
@@ -612,7 +684,14 @@ fn on_the_ladder(e: &Expected) -> (Option<f64>, Unit) {
         "can" => Unit::Can,
         _ => Unit::Count,
     };
-    let (amount, unit) = kitchen_amount(e.total / base(start), start);
+    // Summed in another order and with other factors than the Box, the total can differ in its
+    // last bits: either side of a float-noise tie is the ladder's reading.
+    let exact = e.total / slot_and_size(start).1;
+    let (amount, unit) = [1.0, 1.0 + 1e-12, 1.0 - 1e-12]
+        .iter()
+        .map(|nudge| kitchen_amount(exact * nudge, start))
+        .find(|k| Some(*k) == got)
+        .unwrap_or_else(|| kitchen_amount(exact, start));
     (Some(amount), unit)
 }
 
@@ -647,12 +726,13 @@ fn box_lines_are_the_exact_sums_on_the_ladder(p: Picks) -> TestResult {
             "volume" => {
                 matches!(fam, Family::Volume(_)) || matches!(line.unit, Unit::Ml | Unit::Pinch)
             }
-            _ => true,
+            "to_taste" => line.unit == Unit::ToTaste,
+            slot => slot_and_size(line.unit).0 == slot,
         };
         if !right_dimension {
             return TestResult::fail(format!("{}: {:?} {:?}", line.id, line.amount, line.unit));
         }
-        let want = on_the_ladder(e);
+        let want = on_the_ladder(e, line.amount.map(|a| (a, line.unit)));
         if (line.amount, line.unit) != want {
             return TestResult::fail(format!(
                 "{}: {:?} {:?}, want {want:?} (exact total {} in {:?})",

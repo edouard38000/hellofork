@@ -288,7 +288,7 @@ pub fn shrink_padded(
 // ---------------------------------------------------------------- the Agent's allergens
 
 /// Words the table doesn't know: some describe ("creamy"), some name a food it has no entry for.
-const UNKNOWN_WORDS: &[&str] = &[
+pub const UNKNOWN_WORDS: &[&str] = &[
     "creamy",
     "gochugaru",
     "teriyaki",

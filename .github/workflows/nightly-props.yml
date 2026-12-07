@@ -1,8 +1,9 @@
 name: Nightly property tests
 
-# Ephyra's property tests (crates/hellofork-core/tests/props.rs, #7) on a new random seed every night, with more
-# cases than CI's fixed-seed run. A failure prints an `EPHYRA_REPLAY=seed:iteration` line that reruns exactly that
-# case.
+# Ephyra's property tests (crates/hellofork-core/tests/props.rs, #7) on a new random seed every night, every property
+# at 2000 cases within a 5-minute budget (CI runs 500 to 2000 on a fixed seed). A failure prints an
+# `EPHYRA_REPLAY=seed:iteration` line that reruns exactly that case, and its saved input is kept as an artifact.
+# Runs on victus, the home builder machine, so the nightly run costs no hosted minutes.
 on:
   schedule:
     - cron: "41 3 * * *"
@@ -26,3 +27,10 @@ jobs:
           EPHYRA_TESTS: "2000"
           EPHYRA_BUDGET_MS: "300000"
         run: cargo test --locked -p hellofork-core --test props
+      - name: Saved failing inputs
+        if: failure()
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ephyra-regressions
+          path: crates/hellofork-core/.ephyra/regressions/

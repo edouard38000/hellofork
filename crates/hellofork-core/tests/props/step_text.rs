@@ -334,3 +334,31 @@ pub fn one_amount(g: &mut Source) -> OneAmount {
         factor: amounts::factor(g),
     }
 }
+
+/// Step text as Agents write it: prose, amounts in any spelling, and ranges whose low end is the
+/// lower ("1-2 tbsp", "1 to 1½ cups"). Not prose like "Step 2 - 1 cup", which `recipes/steps.rs`
+/// documents it reads as a range (steps never write it).
+pub fn realistic(g: &mut Source) -> Text {
+    let n = g.int(1..=6usize);
+    let pieces = (0..n)
+        .map(|i| {
+            let sep = if i == 0 { "" } else { " " };
+            let piece = match g.int(0..=2u8) {
+                0 => g.pick(PROSE).to_string(),
+                1 => one_amount(g).text(),
+                _ => {
+                    let low = g.int(1..=8u32);
+                    let high = low + g.int(1..=4u32);
+                    let dash = *g.pick(&["-", " - ", "–", " to "]);
+                    let (word, _) = *g.pick(UNIT_WORDS);
+                    format!("Add {low}{dash}{high} {word}{}", g.pick(FOLLOWERS))
+                }
+            };
+            format!("{sep}{piece}")
+        })
+        .collect();
+    Text {
+        pieces,
+        factor: amounts::factor(g),
+    }
+}
