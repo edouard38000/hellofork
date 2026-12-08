@@ -168,10 +168,23 @@ pub(crate) fn clean(text: &str) -> String {
             if keep { c } else { ' ' }
         })
         .collect();
+    // Each removal can uncover another one ("cheese for garnish thinly sliced": the note is only trailing once
+    // the pair has gone), so they repeat until nothing changes, and cleaning a cleaned name changes nothing.
     let mut text = collapse(&kept);
-    text = replace_all(&TRAILING_NOTES_RE, &text, "");
-    text = replace_all(&PREP_PHRASE_RE, &text, " ");
-    text = text
+    loop {
+        let stripped = strip_once(&text);
+        if stripped == text {
+            return text;
+        }
+        text = stripped;
+    }
+}
+
+/// One round of [`clean`]'s removals: trailing notes, adverb + preparation pairs, drop words, a leading size.
+fn strip_once(text: &str) -> String {
+    let text = replace_all(&TRAILING_NOTES_RE, text, "");
+    let text = replace_all(&PREP_PHRASE_RE, &text, " ");
+    let mut text = text
         .split_whitespace()
         .filter(|w| !DROP_WORDS.contains(w))
         .collect::<Vec<_>>()
@@ -766,5 +779,23 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// #10: a trailing note before a preparation pair goes too, so cleaning a cleaned name changes nothing.
+    #[test]
+    fn a_note_before_a_preparation_pair_goes() {
+        let name = "GREEN FRESHLY CHEESE for garnish thinly sliced";
+        assert_eq!(clean_name(name), "green cheese");
+        assert_eq!(normalise_name(name), "green cheese");
+        for name in [
+            "Jalapeño for garnish freshly squeezed",
+            "Tomatoes as needed finely chopped",
+            "Chicken breasts divided thinly sliced",
+        ] {
+            let once = clean_name(name);
+            assert_eq!(clean_name(&once), once, "{name}");
+            assert_eq!(normalise_name(&normalise_name(name)), normalise_name(name));
+        }
+        assert_eq!(clean_name("Tomatoes as needed finely chopped"), "tomatoes");
     }
 }

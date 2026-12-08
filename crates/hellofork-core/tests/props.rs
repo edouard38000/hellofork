@@ -746,7 +746,6 @@ fn box_lines_are_the_exact_sums_on_the_ladder(p: Picks) -> TestResult {
 // ---------------------------------------------------------------- names and weeks (property 6)
 
 /// Cleaning a cleaned name changes nothing.
-#[ignore = "bug #10"]
 #[ephyra::test(config = props(2000), gen = names())]
 fn clean_name_is_idempotent(n: Name) -> TestResult {
     let text = n.text();
@@ -757,7 +756,6 @@ fn clean_name_is_idempotent(n: Name) -> TestResult {
 }
 
 /// Normalising a normalised name changes nothing: a Box key is its own key.
-#[ignore = "bug #10"]
 #[ephyra::test(config = props(2000), gen = names())]
 fn normalise_name_is_idempotent(n: Name) -> TestResult {
     let text = n.text();
