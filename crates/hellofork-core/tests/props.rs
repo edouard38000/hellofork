@@ -279,7 +279,6 @@ fn a_plural_table_phrase_keeps_its_allergens(p: Plural) -> TestResult {
 
 /// A table phrase with neutral words and numbers around it ("2 green bean curd", "fresh peanut
 /// butter, chopped") has the table's allergens: a neutral word never swallows the phrase's start.
-#[ignore = "bug #8"]
 #[ephyra::test(config = props(1000), gen = padded_phrases())]
 fn neutral_words_around_a_table_phrase_keep_its_allergens(p: Padded) -> TestResult {
     let name = p.name();
@@ -314,9 +313,9 @@ fn partial_and_unknown_never_drop_the_agents_allergens(a: AgentSaid) -> TestResu
     let looked = lookup(&name);
     let right_kind = match &looked {
         Lookup::Known(_) => has_phrase && !has_unknown,
-        // Without an unknown word a name can still be Partial: a neutral word that starts a
-        // longer phrase can leave a word unexplained ("sweet potato starch", #8).
-        Lookup::Partial(_) => has_phrase,
+        // Overlapping phrases all count (#8), so a name of table phrases and neutral words is
+        // never Partial ("sweet potato starch" is Known).
+        Lookup::Partial(_) => has_phrase && has_unknown,
         Lookup::Unknown => !has_phrase,
     };
     if !right_kind {

@@ -7,8 +7,9 @@
 //! drops coconut). No third-party allergen database is copied (Open Food Facts' taxonomy is ODbL).
 //!
 //! Matching ([`lookup`]): the name is lowercased, accents and punctuation dropped, each word made singular, then
-//! read left to right taking the longest table phrase at each word, so "peanut butter" is peanuts (not milk),
-//! "almond flour" tree nuts (not wheat) and "eggplant" no egg. Words like "fresh", "ground" or "boneless"
+//! every table phrase found in it counts, overlapping ones too, unless it lies inside a longer one found there:
+//! "peanut butter" is peanuts (not milk), "almond flour" tree nuts (not wheat), "eggplant" no egg, and
+//! "green bean curd" soy (#8). Words like "fresh", "ground" or "boneless"
 //! ([`NEUTRAL`]) need no entry.
 //!
 //! [`derive`] applies it to a Recipe:
@@ -591,33 +592,39 @@ pub enum Lookup {
 }
 
 /// The table's answer for one ingredient name. Case-, plural- and accent-insensitive.
+///
+/// Every table phrase found in the name counts, even where two overlap ("green bean curd" is both "green bean"
+/// and "bean curd", so it has soy), except one that lies inside a longer one found there ("butter" inside
+/// "peanut butter" adds no milk). A word no counted phrase covers must be [`NEUTRAL`] or a number for the
+/// answer to be [`Lookup::Known`].
 pub fn lookup(name: &str) -> Lookup {
     let tokens = words(name);
+    // The longest phrase starting at each word, as (start, end, allergens).
+    let at_each: Vec<(usize, usize, &[Allergen])> = (0..tokens.len())
+        .filter_map(|i| {
+            PHRASES
+                .iter()
+                .filter(|(p, _)| !p.is_empty() && tokens[i..].starts_with(p))
+                .max_by_key(|(p, _)| p.len())
+                .map(|(p, allergens)| (i, i + p.len(), *allergens))
+        })
+        .collect();
+    // Drop a phrase lying inside one that starts earlier (one starting at the same word is shorter, already gone).
+    let counted: Vec<_> = at_each
+        .iter()
+        .filter(|(s, e, _)| !at_each.iter().any(|(s2, e2, _)| s2 < s && e <= e2))
+        .collect();
+    let mut covered = vec![false; tokens.len()];
     let mut found = Vec::new();
-    let mut matched = false;
-    let mut unexplained = false;
-    let mut i = 0;
-    while i < tokens.len() {
-        let best = PHRASES
-            .iter()
-            .filter(|(p, _)| !p.is_empty() && tokens[i..].starts_with(p))
-            .max_by_key(|(p, _)| p.len());
-        match best {
-            Some((p, allergens)) => {
-                matched = true;
-                found.extend_from_slice(allergens);
-                i += p.len();
-            }
-            None => {
-                if !NEUTRAL_WORDS.contains(&tokens[i])
-                    && !tokens[i].chars().all(|c| c.is_ascii_digit())
-                {
-                    unexplained = true;
-                }
-                i += 1;
-            }
-        }
+    for (s, e, allergens) in &counted {
+        covered[*s..*e].iter_mut().for_each(|c| *c = true);
+        found.extend_from_slice(allergens);
     }
+    let matched = !counted.is_empty();
+    let unexplained = tokens
+        .iter()
+        .zip(&covered)
+        .any(|(t, &c)| !c && !NEUTRAL_WORDS.contains(t) && !t.chars().all(|c| c.is_ascii_digit()));
     let found = sorted(found);
     match (matched, unexplained) {
         (false, _) => Lookup::Unknown,
@@ -771,6 +778,13 @@ mod tests {
             Lookup::Partial(vec![Peanuts])
         );
         assert_eq!(lookup("Gochugaru"), Lookup::Unknown);
+    }
+
+    #[test]
+    fn a_neutral_word_starting_a_phrase_does_not_hide_the_next_one() {
+        // #8: "green" is neutral and starts "green bean", which used to swallow "bean curd" (soy).
+        assert_eq!(known("Green bean curd"), vec![Soy]);
+        assert_eq!(known("2 green bean curd, sliced"), vec![Soy]);
     }
 
     #[test]
