@@ -580,6 +580,37 @@ static PHRASES: LazyLock<Vec<(Vec<String>, &'static [Allergen])>> = LazyLock::ne
 static NEUTRAL_WORDS: LazyLock<BTreeSet<String>> =
     LazyLock::new(|| NEUTRAL.iter().flat_map(|w| words(w)).collect());
 
+/// Every word of the table's phrases, normalised as [`words`] does. Not [`NEUTRAL`]'s: reading "ones" as "on" or
+/// "as" as "a" would make a name [`Lookup::Known`] and drop the Agent's allergens.
+static VOCABULARY: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+    PHRASES
+        .iter()
+        .flat_map(|(p, _)| p.iter().cloned())
+        .collect()
+});
+
+/// A name's words as [`lookup`] reads them: [`words`], except that a plural [`singular`] gets wrong is read as
+/// the table word it is the plural of (#9). [`singular`] can't tell "brioches" (brioche) from "peaches" (peach),
+/// or "bries" (brie) from "berries" (berry), and keeps "-us" words ("octopuses", "tofus") whole; the table can.
+fn table_words(name: &str) -> Vec<String> {
+    words_as_written(name)
+        .iter()
+        .map(|w| {
+            let s = singular(w);
+            if VOCABULARY.contains(&s) {
+                return s;
+            }
+            // The word less its plural ending, "s" then "es", when that is a table word.
+            [w.strip_suffix('s'), w.strip_suffix("es")]
+                .into_iter()
+                .flatten()
+                .map(singular)
+                .find(|c| VOCABULARY.contains(c))
+                .unwrap_or(s)
+        })
+        .collect()
+}
+
 /// What the table knows about one ingredient name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lookup {
@@ -598,7 +629,7 @@ pub enum Lookup {
 /// "peanut butter" adds no milk). A word no counted phrase covers must be [`NEUTRAL`] or a number for the
 /// answer to be [`Lookup::Known`].
 pub fn lookup(name: &str) -> Lookup {
-    let tokens = words(name);
+    let tokens = table_words(name);
     // The longest phrase starting at each word, as (start, end, allergens).
     let at_each: Vec<(usize, usize, &[Allergen])> = (0..tokens.len())
         .filter_map(|i| {
@@ -785,6 +816,21 @@ mod tests {
         // #8: "green" is neutral and starts "green bean", which used to swallow "bean curd" (soy).
         assert_eq!(known("Green bean curd"), vec![Soy]);
         assert_eq!(known("2 green bean curd, sliced"), vec![Soy]);
+    }
+
+    #[test]
+    fn plural_table_phrases_keep_their_allergens() {
+        // #9: these plurals used to be Unknown, losing every allergen.
+        assert_eq!(known("Ponzus"), vec![Fish, Soy, Wheat]);
+        assert_eq!(known("Brioches"), vec![Eggs, Milk, Wheat]);
+        assert_eq!(known("Octopuses"), vec![Shellfish]);
+        assert_eq!(known("Tofus"), vec![Soy]);
+        assert_eq!(known("Bries"), vec![Milk]);
+        assert_eq!(known("Creme fraiches"), vec![Milk]);
+        // The ordinary rule still reads the rest.
+        assert_eq!(known("Eggs"), vec![Eggs]);
+        // A word is never stripped into a neutral one: "ones" is not "on", so the Agent's allergens stay.
+        assert_eq!(lookup("Eggs, ones"), Lookup::Partial(vec![Eggs]));
     }
 
     #[test]
