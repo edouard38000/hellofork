@@ -580,12 +580,12 @@ static PHRASES: LazyLock<Vec<(Vec<String>, &'static [Allergen])>> = LazyLock::ne
 static NEUTRAL_WORDS: LazyLock<BTreeSet<String>> =
     LazyLock::new(|| NEUTRAL.iter().flat_map(|w| words(w)).collect());
 
-/// Every word the table knows (its phrases' and [`NEUTRAL`]'s), normalised as [`words`] does.
+/// Every word of the table's phrases, normalised as [`words`] does. Not [`NEUTRAL`]'s: reading "ones" as "on" or
+/// "as" as "a" would make a name [`Lookup::Known`] and drop the Agent's allergens.
 static VOCABULARY: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
     PHRASES
         .iter()
         .flat_map(|(p, _)| p.iter().cloned())
-        .chain(NEUTRAL_WORDS.iter().cloned())
         .collect()
 });
 
@@ -829,6 +829,8 @@ mod tests {
         assert_eq!(known("Creme fraiches"), vec![Milk]);
         // The ordinary rule still reads the rest.
         assert_eq!(known("Eggs"), vec![Eggs]);
+        // A word is never stripped into a neutral one: "ones" is not "on", so the Agent's allergens stay.
+        assert_eq!(lookup("Eggs, ones"), Lookup::Partial(vec![Eggs]));
     }
 
     #[test]
