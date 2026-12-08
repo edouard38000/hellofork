@@ -266,7 +266,6 @@ fn a_table_phrase_in_any_case_or_accents_keeps_its_allergens(s: Styled) -> TestR
 }
 
 /// A table phrase with its last word made plural has the table's allergens.
-#[ignore = "bug #9"]
 #[ephyra::test(config = props(1000), gen = plural_phrases())]
 fn a_plural_table_phrase_keeps_its_allergens(p: Plural) -> TestResult {
     let name = p.name();
