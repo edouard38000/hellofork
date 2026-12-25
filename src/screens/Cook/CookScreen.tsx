@@ -32,7 +32,7 @@ import { Icon } from "../../ui/Icon";
 import { ErrorState, Spinner } from "../../ui/components";
 import { FoodIcon, StepPicture } from "../../ui/pictures";
 import { StarRating } from "../../components/Cookbook/StarRating";
-import { ContainsMark, Glyph, StepText, stepIngredients, useRecipe } from "../Recipe/recipeShared";
+import { ContainsMark, Glyph, RecipeWarnings, StepText, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "./cook.css";
 
 /** The step's timer in seconds: the Agent's, else the first duration in the text. */
@@ -300,6 +300,8 @@ export function CookScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
         ))}
       </div>
       <TimerBar timers={liveTimers(timers.timers)} now={timers.now} onOpen={openStep} />
+      {/* The Cookbook's Cook button skips the Recipe page, so the first step says this too. */}
+      {index === 0 ? <RecipeWarnings warnings={recipe.warnings} /> : null}
 
       {finished ? (
         <Finished recipe={recipe} week={week} id={id} />
