@@ -16,7 +16,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::sync::{Mutex, OnceLock};
 
 use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, MENU_MORE, SWAP_CARD};
-use crate::agent::{AgentRunner, slug};
+use crate::agent::{AgentRunner, NO_TOOLS, slug};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{CardSource, Store, now};
 use crate::types::*;
@@ -458,7 +458,7 @@ impl MenuWriter {
     }
 
     /// The Agent's answer to a Menu or swap prompt; in Demo mode, `demo`'s answer, validated like a run's
-    /// ([`crate::agent::demo::answer`]) and never a process.
+    /// ([`crate::agent::demo::answer`]) and never a process. Writing cards needs no tool ([`NO_TOOLS`]).
     async fn ask(
         &self,
         prompt: &str,
@@ -468,7 +468,7 @@ impl MenuWriter {
             return crate::agent::demo::answer(&demo());
         }
         self.runner
-            .run_json::<MenuDraft>(self.agent, prompt, &[], &[])
+            .run_json::<MenuDraft>(self.agent, prompt, &[], NO_TOOLS)
             .await
     }
 
