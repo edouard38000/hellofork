@@ -442,6 +442,10 @@ export interface Recipe extends RecipeDraft {
   /** Each ingredient's icon by `Ingredient.id`: a name from src/assets/icons, "jar" when the core's table doesn't
    *  know the ingredient (worked out by the core on each read). */
   ingredientIcons: Record<string, string>;
+  /** What to tell the person before they cook it, in whole sentences: what it contains that they avoid, and to check
+   *  the label of a gluten-free product when they avoid wheat. Worked out by the core from the Plan on each read;
+   *  absent when there is nothing to say. */
+  warnings?: string[];
   origin: Origin;
   createdAt: Timestamp;
 }

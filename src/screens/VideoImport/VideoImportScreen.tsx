@@ -2,13 +2,15 @@
 // week's Menu. The progress rows are adapted from the earlier recipe-video project's Ingest screen. videoImport.start returns a Job; the
 // screen polls jobs.get about once a second until it is final (done, no_recipe, failed). Once done, "Add to my Box"
 // (ticket #111, videoImport.addToBox) also picks the recipe into that week's Box; a full Box offers a swap, as the
-// Menu's Plan size does. "See the Menu" stays next to it.
+// Menu's Plan size does. "See the Menu" stays next to it. A recipe with food the person avoids is added all the same,
+// because they chose the video, and the screen says what it contains.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CoreError, FINAL_JOB_STATUSES, type AddToBox, type Job, type JobStatus, type RecipeId, type WeekId, type WeekSummary } from "../../contract";
 import { useAdapters } from "../../adapters";
 import { href } from "../../lib/router";
 import { Icon, type IconName } from "../../ui/Icon";
 import { ErrorState, Spinner, useAsync } from "../../ui/components";
+import { RecipeWarnings } from "../Recipe/recipeShared";
 import "./video-import.css";
 
 const POLL_MS = 1000;
@@ -251,6 +253,7 @@ export function VideoImportScreen() {
             </ol>
           )}
 
+          {done && job.recipeId ? <ImportWarnings id={job.recipeId} /> : null}
           {done && job.recipeId ? (
             <div className="notice notice--ok">
               <Icon name="check" />
@@ -314,6 +317,15 @@ export function VideoImportScreen() {
       </section>
     </div>
   );
+}
+
+/** What the imported Recipe contains that the person avoids. If that can't be read it says so: silence would mean there
+ *  is nothing. */
+function ImportWarnings({ id }: { id: RecipeId }) {
+  const { recipe } = useAdapters();
+  const saved = useAsync(() => recipe.get(id), [recipe, id]);
+  if (saved.error) return <ErrorState message={`Couldn't check this recipe for food you avoid: ${saved.error}`} onRetry={saved.reload} />;
+  return <RecipeWarnings warnings={saved.data?.warnings} />;
 }
 
 /** A full Box for the week: say so and offer to swap one picked recipe out, as the Menu's Plan size does. */

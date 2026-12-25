@@ -15,7 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/components";
 import { DishPicture } from "../../ui/pictures";
-import { AllergenBadges, IngredientLists, NutritionTable, RecipeMeta, StepText, WritingNote, stepIngredients, useRecipe } from "../Recipe/recipeShared";
+import { AllergenBadges, IngredientLists, NutritionTable, RecipeMeta, RecipeWarnings, StepText, WritingNote, stepIngredients, useRecipe } from "../Recipe/recipeShared";
 import "../Recipe/recipe.css";
 import "./quick-view.css";
 
@@ -119,6 +119,7 @@ export function QuickView({
         ) : recipe ? (
           <>
             <RecipeMeta recipe={recipe} />
+            <RecipeWarnings warnings={recipe.warnings} />
             {recipe.description ? <p className="qv__desc">{recipe.description}</p> : null}
 
             <section className="qv__section" aria-labelledby="qv-al-title">

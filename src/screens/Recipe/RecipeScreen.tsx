@@ -16,7 +16,7 @@ import { RecipeShare } from "../../components/Share/RecipeShare";
 import { Icon } from "../../ui/Icon";
 import { AppBar, ErrorState, Spinner } from "../../ui/components";
 import { DishPicture, StepPicture } from "../../ui/pictures";
-import { AllergenBadges, Glyph, IngredientLists, NutritionTable, RecipeMeta, StepText, WritingNote, stepIngredients, useRecipe } from "./recipeShared";
+import { AllergenBadges, Glyph, IngredientLists, NutritionTable, RecipeMeta, RecipeWarnings, StepText, WritingNote, stepIngredients, useRecipe } from "./recipeShared";
 import { SimilarRecipes } from "./SimilarRecipes";
 import "./recipe.css";
 
@@ -81,6 +81,7 @@ export function RecipeScreen({ id, week }: { id: RecipeId; week?: WeekId }) {
           </ul>
         ) : null}
         <RecipeMeta recipe={recipe} />
+        <RecipeWarnings warnings={recipe.warnings} />
         <div className="rx-actions">
           <a className="btn btn--primary rx-actions__cook" href={href(cookRoute)}>
             <Glyph name="play" size={20} /> Start cooking

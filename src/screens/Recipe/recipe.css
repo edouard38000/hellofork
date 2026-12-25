@@ -72,6 +72,9 @@
   font: 600 var(--hf-text-h2) / 1.2 var(--hf-font-body);
 }
 
+.rx-head .notice {
+  margin-top: 20px;
+}
 .rx-actions {
   display: flex;
   flex-wrap: wrap;
