@@ -45,6 +45,24 @@ test("shows the recipe page: hero, meta, ingredients, nutrition, utensils, aller
   expect(screen.getByText("Soy")).toBeInTheDocument();
   expect(screen.getAllByRole("listitem").filter((li) => li.classList.contains("rx-step"))).toHaveLength(6);
   expect(screen.getAllByRole("link", { name: /Start cooking/ })[0]).toHaveAttribute("href", `#/cook/${ID}?week=2026-W49`);
+  // Nothing in it that the person avoids: no notice.
+  expect(document.querySelector(".notice")).toBeNull();
+});
+
+test("says what the Recipe contains that you avoid, above Start cooking and for any number of people", async () => {
+  const contains = "Contains soy and honey, which you avoid.";
+  const label = "Gluten-free products can still contain wheat starch. Check the label if you are allergic to wheat.";
+  const fakes = createFakeAdapters();
+  fakes.store.recipes.set(ID, { ...fakes.store.recipes.get(ID)!, warnings: [contains, label] });
+  renderRecipe("2026-W49", fakes);
+  const said = await screen.findByText(contains);
+  expect(screen.getByText(label)).toBeInTheDocument();
+  const start = screen.getAllByRole("link", { name: /Start cooking/ })[0];
+  expect(said.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "4" }));
+  await waitFor(() => expect(within(rowOf("Boneless skinless chicken breasts")).getByText("1½ lb")).toBeInTheDocument());
+  expect(screen.getByText(contains)).toBeInTheDocument();
 });
 
 test("steps show their short title above the text, and ingredient rows what they contain", async () => {

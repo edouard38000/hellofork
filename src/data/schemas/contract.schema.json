@@ -3849,6 +3849,13 @@
           "type": "string"
         },
         "type": "array"
+      },
+      "warnings": {
+        "description": "What to tell the person before they cook it, in whole sentences: what it contains that they avoid, and to check\nthe label of a gluten-free product when they avoid wheat. Worked out by the core from the Plan on each read\n(`crate::recipes::warnings`), so it follows a changed Plan; left out of the JSON when there is nothing to say.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       }
     },
     "required": [
@@ -5027,6 +5034,13 @@
       },
       "utensils": {
         "description": "\"Large pan\", \"Baking sheet\".",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "warnings": {
+        "description": "What to tell the person before they cook it, in whole sentences: what it contains that they avoid, and to check\nthe label of a gluten-free product when they avoid wheat. Worked out by the core from the Plan on each read\n(`crate::recipes::warnings`), so it follows a changed Plan; left out of the JSON when there is nothing to say.",
         "items": {
           "type": "string"
         },

@@ -122,6 +122,36 @@ async function importDone(fakes: ReturnType<typeof createFakeAdapters>, recipeId
   await screen.findByRole("heading", { name: "Recipe added" });
 }
 
+/** Lemon Butter Salmon has food the person avoids, and the week's Box has room for it. */
+function salmonWithMilk(fakes: ReturnType<typeof createFakeAdapters>) {
+  const salmon = fakes.store.recipes.get("r_lemon_butter_salmon")!;
+  fakes.store.recipes.set(salmon.id, { ...salmon, warnings: ["Contains milk, which you avoid."] });
+  fakes.store.menus.set("2026-W49", { ...fakes.store.menus.get("2026-W49")!, picks: [] });
+}
+
+test("an import that contains food you avoid is added and says so, also once it's in the Box", async () => {
+  const fakes = renderScreen();
+  salmonWithMilk(fakes);
+  await importDone(fakes, "r_lemon_butter_salmon", "Lemon Butter Salmon");
+  expect(await screen.findByText("Contains milk, which you avoid.")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Add to my Box" }));
+  expect(await screen.findByText("It's in your Box.")).toBeInTheDocument();
+  expect(screen.getByText("Contains milk, which you avoid.")).toBeInTheDocument();
+});
+
+test("an import it can't check for food you avoid says that, and Try again checks it", async () => {
+  const fakes = renderScreen();
+  salmonWithMilk(fakes);
+  vi.spyOn(fakes.recipe, "get").mockRejectedValueOnce(new Error("the recipe can't be read"));
+  await importDone(fakes, "r_lemon_butter_salmon", "Lemon Butter Salmon");
+  expect(await screen.findByRole("alert")).toHaveTextContent("the recipe can't be read");
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Contains milk, which you avoid.")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 test("Add to my Box picks the import into the week's Box, with See the Menu next to it", async () => {
   const fakes = renderScreen();
   const w49 = fakes.store.menus.get("2026-W49")!;

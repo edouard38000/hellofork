@@ -83,6 +83,14 @@ test("a card click opens the quick view over the Menu, with the card in the URL"
   expect(steps.getByRole("heading", { name: "Cook the rice" })).toBeInTheDocument();
 });
 
+test("says what the Recipe contains that you avoid", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.recipes.set(ID, { ...fakes.store.recipes.get(ID)!, warnings: ["Contains soy, which you avoid."] });
+  renderMenu(fakes);
+  const view = within(await openCard("Honey Garlic Chicken"));
+  expect(await view.findByText("Contains soy, which you avoid.")).toBeInTheDocument();
+});
+
 test("opens from the keyboard: the card body is a native link, whose Enter the browser turns into a click", async () => {
   renderMenu();
   await screen.findByRole("article", { name: "Honey Garlic Chicken" });
