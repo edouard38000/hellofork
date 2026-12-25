@@ -587,13 +587,10 @@ fn core(dir: &Path) -> Core {
     Core::new(CoreConfig::new(dir.to_path_buf()))
 }
 
+type Names = &'static [&'static str];
+
 /// `recipe.get`'s `warnings` for a Recipe with these ingredients, once the Plan avoids `allergens` and `never`.
-async fn warnings(
-    core: &Core,
-    allergens: &[Allergen],
-    never: &[&str],
-    ingredients: &[&str],
-) -> Value {
+async fn warnings(core: &Core, allergens: &[Allergen], never: Names, ingredients: Names) -> Value {
     let store = core.store().await.unwrap();
     let mut plan: Plan = fixture("plan.json");
     plan.avoid_allergens = allergens.to_vec();
@@ -625,7 +622,7 @@ async fn a_recipe_says_what_it_contains_that_the_person_avoids() {
     use Allergen::{Eggs, Milk, Peanuts};
     let dir = tempfile::tempdir().unwrap();
     let core = core(dir.path());
-    let says: [(&[Allergen], &[&str], &[&str], &str); 7] = [
+    let says: [(&[Allergen], Names, Names, &str); 7] = [
         (
             &[Milk],
             &[],
@@ -676,7 +673,7 @@ async fn a_recipe_says_what_it_contains_that_the_person_avoids() {
         let got = warnings(&core, allergens, never, ingredients).await;
         assert_eq!(got, json!([line]), "{ingredients:?}");
     }
-    let silent: [(&[Allergen], &[&str], &[&str]); 3] = [
+    let silent: [(&[Allergen], Names, Names); 3] = [
         (&[Milk], &["pork"], &["Rice", "Soy sauce"]),
         (&[], &[], &["Butter"]),
         (&[Eggs], &["egg"], &["Eggplant"]),
@@ -696,7 +693,7 @@ async fn someone_who_avoids_wheat_is_told_to_check_a_gluten_free_label() {
     const WHEAT: &str = "Contains wheat, which you avoid.";
     let dir = tempfile::tempdir().unwrap();
     let core = core(dir.path());
-    let cases: [(&[Allergen], &[&str], &[&str]); 9] = [
+    let cases: [(&[Allergen], Names, Names); 9] = [
         (&[Wheat], &["Rice", "Gluten-free spaghetti"], &[LABEL]),
         (&[Wheat], &["Gluten-free soy sauce"], &[LABEL]),
         // Said once, and after what the Recipe does contain.
