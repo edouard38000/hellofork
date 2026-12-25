@@ -112,7 +112,7 @@ jobs:
             libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
             libayatana-appindicator3-dev librsvg2-dev
           # apt's own two entries, which the cache step can't read.
-          sudo rm -r ~/debs/partial ~/debs/lock
+          sudo rm -rf ~/debs/partial ~/debs/lock
       - name: Tauri system packages
         run: sudo apt-get install -y --no-install-recommends ~/debs/*.deb
       # actions/setup-node v4.4.0
