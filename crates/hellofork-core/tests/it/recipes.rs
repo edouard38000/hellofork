@@ -13,7 +13,7 @@ use hellofork_core::{Core, CoreConfig, ErrorCode, Store};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::common::link_agent;
+use crate::common::{assert_no_tools, link_agent};
 
 struct Fake {
     dir: tempfile::TempDir,
@@ -229,6 +229,27 @@ async fn a_recipe_with_an_avoided_allergen_is_retried_with_the_problem() {
         "{retry}"
     );
     assert!(retry.contains("Cremini mushrooms is on the cook's never-use list"));
+}
+
+/// Writing a Recipe needs no tool, and a person's own connectors can fill the Agent's context before it reads the
+/// prompt: a Recipe and its retry run without any.
+#[tokio::test]
+async fn a_recipe_and_its_retry_run_without_the_persons_tools() {
+    let fake = Fake::new();
+    let mut bad = draft_json();
+    bad["ingredients"][4]["name"] = json!("Roasted peanuts");
+    fake.answer(Some(1), &bad.to_string());
+    fake.answer(Some(2), &draft_json().to_string());
+    let store = store_with_cards(&[]).await;
+
+    let job = recipes::write_now(&store, &fake.runner(), CHICKEN)
+        .await
+        .unwrap();
+    assert_eq!(job.status, JobStatus::Done, "{job:?}");
+    assert_eq!(fake.runs(), 2);
+    for run in 1..=2 {
+        assert_no_tools(fake.path(), run);
+    }
 }
 
 /// An avoided allergen the table finds still fails the draft once its one retry has it too (ticket #93).

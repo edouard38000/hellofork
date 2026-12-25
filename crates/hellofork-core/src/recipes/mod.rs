@@ -28,8 +28,8 @@ use std::sync::{LazyLock, Mutex};
 
 use serde::Serialize;
 
-use crate::agent::AgentRunner;
 use crate::agent::prompts::{JSON_RETRY, Prompt};
+use crate::agent::{AgentRunner, NO_TOOLS};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{Store, now};
 use crate::types::*;
@@ -287,7 +287,7 @@ async fn run(store: &Store, runner: &AgentRunner, p: Prepared) -> Job {
 }
 
 /// Asks the Agent for the card's Recipe: schema-checked by the runner, then [`check_draft`]; a draft that
-/// fails the check gets one more run with the problem named.
+/// fails the check gets one more run with the problem named. Writing a Recipe needs no tool ([`NO_TOOLS`]).
 pub async fn write_draft(
     runner: &AgentRunner,
     agent: AgentKind,
@@ -300,7 +300,7 @@ pub async fn write_draft(
         crate::agent::demo::answer(&crate::agent::demo::recipe(card)?)?
     } else {
         runner
-            .run_json::<RecipeDraft>(agent, &prompt, &[], &[])
+            .run_json::<RecipeDraft>(agent, &prompt, &[], NO_TOOLS)
             .await?
     };
     let problem = match check_draft(&mut draft, card, plan) {
@@ -322,7 +322,7 @@ pub async fn write_draft(
         JSON_RETRY.render(&[("error", &problem), ("previous", out.text.trim())])
     );
     let (mut draft, _) = runner
-        .run_json::<RecipeDraft>(agent, &retry, &[], &[])
+        .run_json::<RecipeDraft>(agent, &retry, &[], NO_TOOLS)
         .await?;
     check_draft(&mut draft, card, plan).map_err(|p| {
         CoreError::new(

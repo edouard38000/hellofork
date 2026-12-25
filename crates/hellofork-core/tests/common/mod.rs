@@ -36,6 +36,24 @@ pub fn link_agent(dir: &Path, binary: &str) {
     std::os::unix::fs::symlink(shared_agent(), dir.join(binary)).unwrap();
 }
 
+/// Asserts that the fake Claude's n-th run in `dir` could use no tool at all: no built-in one (`--tools ""`), none
+/// pre-approved, and none of the person's own MCP servers (connectors) loaded.
+pub fn assert_no_tools(dir: &Path, n: usize) {
+    let text = std::fs::read_to_string(dir.join(format!("args.{n}"))).unwrap();
+    let args: Vec<&str> = text.lines().collect();
+    let tools = args.iter().position(|a| *a == "--tools");
+    assert_eq!(
+        tools.map(|at| args[at + 1]),
+        Some(""),
+        "run {n} may use tools: {args:?}"
+    );
+    assert!(!args.contains(&"--allowedTools"), "run {n}: {args:?}");
+    assert!(
+        args.contains(&"--strict-mcp-config"),
+        "run {n} loads the person's MCP servers: {args:?}"
+    );
+}
+
 /// Writes `text` as an executable script, keeping the "text file busy" window against tests forking in parallel
 /// short: write a temp file, close it, then rename it into place.
 pub fn script(path: &Path, text: &str) {
