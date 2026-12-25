@@ -40,6 +40,15 @@ test("steps forward and back, one big step at a time with its ingredients", asyn
   expect(screen.getByText("Step 1 of 6")).toBeInTheDocument();
 });
 
+test("the first step says what the Recipe contains that you avoid", async () => {
+  const fakes = createFakeAdapters();
+  fakes.store.recipes.set(ID, { ...fakes.store.recipes.get(ID)!, warnings: ["Contains soy, which you avoid."] });
+  renderCook(fakes);
+  expect(await screen.findByText("Contains soy, which you avoid.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Next step/ }));
+  expect(screen.queryByText("Contains soy, which you avoid.")).not.toBeInTheDocument();
+});
+
 test("uses the people chosen on the Recipe page", async () => {
   sessionStorage.setItem(`hellofork.people.${ID}`, "4");
   renderCook();

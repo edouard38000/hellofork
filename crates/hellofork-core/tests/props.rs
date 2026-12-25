@@ -20,12 +20,13 @@ use hellofork_core::allergens::{
     Lookup, NEUTRAL, TABLE, ingredient_allergens, lookup, mentions, words,
 };
 use hellofork_core::recipes::scale::{kitchen_amount, scale_amount};
-use hellofork_core::recipes::scale_step_text;
+use hellofork_core::recipes::{check_draft, scale_step_text, warnings};
 use hellofork_core::shopping::names::singularise;
 use hellofork_core::shopping::{
     BoxMarks, amount_label, build_box, clean_name, is_staple, normalise_name,
 };
-use hellofork_core::types::{Allergen, Unit};
+use hellofork_core::types::{Allergen, Plan, RecipeCard, RecipeDraft, Unit};
+use hellofork_core::video::card_for;
 use hellofork_core::weeks;
 
 #[path = "props/allergen_names.rs"]
@@ -518,6 +519,74 @@ fn a_food_inside_a_longer_word_is_not_mentioned(s: Stuck) -> TestResult {
     TestResult::check(
         !mentions(&name, s.phrase.text),
         format!("{:?} in {name:?}", s.phrase.text),
+    )
+}
+
+// ---------------------------------------------------------------- what a Recipe says the person avoids
+
+/// `c` as the one ingredient of a Recipe the app kept, and that Recipe's card.
+fn kept_with(c: &Claimed) -> (RecipeDraft, RecipeCard) {
+    let recipe = picks::template();
+    let mut draft = recipe.draft.clone();
+    draft.ingredients.truncate(1);
+    draft.ingredients[0].name = c.name();
+    draft.ingredients[0].contains = c.agent.clone();
+    let card = card_for(&recipe.id, &draft, recipe.origin.clone());
+    check_draft(&mut draft, &card, None).expect("a Recipe the app keeps");
+    (draft, card)
+}
+
+fn avoiding(allergens: &[Allergen], never: &[&str]) -> Plan {
+    Plan {
+        preferences: vec![],
+        people: 2,
+        recipes_per_week: 3,
+        avoid_allergens: allergens.to_vec(),
+        avoid_ingredients: never.iter().map(|f| f.to_string()).collect(),
+        notes: String::new(),
+        diet: None,
+        tastes: Default::default(),
+        goals: vec![],
+        nutrition_goals: vec![],
+    }
+}
+
+/// A Recipe the app keeps says it has a food the person avoids exactly when one the Agent writes is refused for it.
+#[ephyra::test(config = props(500), gen = claimed_foods())]
+fn a_kept_recipe_says_what_a_written_one_is_refused_for(c: Claimed) -> TestResult {
+    let (mut draft, card) = kept_with(&c);
+    let mut plans = vec![
+        avoiding(&[], &[c.phrase.text]),
+        avoiding(&[], &["kale", "ham"]),
+    ];
+    plans.extend(allergen_names::ALLERGENS.map(|a| avoiding(&[a], &[])));
+    for plan in plans {
+        let refused = check_draft(&mut draft, &card, Some(&plan)).is_err();
+        let lines = warnings(&draft, &plan);
+        if refused != lines.iter().any(|l| l.starts_with("Contains ")) {
+            return TestResult::fail(format!(
+                "{:?}: refused {refused}, says {lines:?}, avoiding {:?} and {:?}",
+                c.name(),
+                plan.avoid_allergens,
+                plan.avoid_ingredients
+            ));
+        }
+    }
+    TestResult::Pass
+}
+
+/// Someone who avoids wheat is told something about every food that has wheat, also when its claim clears it, and
+/// nothing about any other.
+#[ephyra::test(config = props(1000), gen = claimed_foods())]
+fn a_claim_never_hides_wheat_from_someone_who_avoids_it(c: Claimed) -> TestResult {
+    let (draft, _) = kept_with(&c);
+    let flagged = draft.allergens.contains(&Allergen::Wheat);
+    let wheat = flagged || allergens_of(&c.unclaimed()).contains(&Allergen::Wheat);
+    classify(wheat && !flagged, "cleared by its claim");
+    let lines = warnings(&draft, &avoiding(&[Allergen::Wheat], &[]));
+    TestResult::check(
+        lines.len() == usize::from(wheat),
+        format!("{:?}: wheat {wheat}, says {lines:?}", c.name()),
     )
 }
 

@@ -48,6 +48,7 @@ fn recipe(draft: &RecipeDraft) -> Recipe {
         draft: draft.clone(),
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin: Origin::Agent {
             agent: AgentKind::Demo,
         },

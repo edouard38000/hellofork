@@ -50,6 +50,10 @@
   background: var(--hf-accent);
 }
 
+.cook > .notice {
+  margin-top: 12px;
+}
+
 /* Running timers, on every step (ticket #59): step number and time left; tap to open that step. */
 .cook-timers {
   display: flex;

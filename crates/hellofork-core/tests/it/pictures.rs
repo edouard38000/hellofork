@@ -64,6 +64,7 @@ fn a_recipe_and_its_card_draw_the_same_picture() {
         draft: r.clone(),
         picture: DishPicture::default(),
         ingredient_icons: BTreeMap::new(),
+        warnings: vec![],
         origin: Origin::Agent {
             agent: AgentKind::Demo,
         },

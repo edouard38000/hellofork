@@ -10,7 +10,8 @@
 //!    [`VideoReading`]: a [`RecipeDraft`], or `no_recipe` with the reason. A video without a recipe ends the Job
 //!    as `no_recipe`; nothing is ever invented.
 //! 4. The Recipe is saved and its card goes on the week's Menu (labelled "From a video"). Its picture is drawn by
-//!    the core like every other card's ([`crate::pictures`]); no frame is kept.
+//!    the core like every other card's ([`crate::pictures`]); no frame is kept. The person chose this video, so food
+//!    they avoid never refuses or changes it: the Recipe says what it contains ([`crate::recipes::warnings`]).
 //!
 //! The downloaded video and frames live in `<data_dir>/videos/<job id>/` while the Job runs and are deleted when
 //! it ends. A restart fails a Job it cut off ([`crate::jobs`]).
@@ -269,6 +270,7 @@ async fn steps(
         draft,
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin,
         created_at: now(),
     };
@@ -398,7 +400,7 @@ async fn read_video(
 }
 
 /// What the schema can't say: a `recipe` answer carries a recipe that passes the Recipe checks (amounts, ids,
-/// steps); a `no_recipe` answer carries none.
+/// steps; not the Plan's avoid-lists, see the module's step 4); a `no_recipe` answer carries none.
 pub fn check_reading(reading: &mut VideoReading) -> std::result::Result<(), String> {
     match reading.outcome {
         Outcome::NoRecipe => {

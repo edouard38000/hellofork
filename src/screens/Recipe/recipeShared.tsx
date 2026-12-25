@@ -1,7 +1,7 @@
 // Shared by the Recipe page, cook mode (ticket #9) and the Menu's quick view (ticket #61): loading a Recipe (polling
 // while the Agent writes it), the people count the cook chose, step text with bold ingredient names, an ingredient's
-// "contains" mark, the meta row, the ingredient lists with the Pantry split, the nutrition table, the allergen
-// badges, the "being written" note with Write it now, and a few icons of their own.
+// "contains" mark, what it contains that the person avoids, the meta row, the ingredient lists with the Pantry split,
+// the nutrition table, the allergen badges, the "being written" note with Write it now, and a few icons of their own.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Ingredient, Nutrition, NutritionSources, People, Recipe, RecipeCard, RecipeId, ScaledRecipe, WeekId } from "../../contract";
 import { PEOPLE } from "../../contract";
@@ -168,6 +168,21 @@ export const allergenLabel = (a: string) => ALLERGEN_LABEL[a] ?? a;
 export function ContainsMark({ allergens }: { allergens?: readonly string[] }) {
   if (!allergens?.length) return null;
   return <span className="contains-mark">Contains {allergens.map((a) => allergenLabel(a).toLowerCase()).join(", ")}</span>;
+}
+
+/** What the core says about food the person avoids in this Recipe (`Recipe.warnings`); nothing when it says nothing. */
+export function RecipeWarnings({ warnings }: { warnings?: readonly string[] }) {
+  if (!warnings?.length) return null;
+  return (
+    <div className="notice notice--warn" role="status">
+      <Icon name="alert" />
+      <div className="notice__body">
+        {warnings.map((w) => (
+          <p key={w}>{w}</p>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** Total time, prep time, calories and difficulty, with their icons. */

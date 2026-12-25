@@ -42,6 +42,7 @@ fn recipe(id: &str, draft: RecipeDraft) -> Recipe {
         draft,
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin: Origin::Agent {
             agent: AgentKind::Claude,
         },
