@@ -12,7 +12,7 @@ use hellofork_core::{ErrorCode, Store, weeks};
 use serde_json::json;
 
 use crate::common::jobs::finish;
-use crate::common::link_agent;
+use crate::common::{assert_no_tools, link_agent};
 
 struct Fake {
     dir: tempfile::TempDir,
@@ -258,6 +258,33 @@ async fn a_swap_replaces_one_card_and_keeps_its_pick() {
     assert_eq!(done.recipe_id.as_ref(), Some(&after.cards[1].id));
     assert_eq!(after.picks, vec![after.cards[1].id.clone()]);
     assert_eq!(after.cards[0], before.cards[0]);
+}
+
+/// Writing cards needs no tool, and a person's own connectors can fill the Agent's context before it reads the
+/// prompt: a Menu, its retry and a swap run without any.
+#[tokio::test]
+async fn a_menu_its_retry_and_a_swap_run_without_the_persons_tools() {
+    let fake = Fake::new();
+    let one_card = |c: serde_json::Value| json!({"cards": [c]}).to_string();
+    // The Plan dislikes pork, so the first answer is asked again.
+    fake.answer(1, &one_card(card("Pork Chops", "pork", 30)));
+    fake.answer(2, &six_cards());
+    fake.answer(3, &one_card(card("Lemon Herb Cod", "cod", 25)));
+    let w = writer(&fake).await;
+    w.store.save_plan(&tasteful_plan()).await.unwrap();
+    // A week of its own: a running swap blocks Menu writes of its week in every test of this binary.
+    let week = weeks::shift(&this_week(), 7).unwrap();
+    let job = w.start_menu(&week).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+    let menu = w.store.menu(&week).await.unwrap();
+    let job = w.start_swap(&week, &menu.cards[1].id).await.unwrap();
+    let done = finish(&w.store, &job.id).await;
+    assert_eq!(done.status, JobStatus::Done, "{:?}", done.error);
+
+    for run in 1..=3 {
+        assert_no_tools(fake.path(), run);
+    }
 }
 
 #[tokio::test]
