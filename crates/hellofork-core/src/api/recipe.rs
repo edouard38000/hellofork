@@ -7,9 +7,15 @@ use crate::recipes;
 use crate::types::*;
 
 impl Core {
-    /// `recipe.get`: The full Recipe, or `None` while its card's Recipe is still being written.
+    /// `recipe.get`: The full Recipe, or `None` while its card's Recipe is still being written. Its `warnings` say
+    /// what it contains that the Plan avoids.
     pub async fn get_recipe(&self, id: RecipeId) -> Result<Option<Recipe>> {
-        self.store().await?.recipe(&id).await
+        let store = self.store().await?;
+        let mut recipe = store.recipe(&id).await?;
+        if let (Some(recipe), Some(plan)) = (&mut recipe, store.plan().await?) {
+            recipe.warnings = recipes::warnings(&recipe.draft, &plan);
+        }
+        Ok(recipe)
     }
 
     /// `recipe.write`: Writes (or rewrites) this card's full Recipe now, ahead of the queue.
@@ -36,7 +42,7 @@ impl Core {
                 "people must be 2, 3, 4 or 6",
             ));
         }
-        let recipe = self.store().await?.recipe(&id).await?.ok_or_else(|| {
+        let recipe = self.get_recipe(id.clone()).await?.ok_or_else(|| {
             CoreError::new(
                 ErrorCode::NotFound,
                 format!("recipe {id} isn't written yet"),

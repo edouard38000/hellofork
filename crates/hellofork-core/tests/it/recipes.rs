@@ -687,6 +687,48 @@ async fn a_recipe_says_what_it_contains_that_the_person_avoids() {
     }
 }
 
+/// "Gluten-free spaghetti" has no wheat for the app, but it can be made with wheat starch: someone who avoids wheat is
+/// told to check the label, and nobody else is.
+#[tokio::test]
+async fn someone_who_avoids_wheat_is_told_to_check_a_gluten_free_label() {
+    use Allergen::{Milk, Soy, Wheat};
+    const LABEL: &str = "Gluten-free products can still contain wheat starch. Check the label if you are allergic to wheat.";
+    const WHEAT: &str = "Contains wheat, which you avoid.";
+    let dir = tempfile::tempdir().unwrap();
+    let core = core(dir.path());
+    let cases: [(&[Allergen], &[&str], &[&str]); 9] = [
+        (&[Wheat], &["Rice", "Gluten-free spaghetti"], &[LABEL]),
+        (&[Wheat], &["Gluten-free soy sauce"], &[LABEL]),
+        // Said once, and after what the Recipe does contain.
+        (
+            &[Wheat],
+            &["Gluten-free flour", "Gluten-free bread", "Flour tortillas"],
+            &[WHEAT, LABEL],
+        ),
+        // The claim cleared nothing: the wheat is still flagged, or there was none.
+        (&[Wheat], &["Spaghetti"], &[WHEAT]),
+        (&[Wheat], &["Spaghetti, gluten-free"], &[WHEAT]),
+        (&[Wheat], &["Gluten-free tamari", "Vegan butter"], &[]),
+        // Nobody else.
+        (&[Milk, Soy], &["Gluten-free spaghetti"], &[]),
+        (&[], &["Gluten-free spaghetti"], &[]),
+        (
+            &[Soy],
+            &["Gluten-free soy sauce"],
+            &["Contains soy, which you avoid."],
+        ),
+    ];
+    for (allergens, ingredients, lines) in cases {
+        let got = warnings(&core, allergens, &[], ingredients).await;
+        let lines = if lines.is_empty() {
+            Value::Null
+        } else {
+            json!(lines)
+        };
+        assert_eq!(got, lines, "{allergens:?} {ingredients:?}");
+    }
+}
+
 /// "12 oz", "1.5 lb" for an ingredient of the scaled Recipe.
 fn amount(r: &Value, name: &str) -> String {
     let ing = r["ingredients"]

@@ -257,6 +257,7 @@ async fn run(store: &Store, runner: &AgentRunner, p: Prepared) -> Job {
             draft,
             picture: DishPicture::default(),
             ingredient_icons: Default::default(),
+            warnings: vec![],
             origin: card.origin.clone(),
             created_at: now(),
         };
@@ -474,6 +475,36 @@ pub fn check_draft(
         Ok(())
     } else {
         Err(problems.join("; "))
+    }
+}
+
+/// What a Recipe contains that the person avoids, as a sentence for the screens. [`check_draft`] refuses a Recipe the
+/// Agent writes for the same things; one that is kept says them: a Video import is the person's own choice, and a Plan
+/// can change after a Recipe is written.
+pub fn warnings(draft: &RecipeDraft, plan: &Plan) -> Vec<String> {
+    let mut avoided: Vec<String> = draft
+        .allergens
+        .iter()
+        .filter(|a| plan.avoid_allergens.contains(a))
+        .map(word)
+        .collect();
+    for ing in &draft.ingredients {
+        let name = ing.name.trim().to_lowercase();
+        let never = plan
+            .avoid_ingredients
+            .iter()
+            .any(|f| mentions(&ing.name, f));
+        if never && !avoided.contains(&name) {
+            avoided.push(name);
+        }
+    }
+    match avoided.split_last() {
+        None => vec![],
+        Some((only, [])) => vec![format!("Contains {only}, which you avoid.")],
+        Some((last, first)) => vec![format!(
+            "Contains {} and {last}, which you avoid.",
+            first.join(", ")
+        )],
     }
 }
 

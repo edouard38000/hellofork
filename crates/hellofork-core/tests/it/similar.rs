@@ -32,6 +32,7 @@ fn demo_recipe(title: &str) -> Recipe {
         draft,
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin: Origin::Agent {
             agent: AgentKind::Demo,
         },

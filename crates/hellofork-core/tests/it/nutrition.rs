@@ -63,6 +63,7 @@ fn recipe(id: &str, servings: u8, ingredients: Vec<Ingredient>) -> Recipe {
         },
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin: Origin::Agent {
             agent: AgentKind::Claude,
         },

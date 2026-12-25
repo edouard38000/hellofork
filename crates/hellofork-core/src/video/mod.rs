@@ -269,6 +269,7 @@ async fn steps(
         draft,
         picture: DishPicture::default(),
         ingredient_icons: Default::default(),
+        warnings: vec![],
         origin,
         created_at: now(),
     };
