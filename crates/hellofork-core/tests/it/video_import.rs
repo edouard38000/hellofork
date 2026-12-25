@@ -389,6 +389,54 @@ async fn a_reel_becomes_a_recipe_on_this_weeks_menu_with_its_picture() {
     assert_eq!(list[0], job);
 }
 
+/// The person chose the video: food they avoid never stops its import and never changes its Recipe. The Recipe says
+/// what it contains.
+#[tokio::test]
+async fn an_import_with_food_the_person_avoids_is_kept_and_says_so() {
+    if ffmpeg().is_none() {
+        return;
+    }
+    let fakes = Fakes::new(info());
+    fakes.answer(None, &reading());
+    let data = tempfile::tempdir().unwrap();
+    let importer = fakes.importer(data.path());
+    let core = Core::new(importer.config.clone());
+    let store = core.store().await.unwrap();
+    store
+        .update_settings(SettingsPatch {
+            agent: Some(Some(AgentKind::Claude)),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let mut plan: Plan =
+        serde_json::from_str(include_str!("../../../../src/data/fixtures/plan.json")).unwrap();
+    plan.avoid_allergens = vec![Allergen::Milk, Allergen::Soy];
+    plan.avoid_ingredients = vec!["scallion".into(), "pork".into()];
+    store.save_plan(&plan).await.unwrap();
+
+    let job = video::import_now(store, &importer, URL, &this_week())
+        .await
+        .unwrap();
+    assert_eq!(job.status, JobStatus::Done, "{job:?}");
+    // The Agent was asked once: what the person avoids is no reason to ask again for another recipe.
+    assert_eq!(fakes.agent_runs(), 1);
+    let id = job.recipe_id.unwrap();
+    assert_eq!(store.menu(&this_week()).await.unwrap().cards[0].id, id);
+
+    let says = json!(["Contains soy and scallions, which you avoid."]);
+    let recipe = core.call("recipe.get", json!({ "id": id })).await.unwrap();
+    assert_eq!(recipe["warnings"], says);
+    let names = |r: &Value| {
+        let all = r["ingredients"].as_array().unwrap().iter();
+        all.map(|i| i["name"].clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&recipe), names(&noodles()));
+    let for_four = json!({ "id": id, "people": 4 });
+    let scaled = core.call("recipe.scale", for_four).await.unwrap();
+    assert_eq!(scaled["warnings"], says);
+}
+
 #[tokio::test]
 async fn a_video_without_a_recipe_ends_as_no_recipe_and_adds_nothing() {
     if ffmpeg().is_none() {

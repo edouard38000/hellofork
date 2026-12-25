@@ -587,6 +587,106 @@ fn core(dir: &Path) -> Core {
     Core::new(CoreConfig::new(dir.to_path_buf()))
 }
 
+/// `recipe.get`'s `warnings` for a Recipe with these ingredients, once the Plan avoids `allergens` and `never`.
+async fn warnings(
+    core: &Core,
+    allergens: &[Allergen],
+    never: &[&str],
+    ingredients: &[&str],
+) -> Value {
+    let store = core.store().await.unwrap();
+    let mut plan: Plan = fixture("plan.json");
+    plan.avoid_allergens = allergens.to_vec();
+    plan.avoid_ingredients = never.iter().map(|f| f.to_string()).collect();
+    store.save_plan(&plan).await.unwrap();
+    let mut recipe: Recipe = fixture::<Vec<Recipe>>("recipes.json").remove(0);
+    let any = recipe.draft.ingredients[0].clone();
+    recipe.draft.ingredients = ingredients
+        .iter()
+        .enumerate()
+        .map(|(i, name)| Ingredient {
+            id: format!("i{i}"),
+            name: name.to_string(),
+            ..any.clone()
+        })
+        .collect();
+    store.save_recipe(&recipe).await.unwrap();
+    let mut got = core
+        .call("recipe.get", json!({ "id": recipe.id }))
+        .await
+        .unwrap();
+    got["warnings"].take()
+}
+
+/// Any Recipe says what it contains that the Plan avoids now: the allergens, then the ingredients on the never-use
+/// list. Nothing to say, no `warnings`.
+#[tokio::test]
+async fn a_recipe_says_what_it_contains_that_the_person_avoids() {
+    use Allergen::{Eggs, Milk, Peanuts};
+    let dir = tempfile::tempdir().unwrap();
+    let core = core(dir.path());
+    let says: [(&[Allergen], &[&str], &[&str], &str); 7] = [
+        (
+            &[Milk],
+            &[],
+            &["Rice", "Butter"],
+            "Contains milk, which you avoid.",
+        ),
+        (
+            &[Milk, Eggs],
+            &[],
+            &["Butter", "Eggs"],
+            "Contains eggs and milk, which you avoid.",
+        ),
+        (
+            &[Milk, Eggs],
+            &["Cilantro"],
+            &["Butter", "Eggs", "Fresh cilantro"],
+            "Contains eggs, milk and fresh cilantro, which you avoid.",
+        ),
+        (
+            &[],
+            &["no mushroom"],
+            &["Cremini mushrooms"],
+            "Contains cremini mushrooms, which you avoid.",
+        ),
+        // Every ingredient that has it, not only the first.
+        (
+            &[],
+            &["onions"],
+            &["Red onion", "Onion powder"],
+            "Contains red onion and onion powder, which you avoid.",
+        ),
+        // Said once.
+        (
+            &[Peanuts],
+            &["peanut", "peanuts"],
+            &["Peanuts", "Garlic", "Peanuts"],
+            "Contains peanuts, which you avoid.",
+        ),
+        // A name the app matched for nothing is said as it is, never as "Contains gluten".
+        (
+            &[],
+            &["gluten"],
+            &["Gluten-free pasta"],
+            "Contains gluten-free pasta, which you avoid.",
+        ),
+    ];
+    for (allergens, never, ingredients, line) in says {
+        let got = warnings(&core, allergens, never, ingredients).await;
+        assert_eq!(got, json!([line]), "{ingredients:?}");
+    }
+    let silent: [(&[Allergen], &[&str], &[&str]); 3] = [
+        (&[Milk], &["pork"], &["Rice", "Soy sauce"]),
+        (&[], &[], &["Butter"]),
+        (&[Eggs], &["egg"], &["Eggplant"]),
+    ];
+    for (allergens, never, ingredients) in silent {
+        let got = warnings(&core, allergens, never, ingredients).await;
+        assert_eq!(got, Value::Null, "{ingredients:?}");
+    }
+}
+
 /// "12 oz", "1.5 lb" for an ingredient of the scaled Recipe.
 fn amount(r: &Value, name: &str) -> String {
     let ing = r["ingredients"]
