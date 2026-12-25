@@ -427,9 +427,10 @@ const AFTER_A_DESCRIPTION: usize = 3;
 /// Words that describe a food. Some open a table phrase: "fresh pasta" has eggs, "pasta" none.
 const DESCRIPTIONS: &[&str] = &["fresh", "green", "sweet", "dark", "organic", "2"];
 
-/// What stands between two foods in one name.
+/// What stands between two foods in one name. The app doesn't know the words "then" and "ish".
 const JOINERS: &[&str] = &[
     " with ", " and ", " in ", " plus ", " or ", ", ", "; ", " (", " - ", " + ", " & ", " / ",
+    " then ", " ish ",
 ];
 
 /// A table phrase with one or two claims, in front of it or behind it, and what the Agent flagged.
@@ -560,13 +561,15 @@ impl TwoFoods {
         format!("{}{}{}", self.claimed.name(), self.joiner, self.other.text)
     }
 
+    /// The same name with "some" for each claim. Leaving the claims out would bring the words around them together:
+    /// "fresh pasta with bread" has eggs, "fresh gluten-free pasta with bread" doesn't say so.
     pub fn unclaimed(&self) -> String {
-        format!(
-            "{}{}{}",
-            self.claimed.unclaimed(),
-            self.joiner,
-            self.other.text
-        )
+        let claims = &self.claimed.claims;
+        let claimed = Claimed {
+            claims: claims.iter().map(|(_, clears)| ("some", *clears)).collect(),
+            ..self.claimed.clone()
+        };
+        format!("{}{}{}", claimed.name(), self.joiner, self.other.text)
     }
 }
 

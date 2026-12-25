@@ -12,6 +12,16 @@
 //! "green bean curd" soy (#8). Words like "fresh", "ground" or "boneless"
 //! ([`NEUTRAL`]) need no entry.
 //!
+//! A product can say it is free from something ([`CLAIMS`]): "gluten-free spaghetti" has no wheat, "vegan butter" no
+//! milk. A claim clears the allergens it names and no other, and only in the name of one plain food. In any doubt the
+//! warning stays, because a false alarm is a nuisance and a missed allergen can hurt someone:
+//! - the claim stands in front of the food ("fresh gluten-free pasta"). Behind it ("soy sauce, gluten-free"), the
+//!   shopping list drops it and asks for the ordinary product;
+//! - the name holds nothing else: no comma, bracket or other mark, no "with" or "or" ([`JOINS`]), and no word the app
+//!   doesn't know. "Gluten-free pasta with wheat beer" keeps its wheat, "vegan-ish butter" its milk;
+//! - the food isn't the allergen itself ([`ITSELF`]): wheat starch, goat milk, "nut-free almonds";
+//! - what the Agent flagged on such a product stays.
+//!
 //! [`derive`] applies it to a Recipe:
 //! - an ingredient whose every word the table knows gets the table's answer, whatever the Agent said;
 //! - one the table knows only part of ("Chicken teriyaki sauce") gets the table's answer plus the Agent's
@@ -23,11 +33,14 @@
 //! shellfish, soy, tree_nuts, wheat).
 
 use std::collections::BTreeSet;
+use std::ops::Range;
 use std::sync::LazyLock;
 
+use fancy_regex::Regex;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use crate::shopping::units::re;
 use crate::types::{Allergen, RecipeDraft};
 
 use Allergen::{Eggs, Fish, Milk, Peanuts, Sesame, Shellfish, Soy, TreeNuts, Wheat};
@@ -572,6 +585,90 @@ pub const NEUTRAL: &[&str] = &[
     "zest",
 ];
 
+/// What a product can say it is free from: the words, the food they name if the table knows it, and the allergens
+/// they clear. "Lactose-free" isn't one, because the milk protein is still there. Nor is "wheat-free", because the
+/// app's wheat box stands for gluten too and rye bread is wheat-free, nor "plant-based" and "non-dairy", which are
+/// also written on products with some milk in them.
+const CLAIMS: &[(&str, &str, &[Allergen])] = &[
+    ("gluten free", "", &[Wheat]),
+    ("dairy free", "", &[Milk]),
+    ("vegan", "", &[Eggs, Milk]),
+    ("milk free", "milk", &[Milk]),
+    ("egg free", "egg", &[Eggs]),
+    ("nut free", "nut", &[TreeNuts]),
+    ("tree nut free", "nut", &[TreeNuts]),
+    ("peanut free", "peanut", &[Peanuts]),
+    ("soy free", "soy", &[Soy]),
+    ("sesame free", "sesame", &[Sesame]),
+    ("fish free", "fish", &[Fish]),
+    ("shellfish free", "shellfish", &[Shellfish]),
+];
+
+/// Words that join two foods or leave a choice, so the name isn't one plain food. Only the ones the table or
+/// [`NEUTRAL`] know need naming here: a word neither knows ("but", "if", "regular") stops a claim by itself.
+const JOINS: &[&str] = &["and", "for", "half", "into", "of", "on", "or", "with"];
+
+/// Words the table doesn't know that may still stand in the name of a free-from product, because they only say its
+/// shape, use or kind: "gluten-free burger buns", "vegan chocolate chips". A word missing here costs a false alarm.
+/// They aren't [`NEUTRAL`], because without a claim the Agent's allergens have to count for them.
+const PRODUCT_WORDS: &[&str] = &[
+    "american",
+    "bar",
+    "blend",
+    "burger",
+    "chip",
+    "chunk",
+    "crumble",
+    "dog",
+    "elbow",
+    "granola",
+    "greek",
+    "hamburger",
+    "mini",
+    "mix",
+    "sandwich",
+    "semisweet",
+    "sheet",
+    "shred",
+    "slice",
+    "slider",
+    "spread",
+    "stick",
+    "whipped",
+    "wrap",
+];
+
+/// Words of foods that are the allergen itself, so no claim clears it from them: "gluten-free" wheat starch still has
+/// some gluten, goat milk is milk, and the whey of a "vegan" whey powder is the milk protein, only not from a cow. Only
+/// the ones the table knows need naming here: "rye" or "sheep" stops a claim by itself.
+const ITSELF: &[(Allergen, &[&str])] = &[
+    (
+        Wheat,
+        &[
+            "bulgur", "durum", "farro", "seitan", "semolina", "spelt", "wheat",
+        ],
+    ),
+    (
+        Milk,
+        &[
+            "casein",
+            "caseinate",
+            "ghee",
+            "goat",
+            "lactalbumin",
+            "lactose",
+            "whey",
+        ],
+    ),
+    (Eggs, &["albumin"]),
+    (Shellfish, &["oyster"]),
+];
+
+/// A name that is words and nothing else, with spaces or single hyphens between them.
+static PLAIN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    re(r"^\s*[\p{L}\p{N}]+(?:(?:[^\S\n]+|[-\u{2010}\u{2011}])[\p{L}\p{N}]+)*\s*$")
+});
+
 /// [`TABLE`]'s phrases as normalised words, with their allergens.
 static PHRASES: LazyLock<Vec<(Vec<String>, &'static [Allergen])>> = LazyLock::new(|| {
     TABLE
@@ -582,6 +679,11 @@ static PHRASES: LazyLock<Vec<(Vec<String>, &'static [Allergen])>> = LazyLock::ne
 
 static NEUTRAL_WORDS: LazyLock<BTreeSet<String>> =
     LazyLock::new(|| NEUTRAL.iter().flat_map(|w| words(w)).collect());
+
+/// Whether a word says nothing about allergens: a [`NEUTRAL`] word or a number.
+fn is_neutral(w: &str) -> bool {
+    NEUTRAL_WORDS.contains(w) || w.chars().all(|c| c.is_ascii_digit())
+}
 
 /// Every word of the table's phrases, normalised as [`words`] does. Not [`NEUTRAL`]'s: reading "ones" as "on" or
 /// "as" as "a" would make a name [`Lookup::Known`] and drop the Agent's allergens.
@@ -620,9 +722,48 @@ pub enum Lookup {
     /// Every word is a table phrase or a [`NEUTRAL`] word: these are its allergens (maybe none).
     Known(Vec<Allergen>),
     /// Some words are table phrases, some aren't: the allergens those phrases name, a floor, not the whole story.
+    /// So is a product that says what it is free from, because the table can't know what it has instead.
     Partial(Vec<Allergen>),
     /// No word is a table phrase.
     Unknown,
+}
+
+/// The claims a name makes: where they are among its `words` ([`table_words`]), and the allergens they clear, each
+/// with the food its claim names. Both empty when it makes none, or isn't the name of one plain food.
+fn free_from(name: &str, words: &[String]) -> (Range<usize>, Vec<(&'static str, Allergen)>) {
+    // Only words that say nothing about allergens may come first: "fresh gluten-free pasta", not "non-vegan butter".
+    let start = words.iter().take_while(|w| is_neutral(w)).count();
+    let after = words[start..].join(" ");
+    let mut food = after.as_str();
+    let mut claims = Vec::new();
+    while let Some((claim, rest)) = CLAIMS.iter().find_map(|claim| {
+        let rest = food.strip_prefix(claim.0)?.strip_prefix(' ')?;
+        // A word before a claim that names a food can belong to that food: "raw egg-free" is free from raw egg.
+        (start == 0 || claim.1.is_empty()).then_some((claim, rest))
+    }) {
+        claims.push(claim);
+        food = rest;
+    }
+    let food: Vec<&str> = food.split(' ').collect();
+    let known = |w: &&str| is_neutral(w) || VOCABULARY.contains(*w) || PRODUCT_WORDS.contains(w);
+    if claims.is_empty()
+        || !food.iter().all(known)
+        || words.iter().any(|w| JOINS.contains(&w.as_str()))
+        || !PLAIN_RE.is_match(&folded(name)).unwrap_or(false)
+    {
+        return Default::default();
+    }
+    let is_itself = |a: Allergen| {
+        ITSELF
+            .iter()
+            .any(|(b, foods)| *b == a && food.iter().any(|w| foods.contains(w)))
+    };
+    let cleared = claims
+        .iter()
+        .flat_map(|(_, named, clears)| clears.iter().map(move |a| (*named, *a)))
+        .filter(|(_, a)| !is_itself(*a))
+        .collect();
+    (start..words.len() - food.len(), cleared)
 }
 
 /// The table's answer for one ingredient name. Case-, plural- and accent-insensitive.
@@ -630,9 +771,11 @@ pub enum Lookup {
 /// Every table phrase found in the name counts, even where two overlap ("green bean curd" is both "green bean"
 /// and "bean curd", so it has soy), except one that lies inside a longer one found there ("butter" inside
 /// "peanut butter" adds no milk). A word no counted phrase covers must be [`NEUTRAL`] or a number for the
-/// answer to be [`Lookup::Known`].
+/// answer to be [`Lookup::Known`]. What the name says it is free from is taken out before the phrases are looked for.
 pub fn lookup(name: &str) -> Lookup {
-    let tokens = table_words(name);
+    let mut tokens = table_words(name);
+    let (claims, cleared) = free_from(name, &tokens);
+    tokens.drain(claims.clone());
     // The longest phrase starting at each word, as (start, end, allergens).
     let at_each: Vec<(usize, usize, &[Allergen])> = (0..tokens.len())
         .filter_map(|i| {
@@ -649,16 +792,25 @@ pub fn lookup(name: &str) -> Lookup {
         .filter(|(s, e, _)| !at_each.iter().any(|(s2, e2, _)| s2 < s && e <= e2))
         .collect();
     let mut covered = vec![false; tokens.len()];
-    let mut found = Vec::new();
+    let mut found: Vec<Allergen> = Vec::new();
     for (s, e, allergens) in &counted {
         covered[*s..*e].iter_mut().for_each(|c| *c = true);
-        found.extend_from_slice(allergens);
+        // Butter, mayonnaise and pasta are also made without milk, eggs or wheat. A food whose one allergen is
+        // another (almonds, tofu, tahini) is that allergen, whatever its name says.
+        let clears = |a: Allergen| {
+            (matches!(a, Eggs | Milk | Wheat) || allergens.len() > 1)
+                && cleared
+                    .iter()
+                    .any(|(named, b)| *b == a && !tokens[*s..*e].iter().any(|w| w == named))
+        };
+        found.extend(allergens.iter().filter(|a| !clears(**a)));
     }
     let matched = !counted.is_empty();
-    let unexplained = tokens
-        .iter()
-        .zip(&covered)
-        .any(|(t, &c)| !c && !NEUTRAL_WORDS.contains(t) && !t.chars().all(|c| c.is_ascii_digit()));
+    let unexplained = !claims.is_empty()
+        || tokens
+            .iter()
+            .zip(&covered)
+            .any(|(t, &c)| !c && !is_neutral(t));
     let found = sorted(found);
     match (matched, unexplained) {
         (false, _) => Lookup::Unknown,

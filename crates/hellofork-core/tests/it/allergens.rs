@@ -129,14 +129,16 @@ fn a_partly_known_ingredient_keeps_the_table_and_the_agent() {
 }
 
 /// What a product that says it is free from something still warns about, the Agent saying nothing. A claim clears
-/// the allergen it names, from the food it stands in front of. In any doubt the warning stays: a false alarm is a
-/// nuisance, a missed allergen can hurt someone.
+/// the allergen it names, in the name of one plain food. In any doubt the warning stays: a false alarm is a nuisance,
+/// a missed allergen can hurt someone.
 #[test]
 fn a_free_from_claim_clears_only_what_it_names() {
     let cases: &[(&str, &[Allergen])] = &[
         // Gluten-free clears wheat.
         ("Gluten-free spaghetti", &[]),
         ("Gluten free breadcrumbs", &[]),
+        ("Gluten-free all-purpose flour", &[]),
+        ("Gluten-free burger buns", &[]),
         ("2 small gluten-free flour tortillas", &[]),
         ("Fresh gluten-free pasta", &[Eggs]),
         ("Gluten-free egg noodles", &[Eggs]),
@@ -148,7 +150,7 @@ fn a_free_from_claim_clears_only_what_it_names() {
         // Dairy-free and milk-free clear milk.
         ("Dairy-free butter", &[]),
         ("Plain dairy-free yogurt", &[]),
-        ("Dairy-free half-and-half", &[]),
+        ("Dairy-free chocolate chips", &[]),
         ("Dairy-free naan", &[Wheat]),
         ("Dairy-free pesto", &[TreeNuts]),
         ("Dairy-free almond milk", &[TreeNuts]),
@@ -170,7 +172,7 @@ fn a_free_from_claim_clears_only_what_it_names() {
         ("Soy-free teriyaki sauce", &[Wheat]),
         ("Sesame-free hoisin sauce", &[Soy, Wheat]),
         ("Fish-free Caesar dressing", &[Eggs, Milk]),
-        ("Shellfish-free oyster sauce", &[Wheat]),
+        ("Shellfish-free fish sauce", &[Fish]),
         // Vegan clears milk and eggs, nothing else.
         ("Vegan butter", &[]),
         ("Unsalted vegan butter", &[]),
@@ -188,41 +190,53 @@ fn a_free_from_claim_clears_only_what_it_names() {
         // The food is the allergen itself.
         ("Gluten-free wheat starch", &[Wheat]),
         ("Gluten-free spelt bread", &[Wheat]),
+        ("Gluten-free einkorn flour", &[Wheat]),
+        ("Gluten-free rye bread", &[Wheat]),
         ("Dairy-free ghee", &[Milk]),
         ("Dairy-free goat cheese", &[Milk]),
-        ("Dairy-free goat's milk", &[Milk]),
         ("Dairy-free sheep milk yogurt", &[Milk]),
         ("Vegan whey protein", &[Milk]),
+        ("Vegan dairy ice cream", &[Milk]),
         ("Milk-free milk", &[Milk]),
         ("Egg-free egg noodles", &[Eggs, Wheat]),
         ("Nut-free almond butter", &[TreeNuts]),
         ("Nut-free peanut butter", &[Peanuts]),
         ("Soy-free tofu", &[Soy]),
-        // The claim is about another food, or about none.
+        ("Shellfish-free oyster sauce", &[Shellfish, Wheat]),
+        // The name holds more than one plain food.
         ("Gluten-free pasta with wheat beer", &[Wheat]),
+        ("Gluten-free pasta with butter", &[Milk, Wheat]),
         ("Gluten-free pasta and bread", &[Wheat]),
         ("Dairy-free pasta in cream sauce", &[Milk, Wheat]),
         ("Dairy-free pasta, cream cheese", &[Milk, Wheat]),
         ("Vegan burger (cheddar)", &[Milk]),
         ("Vegan burger - cheddar", &[Milk]),
+        ("Vegan burger\ncheddar", &[Milk]),
+        ("Vegan chocolate may contain milk", &[Milk]),
+        ("Dairy-free half-and-half", &[Milk]),
+        ("Vegan butter, softened", &[Milk]),
+        // The claim is about another food, or there is none.
         ("Pine nut-free pesto", &[Milk, TreeNuts]),
         ("Raw egg-free mayonnaise", &[Eggs]),
         ("Cow's milk-free feta", &[Milk]),
         ("Egg free range", &[Eggs]),
         ("Milk free of antibiotics", &[Milk]),
+        ("Vegan-fed chicken eggs", &[Eggs]),
+        ("Vegan-ish butter", &[Milk]),
+        ("Vegan-style cheese", &[Milk]),
+        ("Vegan-optional cheese", &[Milk]),
         // A choice, a condition or a "not": nobody knows which one goes in the pan.
         ("Butter or vegan butter", &[Milk]),
         ("Vegan or regular butter", &[Milk]),
         ("Regular or gluten-free pasta", &[Wheat]),
         ("Gluten-free pasta or regular", &[Wheat]),
         ("Gluten-free/regular pasta", &[Wheat]),
-        ("Gluten-free pasta (regular works too)", &[Wheat]),
+        ("Gluten-free flour (all-purpose works too)", &[Wheat]),
         ("Gluten-free pasta if needed", &[Wheat]),
         ("Gluten-free pasta?", &[Wheat]),
         ("Not gluten-free soy sauce", &[Soy, Wheat]),
         ("Non-vegan butter", &[Milk]),
         ("Half-vegan cheese", &[Milk]),
-        ("Plain and gluten-free flour", &[Wheat]),
         // Behind the food or a comma, where the shopping list drops the claim and asks for the ordinary product.
         ("Soy sauce (gluten-free)", &[Soy, Wheat]),
         ("Pasta, gluten-free", &[Wheat]),

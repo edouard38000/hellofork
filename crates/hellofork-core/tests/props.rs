@@ -402,26 +402,17 @@ fn a_claim_never_removes_an_allergen_it_does_not_name(c: Claimed) -> TestResult 
     )
 }
 
-/// A claim says nothing about another food in the same name: "gluten-free pasta with bread".
+/// A claim clears nothing once the name holds another food: "gluten-free pasta with bread", "vegan burger (cheddar)".
 #[ephyra::test(config = props(2000), gen = two_foods())]
-fn a_claim_clears_nothing_from_another_food(t: TwoFoods) -> TestResult {
+fn a_claim_clears_nothing_beside_another_food(t: TwoFoods) -> TestResult {
     let name = t.name();
     let got = allergens_of(&name);
-    // Two foods can read as one ("almond, butter"), claim or no claim.
-    let unclaimed = allergens_of(&t.unclaimed());
-    classify(!t.other.allergens.is_empty(), "the other has allergens");
-    let lost: Vec<_> = t
-        .other
-        .allergens
-        .iter()
-        .filter(|a| unclaimed.contains(a) && !got.contains(a))
-        .collect();
+    let mut lost = allergens_of(&t.unclaimed());
+    classify(!lost.is_empty(), "has allergens");
+    lost.retain(|a| !got.contains(a));
     TestResult::check(
         lost.is_empty(),
-        format!(
-            "{name:?}: allergens {got:?}, lost {lost:?} of {:?}",
-            t.other.text
-        ),
+        format!("{name:?}: allergens {got:?}, lost {lost:?}"),
     )
 }
 
