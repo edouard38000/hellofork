@@ -1,6 +1,7 @@
 //! Generated ingredient names for the allergen table (`hellofork_core::allergens`): a table phrase
-//! written in any case and with accents, made plural, or with `NEUTRAL` words around it; and names
-//! the table knows only part of, or none of, with the Agent's own allergens.
+//! written in any case and with accents, made plural, stuck inside a longer word, with `NEUTRAL`
+//! words around it, or with a claim to be free from something; and names the table knows only part
+//! of, or none of, with the Agent's own allergens.
 
 use std::ops::ControlFlow;
 use std::sync::LazyLock;
@@ -43,7 +44,7 @@ pub struct Styled {
 
 const SEPS: &[&str] = &[" ", "  ", "-", ", ", " / ", "\t"];
 
-fn accented(c: char) -> char {
+pub fn accented(c: char) -> char {
     match c {
         'a' => 'á',
         'c' => 'ç',
@@ -169,6 +170,34 @@ pub fn plural_phrase(g: &mut Source) -> Plural {
     Plural {
         phrase: phrase(g),
         o_es: g.bool(),
+    }
+}
+
+// ---------------------------------------------------------------- inside a longer word
+
+const STARTS: &[&str] = &["gr", "wh", "x"];
+const ENDINGS: &[&str] = &["plant", "meg", "less", "wood", "ing"];
+
+/// A phrase with more letters stuck to its first word, its last one or both: "eggplant".
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stuck {
+    pub phrase: Phrase,
+    pub start: &'static str,
+    pub ending: &'static str,
+}
+
+impl Stuck {
+    pub fn name(&self) -> String {
+        format!("{}{}{}", self.start, self.phrase.text, self.ending)
+    }
+}
+
+pub fn stuck(g: &mut Source) -> Stuck {
+    let sides = g.int(0..=2u8);
+    Stuck {
+        phrase: phrase(g),
+        start: if sides == 0 { "" } else { g.pick(STARTS) },
+        ending: if sides == 1 { "" } else { g.pick(ENDINGS) },
     }
 }
 
@@ -364,4 +393,187 @@ pub fn shrink_agent_said(
         visit(AgentSaid { agent, ..a.clone() })?;
     }
     ControlFlow::Continue(())
+}
+
+// ---------------------------------------------------------------- "free from" claims
+
+/// What a product's name can say about what it's made without, with the allergens that may clear. The last ones
+/// may clear nothing.
+pub const CLAIMS: &[(&str, &[Allergen])] = &[
+    ("gluten-free", &[Allergen::Wheat]),
+    ("dairy-free", &[Allergen::Milk]),
+    ("vegan", &[Allergen::Eggs, Allergen::Milk]),
+    ("milk-free", &[Allergen::Milk]),
+    ("egg-free", &[Allergen::Eggs]),
+    ("nut-free", &[Allergen::TreeNuts]),
+    ("tree nut-free", &[Allergen::TreeNuts]),
+    ("peanut-free", &[Allergen::Peanuts]),
+    ("soy-free", &[Allergen::Soy]),
+    ("sesame-free", &[Allergen::Sesame]),
+    ("fish-free", &[Allergen::Fish]),
+    ("shellfish-free", &[Allergen::Shellfish]),
+    ("lactose-free", &[]),
+    ("wheat-free", &[]),
+    ("plant-based", &[]),
+    ("non-dairy", &[]),
+    ("fat-free", &[]),
+    ("cage-free", &[]),
+];
+
+/// The claims of [`CLAIMS`] that may follow words describing the food ("fresh gluten-free pasta"). The others name
+/// a food themselves, so a word before them may describe that one ("raw egg-free").
+const AFTER_A_DESCRIPTION: usize = 3;
+
+/// Words that describe a food. Some open a table phrase: "fresh pasta" has eggs, "pasta" none.
+const DESCRIPTIONS: &[&str] = &["fresh", "green", "sweet", "dark", "organic", "2"];
+
+/// What stands between two foods in one name.
+const JOINERS: &[&str] = &[
+    " with ", " and ", " in ", " plus ", " or ", ", ", "; ", " (", " - ", " + ", " & ", " / ",
+];
+
+/// A table phrase with one or two claims, in front of it or behind it, and what the Agent flagged.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Claimed {
+    pub described: Vec<&'static str>,
+    pub claims: Vec<(&'static str, &'static [Allergen])>,
+    pub in_front: bool,
+    pub phrase: Phrase,
+    pub agent: Vec<Allergen>,
+}
+
+impl Claimed {
+    pub fn name(&self) -> String {
+        let claims = self.claims.iter().map(|(said, _)| *said);
+        let food = [self.phrase.text];
+        let words = self.described.iter().copied();
+        if self.in_front {
+            words
+                .chain(claims)
+                .chain(food)
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            words
+                .chain(food)
+                .chain(claims)
+                .collect::<Vec<_>>()
+                .join(" ")
+        }
+    }
+
+    /// The same name without its claims.
+    pub fn unclaimed(&self) -> String {
+        Claimed {
+            claims: vec![],
+            ..self.clone()
+        }
+        .name()
+    }
+
+    /// Whether one of the claims may clear `a`.
+    pub fn may_clear(&self, a: Allergen) -> bool {
+        self.claims.iter().any(|(_, clears)| clears.contains(&a))
+    }
+}
+
+pub fn claimed(g: &mut Source) -> Claimed {
+    let claims: Vec<_> = (0..g.int(1..=2usize)).map(|_| *g.pick(CLAIMS)).collect();
+    let described = if claims
+        .iter()
+        .all(|c| CLAIMS[..AFTER_A_DESCRIPTION].contains(c))
+    {
+        (0..g.int(0..=2usize))
+            .map(|_| *g.pick(DESCRIPTIONS))
+            .collect()
+    } else {
+        vec![]
+    };
+    // Half the time a food a claim can clear something from; any food the rest of the time.
+    let clearable: Vec<Phrase> = TABLE
+        .iter()
+        .filter(|(_, has)| {
+            claims
+                .iter()
+                .any(|(_, clears)| clears.iter().any(|a| has.contains(a)))
+        })
+        .map(|(text, allergens)| Phrase { text, allergens })
+        .collect();
+    let phrase = if !clearable.is_empty() && g.bool() {
+        g.pick(&clearable).clone()
+    } else {
+        phrase(g)
+    };
+    Claimed {
+        described,
+        claims,
+        in_front: g.bool_with(0.8),
+        phrase,
+        agent: ALLERGENS
+            .iter()
+            .copied()
+            .filter(|_| g.bool_with(0.2))
+            .collect(),
+    }
+}
+
+pub fn shrink_claimed(
+    c: &Claimed,
+    visit: &mut dyn FnMut(Claimed) -> ControlFlow<()>,
+) -> ControlFlow<()> {
+    for i in 0..c.described.len() {
+        let mut described = c.described.clone();
+        described.remove(i);
+        visit(Claimed {
+            described,
+            ..c.clone()
+        })?;
+    }
+    for i in 0..c.claims.len() {
+        if c.claims.len() > 1 {
+            let mut claims = c.claims.clone();
+            claims.remove(i);
+            visit(Claimed {
+                claims,
+                ..c.clone()
+            })?;
+        }
+    }
+    for i in 0..c.agent.len() {
+        let mut agent = c.agent.clone();
+        agent.remove(i);
+        visit(Claimed { agent, ..c.clone() })?;
+    }
+    ControlFlow::Continue(())
+}
+
+/// A food with its claims, then another food in the same name: "gluten-free pasta with bread".
+#[derive(Debug, Clone, PartialEq)]
+pub struct TwoFoods {
+    pub claimed: Claimed,
+    pub joiner: &'static str,
+    pub other: Phrase,
+}
+
+impl TwoFoods {
+    pub fn name(&self) -> String {
+        format!("{}{}{}", self.claimed.name(), self.joiner, self.other.text)
+    }
+
+    pub fn unclaimed(&self) -> String {
+        format!(
+            "{}{}{}",
+            self.claimed.unclaimed(),
+            self.joiner,
+            self.other.text
+        )
+    }
+}
+
+pub fn two_foods(g: &mut Source) -> TwoFoods {
+    TwoFoods {
+        claimed: claimed(g),
+        joiner: g.pick(JOINERS),
+        other: phrase(g),
+    }
 }

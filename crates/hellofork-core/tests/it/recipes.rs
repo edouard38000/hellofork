@@ -400,6 +400,27 @@ fn the_never_use_list_catches_plurals_and_accents_both_ways() {
     assert!(wrongly.is_empty(), "refused for nothing: {wrongly:?}");
 }
 
+/// A Plan without wheat takes gluten-free spaghetti, and still refuses ordinary spaghetti.
+#[test]
+fn a_free_from_product_passes_the_plans_allergens() {
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    let mut plan: Plan = fixture("plan.json");
+    plan.avoid_allergens = vec![Allergen::Wheat];
+    plan.avoid_ingredients = vec![];
+    let checked = |ingredient: &str| {
+        let mut draft: RecipeDraft = serde_json::from_value(draft_json()).unwrap();
+        draft.ingredients.truncate(1);
+        draft.ingredients[0].name = ingredient.into();
+        recipes::check_draft(&mut draft, &card, Some(&plan))
+    };
+    assert_eq!(checked("Gluten-free spaghetti"), Ok(()));
+    assert_eq!(
+        checked("Spaghetti"),
+        Err("Spaghetti contains wheat, which the cook never eats".into())
+    );
+}
+
 /// A Recipe saved before ticket #59 has no step titles and no `contains`: it parses with no titles and empty
 /// lists, loads from the store with the core's allergens (ticket #93), and still passes the draft check.
 #[tokio::test]
