@@ -25,6 +25,9 @@
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
 use crate::types::{Allergen, RecipeDraft};
 
 use Allergen::{Eggs, Fish, Milk, Peanuts, Sesame, Shellfish, Soy, TreeNuts, Wheat};
@@ -723,27 +726,53 @@ pub fn words(s: &str) -> Vec<String> {
 /// [`words`] without making each word singular (ticket #148): how a step's verbs are read, so "lemon slices" or
 /// "fries" are never the action "slice" or "fry".
 pub fn words_as_written(s: &str) -> Vec<String> {
-    s.to_lowercase()
-        .chars()
-        .map(fold)
-        .collect::<String>()
+    folded(s)
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|w| !w.is_empty())
         .map(str::to_string)
         .collect()
 }
 
-fn fold(c: char) -> char {
-    match c {
-        'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => 'a',
-        'ç' => 'c',
-        'è' | 'é' | 'ê' | 'ë' => 'e',
-        'ì' | 'í' | 'î' | 'ï' => 'i',
-        'ñ' => 'n',
-        'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
-        'ù' | 'ú' | 'û' | 'ü' => 'u',
-        _ => c,
+/// Lowercase, without accents, however the accent is encoded ("ñ" is one character or an "n" and its tilde).
+/// Not `shopping::fold_accents`: that one also reads "™" as "tm", which would hide the word it is stuck to.
+fn folded(s: &str) -> String {
+    s.to_lowercase()
+        .nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .collect()
+}
+
+/// Whether `text` names the food `phrase` (an entry of a never-use list, a taste) as whole words, however the two
+/// are written: one or many ("tomato" in "Cherry tomatoes", "bay leaves" in "Bay leaf"), with or without accents
+/// ("jalapeno" in "Jalapeño"), in any capitals. Never inside a longer word: "egg" isn't in "Eggplant", nor "ham" in
+/// "Graham crackers". A "no" before the food is skipped ("no mushrooms").
+pub fn mentions(text: &str, phrase: &str) -> bool {
+    let mut food = readings(phrase);
+    if food.first().is_some_and(|w| w.contains("no")) {
+        food.remove(0);
     }
+    !food.is_empty()
+        && readings(text)
+            .windows(food.len())
+            .any(|at| at.iter().zip(&food).all(|(a, b)| !a.is_disjoint(b)))
+}
+
+/// Each word of `s`, in any alphabet, with every singular it may have: [`singular`]'s, and the word less "s" and
+/// less "es", because [`singular`] alone reads "cookies" as "cooky" and "quiches" as "quich".
+fn readings(s: &str) -> Vec<BTreeSet<String>> {
+    folded(s)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let less = |end: &str| w.strip_suffix(end).filter(|stem| stem.len() >= 3);
+            [Some(w), less("s"), less("es")]
+                .into_iter()
+                .flatten()
+                .map(str::to_string)
+                .chain([singular(w)])
+                .collect()
+        })
+        .collect()
 }
 
 /// One word's singular, the same rule for table phrases and ingredient names (so it needs to be consistent, not
@@ -831,6 +860,21 @@ mod tests {
         assert_eq!(known("Eggs"), vec![Eggs]);
         // A word is never stripped into a neutral one: "ones" is not "on", so the Agent's allergens stay.
         assert_eq!(lookup("Eggs, ones"), Lookup::Partial(vec![Eggs]));
+    }
+
+    #[test]
+    fn a_food_is_mentioned_as_whole_words_only() {
+        assert!(mentions("Pan-Seared Sea Bass", "sea bass"));
+        assert!(mentions("Garlic Mushrooms & Rice", "mushroom"));
+        assert!(!mentions("Porkless Stew", "pork"));
+        assert!(!mentions("Sea Salt and Bass", "sea bass"));
+        // Words the ordinary plural rule gets wrong, either way round.
+        assert!(mentions("Chocolate chip cookie", "cookies"));
+        assert!(mentions("Mini quiches", "quiche"));
+        assert!(mentions("Baby octopuses", "octopus"));
+        assert!(mentions("Coleslaw™ mix", "coleslaw"));
+        assert!(!mentions("Salt", "no"));
+        assert!(!mentions("Salt", " , "));
     }
 
     #[test]

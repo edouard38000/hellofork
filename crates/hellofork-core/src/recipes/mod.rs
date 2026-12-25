@@ -30,6 +30,7 @@ use serde::Serialize;
 
 use crate::agent::AgentRunner;
 use crate::agent::prompts::{JSON_RETRY, Prompt};
+use crate::allergens::mentions;
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{Store, now};
 use crate::types::*;
@@ -476,32 +477,6 @@ pub fn check_draft(
     }
 }
 
-/// Whether `name` mentions the avoided phrase as whole words ("pork" in "Ground pork", not "porky"; a plural
-/// "s" allowed). A leading "no " in the person's words is ignored ("no mushrooms").
-fn mentions(name: &str, avoid: &str) -> bool {
-    let tokens = |s: &str| -> Vec<String> {
-        s.to_lowercase()
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|w| !w.is_empty())
-            .map(|w| {
-                w.strip_suffix('s')
-                    .filter(|r| r.len() >= 3)
-                    .unwrap_or(w)
-                    .to_string()
-            })
-            .collect()
-    };
-    let mut want = tokens(avoid);
-    if want.first().is_some_and(|w| w == "no") {
-        want.remove(0);
-    }
-    if want.is_empty() {
-        return false;
-    }
-    let have = tokens(name);
-    have.windows(want.len()).any(|w| w == want.as_slice())
-}
-
 /// A snake_case enum value in words ("tree_nuts" → "tree nuts").
 fn word<T: Serialize>(v: &T) -> String {
     match serde_json::to_value(v) {
@@ -539,15 +514,6 @@ fn unique() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn avoid_matches_whole_words() {
-        assert!(mentions("Ground pork", "pork"));
-        assert!(mentions("Cremini mushrooms", "no mushrooms"));
-        assert!(mentions("Fresh cilantro", "Cilantro"));
-        assert!(!mentions("Nutmeg", "nut"));
-        assert!(!mentions("Pine nuts", "peanuts"));
-    }
 
     #[test]
     fn the_prompt_has_every_value() {
