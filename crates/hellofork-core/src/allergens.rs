@@ -20,7 +20,8 @@
 //! - the name holds nothing else: no comma, bracket or other mark, no "with" or "or" ([`JOINS`]), and no word the app
 //!   doesn't know. "Gluten-free pasta with wheat beer" keeps its wheat, "vegan-ish butter" its milk;
 //! - the food isn't the allergen itself ([`ITSELF`]): wheat starch, goat milk, "nut-free almonds";
-//! - what the Agent flagged on such a product stays.
+//! - what the Agent flagged on such a product stays;
+//! - someone who avoids wheat is told to check the label of a gluten-free product ([`wheat_claimed_away`]).
 //!
 //! [`derive`] applies it to a Recipe:
 //! - an ingredient whose every word the table knows gets the table's answer, whatever the Agent said;
@@ -41,7 +42,7 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
 use crate::shopping::units::re;
-use crate::types::{Allergen, RecipeDraft};
+use crate::types::{Allergen, Ingredient, RecipeDraft};
 
 use Allergen::{Eggs, Fish, Milk, Peanuts, Sesame, Shellfish, Soy, TreeNuts, Wheat};
 
@@ -841,6 +842,14 @@ pub fn derive(draft: &mut RecipeDraft) {
             .iter()
             .flat_map(|i| i.contains.iter().copied()),
     );
+}
+
+/// Whether an ingredient [`derive`] went over has no wheat only because its name claims so ("gluten-free pasta").
+pub fn wheat_claimed_away(ing: &Ingredient) -> bool {
+    let mut food = table_words(&ing.name);
+    let (claims, _) = free_from(&ing.name, &food);
+    food.drain(claims);
+    !ing.contains.contains(&Wheat) && ingredient_allergens(&food.join(" "), &[]).contains(&Wheat)
 }
 
 fn json_name(a: Allergen) -> &'static str {

@@ -30,7 +30,7 @@ use serde::Serialize;
 
 use crate::agent::prompts::{JSON_RETRY, Prompt};
 use crate::agent::{AgentRunner, NO_TOOLS};
-use crate::allergens::mentions;
+use crate::allergens::{mentions, wheat_claimed_away};
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{Store, now};
 use crate::types::*;
@@ -478,9 +478,10 @@ pub fn check_draft(
     }
 }
 
-/// What a Recipe contains that the person avoids, as a sentence for the screens. [`check_draft`] refuses a Recipe the
-/// Agent writes for the same things; one that is kept says them: a Video import is the person's own choice, and a Plan
-/// can change after a Recipe is written.
+/// What to tell the person about a Recipe, in sentences for the screens. First what it contains that they avoid:
+/// [`check_draft`] refuses a Recipe the Agent writes for the same things, but a Video import is the person's own choice,
+/// and a Plan can change after a Recipe is written. Then, for someone who avoids wheat, to check the label of what has
+/// none only because it is "gluten-free".
 pub fn warnings(draft: &RecipeDraft, plan: &Plan) -> Vec<String> {
     let mut avoided: Vec<String> = draft
         .allergens
@@ -498,14 +499,23 @@ pub fn warnings(draft: &RecipeDraft, plan: &Plan) -> Vec<String> {
             avoided.push(name);
         }
     }
-    match avoided.split_last() {
+    let mut lines = match avoided.split_last() {
         None => vec![],
         Some((only, [])) => vec![format!("Contains {only}, which you avoid.")],
         Some((last, first)) => vec![format!(
             "Contains {} and {last}, which you avoid.",
             first.join(", ")
         )],
+    };
+    if plan.avoid_allergens.contains(&Allergen::Wheat)
+        && draft.ingredients.iter().any(wheat_claimed_away)
+    {
+        lines.push(
+            "Gluten-free products can still contain wheat starch. Check the label if you are allergic to wheat."
+                .to_string(),
+        );
     }
+    lines
 }
 
 /// A snake_case enum value in words ("tree_nuts" → "tree nuts").

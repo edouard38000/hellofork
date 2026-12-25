@@ -50,7 +50,7 @@ pub struct Picks {
     pub picks: Vec<Pick>,
 }
 
-fn template() -> &'static Recipe {
+pub fn template() -> &'static Recipe {
     static RECIPE: OnceLock<Recipe> = OnceLock::new();
     RECIPE.get_or_init(|| {
         let path =

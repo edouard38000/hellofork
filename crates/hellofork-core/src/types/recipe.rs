@@ -202,9 +202,9 @@ pub struct Recipe {
     /// core's table doesn't know. Worked out by the core on each read (`crate::pictures::icon`).
     #[serde(default)]
     pub ingredient_icons: BTreeMap<String, String>,
-    /// What to tell the person before they cook it, in whole sentences: what it contains that they avoid. Worked out
-    /// by the core from the Plan on each read (`crate::recipes::warnings`), so it follows a changed Plan; left out of
-    /// the JSON when there is nothing to say.
+    /// What to tell the person before they cook it, in whole sentences: what it contains that they avoid, and to check
+    /// the label of a gluten-free product when they avoid wheat. Worked out by the core from the Plan on each read
+    /// (`crate::recipes::warnings`), so it follows a changed Plan; left out of the JSON when there is nothing to say.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
     pub origin: Origin,
