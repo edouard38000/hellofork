@@ -17,6 +17,7 @@ use std::sync::{Mutex, OnceLock};
 
 use crate::agent::prompts::{JSON_RETRY, MENU_CARDS, MENU_MORE, SWAP_CARD};
 use crate::agent::{AgentRunner, NO_TOOLS, slug};
+use crate::allergens::mentions;
 use crate::error::{CoreError, ErrorCode, Result};
 use crate::store::{CardSource, Store, now};
 use crate::types::*;
@@ -661,17 +662,15 @@ pub fn tastes_text(tastes: &[Taste], none: &str) -> String {
 /// diet excludes. Empty when the card fits. (Cuisine and dish type are only caught when the title names them;
 /// the prompt carries the rest.)
 pub fn card_problems(card: &RecipeCard, plan: &Plan) -> Vec<String> {
-    let title = norm(&card.title);
     // A protein by the card's main protein only: "Cauliflower Steak" or "with Green Beans" are not meat or
     // beans.
-    let protein = norm(&card.main_protein);
     let names = |t: Taste| {
         let text = if matches!(t, Taste::Protein(_)) {
-            &protein
+            &card.main_protein
         } else {
-            &title
+            &card.title
         };
-        t.words().iter().any(|w| has_word(text, w))
+        t.words().iter().any(|w| mentions(text, w))
     };
     let mut problems = Vec::new();
     for t in &plan.tastes.dislikes {
@@ -728,12 +727,6 @@ pub fn cards_from_draft(
     agent: AgentKind,
     taken: &HashSet<String>,
 ) -> Vec<RecipeCard> {
-    let avoid: Vec<String> = plan
-        .avoid_ingredients
-        .iter()
-        .map(|s| norm(s.trim().trim_start_matches("no ")))
-        .filter(|s| !s.is_empty())
-        .collect();
     let mut seen = taken.clone();
     let mut cards = Vec::new();
     for d in draft.cards {
@@ -741,8 +734,8 @@ pub fn cards_from_draft(
         if title.is_empty() || !seen.insert(norm(&title)) {
             continue;
         }
-        let text = norm(&format!("{} {} {}", title, d.subtitle, d.main_protein));
-        if avoid.iter().any(|a| has_word(&text, a)) {
+        let text = format!("{} {} {}", title, d.subtitle, d.main_protein);
+        if plan.avoid_ingredients.iter().any(|a| mentions(&text, a)) {
             continue;
         }
         let subtitle = d.subtitle.trim().to_string();
@@ -1006,13 +999,6 @@ pub fn norm(s: &str) -> String {
         .join(" ")
 }
 
-/// `phrase` appears in `text` as whole words (plural "s" allowed: "mushroom" matches "mushrooms").
-pub(crate) fn has_word(text: &str, phrase: &str) -> bool {
-    let padded = format!(" {text} ");
-    let p = phrase.strip_suffix('s').unwrap_or(phrase);
-    !p.is_empty() && (padded.contains(&format!(" {p} ")) || padded.contains(&format!(" {p}s ")))
-}
-
 pub fn preference_label(p: Preference) -> &'static str {
     match p {
         Preference::MeatAndVeggies => "Meat & Vegetables",
@@ -1117,6 +1103,38 @@ mod tests {
             cards[0].picture,
             crate::pictures::dish("Honey Garlic Chicken", "with Rice", "chicken")
         );
+    }
+
+    #[test]
+    fn a_never_use_food_keeps_its_cards_off_the_menu_however_it_is_written() {
+        let on_the_menu = |avoid: &str, title: &str| {
+            let p = Plan {
+                avoid_ingredients: vec![avoid.into()],
+                ..plan()
+            };
+            let d = MenuDraft {
+                cards: vec![draft(title, "chicken")],
+            };
+            !cards_from_draft(d, &p, AgentKind::Claude, &HashSet::new()).is_empty()
+        };
+        let never_use = [
+            ("tomato", "Chicken with Roasted Tomatoes"),
+            ("tomatoes", "Tomato Basil Chicken"),
+            ("jalapeno", "Jalapeño Lime Chicken"),
+            ("jalapeño", "Jalapeno Lime Chicken"),
+            ("jalapeno", "Jalapen\u{303}o Lime Chicken"),
+            ("anchovy", "Chicken with Anchovies"),
+            ("No mushrooms", "Creamy Mushroom Chicken"),
+            ("mushroom", "Chicken and Garlic Mushrooms"),
+        ];
+        let got_through: Vec<_> = never_use
+            .iter()
+            .filter(|(a, t)| on_the_menu(a, t))
+            .collect();
+        assert!(got_through.is_empty(), "not caught: {got_through:?}");
+        assert!(on_the_menu("egg", "Eggplant Chicken Bake"));
+        assert!(on_the_menu("ham", "Graham Cracker Chicken"));
+        assert!(on_the_menu("no", "Chicken Tacos"));
     }
 
     fn card_of(title: &str, minutes: u32, calories: u32, prefs: &[Preference]) -> RecipeCard {
@@ -1250,13 +1268,5 @@ mod tests {
         assert!(card_problems(&beans, &p).is_empty());
         // Salmon is disliked and outside the diet: named once.
         assert_eq!(card_problems(&salmon, &p).len(), 1);
-    }
-
-    #[test]
-    fn whole_words_only() {
-        assert!(has_word("pork chops", "pork"));
-        assert!(has_word("garlic mushrooms", "mushroom"));
-        assert!(!has_word("porkless stew", "pork"));
-        assert!(has_word("pan seared sea bass", "sea bass"));
     }
 }

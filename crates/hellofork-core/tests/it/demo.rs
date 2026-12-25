@@ -275,6 +275,37 @@ fn the_demo_menu_follows_the_plan_and_is_the_same_twice() {
     }
 }
 
+/// No Agent reads the never-use list in Demo mode: the core's own check is the only one. The demo recipes write
+/// these foods as "Cherry tomatoes", "Yukon Gold potatoes" and "Jalapeño".
+#[test]
+fn a_demo_menu_never_brings_a_food_on_the_never_use_list() {
+    let mut served = Vec::new();
+    for (avoid, written) in [
+        ("tomato", "tomato"),
+        ("potato", "potato"),
+        ("jalapeno", "jalape"),
+    ] {
+        let plan = Plan {
+            avoid_ingredients: vec![avoid.into()],
+            ..plan()
+        };
+        let menu = demo::menu(&plan, 18, &HashSet::new());
+        assert!(!menu.cards.is_empty(), "never use {avoid}: no Menu at all");
+        let has_it = |r: &&RecipeDraft| {
+            r.ingredients
+                .iter()
+                .any(|i| i.name.to_lowercase().contains(written))
+        };
+        assert!(demo::recipes().iter().any(|r| has_it(&r)), "{avoid}");
+        for r in demo::recipes().iter().filter(has_it) {
+            if menu.cards.iter().any(|c| c.title == r.title) {
+                served.push((avoid, &r.title));
+            }
+        }
+    }
+    assert!(served.is_empty(), "on the Menu anyway: {served:?}");
+}
+
 #[tokio::test]
 async fn a_demo_menu_and_swap_go_through_the_menu_writer_without_an_agent() {
     let plan = plan();

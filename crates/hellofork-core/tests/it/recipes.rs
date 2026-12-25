@@ -358,6 +358,90 @@ fn step_titles_are_tidied_and_repeated_allergens_dropped() {
     );
 }
 
+/// A food on the never-use list is caught however the two are written: one or many, with or without accents, either
+/// way round. A food whose name only sits inside a longer word is another food.
+#[test]
+fn the_never_use_list_catches_plurals_and_accents_both_ways() {
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    let refused = |avoid: &str, ingredient: &str| {
+        let mut plan: Plan = fixture("plan.json");
+        plan.avoid_allergens = vec![];
+        plan.avoid_ingredients = vec![avoid.into()];
+        let mut draft: RecipeDraft = serde_json::from_value(draft_json()).unwrap();
+        draft.ingredients.truncate(1);
+        draft.ingredients[0].name = ingredient.into();
+        let checked = recipes::check_draft(&mut draft, &card, Some(&plan));
+        if let Err(problem) = &checked {
+            let want = format!("{ingredient} is on the cook's never-use list ({avoid})");
+            assert_eq!(problem, &want);
+        }
+        checked.is_err()
+    };
+    let never_use = [
+        ("tomato", "Cherry tomatoes"),
+        ("tomatoes", "Tomato paste"),
+        ("potato", "Yukon Gold potatoes"),
+        ("potatoes", "Sweet potato"),
+        ("jalapeno", "Jalapeño"),
+        ("jalapeño", "Pickled jalapenos"),
+        ("JALAPEÑOS", "Diced jalapeno"),
+        // An accent typed as its own character, as some keyboards and web pages do.
+        ("jalapeno", "Jalapen\u{303}o"),
+        ("bay leaf", "Bay leaves"),
+        ("bay leaves", "Bay leaf"),
+        ("anchovy", "Anchovies in oil"),
+        ("anchovies", "Anchovy paste"),
+        ("creme fraiche", "Crème fraîche"),
+        ("crème fraîche", "Creme fraiche"),
+        ("peaches", "Peach preserves"),
+        ("cookies", "Cookie crumbs"),
+        ("cookie", "Chocolate cookies"),
+        ("pie crusts", "Pie crust"),
+        ("mushroom", "Cremini mushrooms"),
+        ("No mushrooms", "Cremini mushroom"),
+        ("pork", "Ground pork"),
+        ("арахис", "Арахис"),
+    ];
+    let got_through: Vec<_> = never_use.iter().filter(|(a, i)| !refused(a, i)).collect();
+    assert!(got_through.is_empty(), "not caught: {got_through:?}");
+    let another_food = [
+        ("egg", "Eggplant"),
+        ("ham", "Graham crackers"),
+        ("nut", "Nutmeg"),
+        ("peanuts", "Pine nuts"),
+        ("corn", "Black peppercorns"),
+        ("oat", "Goat cheese"),
+        ("rice", "Licorice"),
+        ("bay leaf", "Loose leaf lettuce"),
+        ("no", "Nori"),
+        ("", "Salt"),
+    ];
+    let wrongly: Vec<_> = another_food.iter().filter(|(a, i)| refused(a, i)).collect();
+    assert!(wrongly.is_empty(), "refused for nothing: {wrongly:?}");
+}
+
+/// A Plan without wheat takes gluten-free spaghetti, and still refuses ordinary spaghetti.
+#[test]
+fn a_free_from_product_passes_the_plans_allergens() {
+    let menu: Menu = fixture("menu.json");
+    let card = menu.cards.into_iter().find(|c| c.id == CHICKEN).unwrap();
+    let mut plan: Plan = fixture("plan.json");
+    plan.avoid_allergens = vec![Allergen::Wheat];
+    plan.avoid_ingredients = vec![];
+    let checked = |ingredient: &str| {
+        let mut draft: RecipeDraft = serde_json::from_value(draft_json()).unwrap();
+        draft.ingredients.truncate(1);
+        draft.ingredients[0].name = ingredient.into();
+        recipes::check_draft(&mut draft, &card, Some(&plan))
+    };
+    assert_eq!(checked("Gluten-free spaghetti"), Ok(()));
+    assert_eq!(
+        checked("Spaghetti"),
+        Err("Spaghetti contains wheat, which the cook never eats".into())
+    );
+}
+
 /// A Recipe saved before ticket #59 has no step titles and no `contains`: it parses with no titles and empty
 /// lists, loads from the store with the core's allergens (ticket #93), and still passes the draft check.
 #[tokio::test]

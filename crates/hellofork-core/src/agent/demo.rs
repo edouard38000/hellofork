@@ -23,8 +23,9 @@ use serde::de::DeserializeOwned;
 
 use super::now_rfc3339;
 use super::runner::{RunOutput, check, schema_of};
+use crate::allergens::mentions;
 use crate::error::{CoreError, ErrorCode, Result};
-use crate::menu::{card_problems, cards_from_draft, has_word, norm};
+use crate::menu::{card_problems, cards_from_draft, norm};
 use crate::recipes::{card_calories, check_draft};
 use crate::types::*;
 
@@ -108,19 +109,17 @@ pub fn ranked(plan: &Plan) -> Vec<&'static RecipeDraft> {
             .filter(|(_, p)| r.preferences.contains(p))
             .map(|(i, _)| (n - i) * 10)
             .sum();
-        let title = norm(&r.title);
-        let protein = norm(&r.main_protein);
         let likes = plan
             .tastes
             .likes
             .iter()
             .filter(|t| {
                 let text = if matches!(t, Taste::Protein(_)) {
-                    &protein
+                    &r.main_protein
                 } else {
-                    &title
+                    &r.title
                 };
-                t.words().iter().any(|w| has_word(text, w))
+                t.words().iter().any(|w| mentions(text, w))
             })
             .count();
         prefs + likes * 5

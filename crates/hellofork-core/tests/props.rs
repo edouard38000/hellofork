@@ -16,7 +16,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use ephyra::prelude::*;
-use hellofork_core::allergens::{Lookup, NEUTRAL, TABLE, ingredient_allergens, lookup, words};
+use hellofork_core::allergens::{
+    Lookup, NEUTRAL, TABLE, ingredient_allergens, lookup, mentions, words,
+};
 use hellofork_core::recipes::scale::{kitchen_amount, scale_amount};
 use hellofork_core::recipes::scale_step_text;
 use hellofork_core::shopping::names::singularise;
@@ -37,7 +39,7 @@ mod picks;
 #[path = "props/step_text.rs"]
 mod step_text;
 
-use allergen_names::{AgentSaid, Padded, Plural, Styled};
+use allergen_names::{AgentSaid, Claimed, Padded, Plural, Stuck, Styled, TwoFoods};
 use amounts::{Amount, Family, TwoFactors, family, same_dimension, size};
 use names::{Name, Shift};
 use picks::Picks;
@@ -65,6 +67,20 @@ fn agent_names() -> BoxGen<AgentSaid> {
     allergen_names::agent_said
         .with_shrink(allergen_names::shrink_agent_said)
         .boxed()
+}
+
+fn stuck_phrases() -> BoxGen<Stuck> {
+    allergen_names::stuck.boxed()
+}
+
+fn claimed_foods() -> BoxGen<Claimed> {
+    allergen_names::claimed
+        .with_shrink(allergen_names::shrink_claimed)
+        .boxed()
+}
+
+fn two_foods() -> BoxGen<TwoFoods> {
+    allergen_names::two_foods.boxed()
 }
 
 fn amounts() -> BoxGen<Amount> {
@@ -355,6 +371,153 @@ fn partial_and_unknown_never_drop_the_agents_allergens(a: AgentSaid) -> TestResu
     TestResult::check(
         order.windows(2).all(|w| w[0] < w[1]),
         format!("{got:?} is not sorted without repeats"),
+    )
+}
+
+// ---------------------------------------------------------------- allergens: "free from" claims
+
+/// A claim ("gluten-free", "vegan") removes no allergen but the ones it names, and none the Agent
+/// flagged, wherever it stands and whatever the food.
+#[ephyra::test(config = props(2000), gen = claimed_foods())]
+fn a_claim_never_removes_an_allergen_it_does_not_name(c: Claimed) -> TestResult {
+    let name = c.name();
+    let got = ingredient_allergens(&name, &c.agent);
+    let unclaimed = allergens_of(&c.unclaimed());
+    classify(
+        unclaimed.iter().any(|a| !got.contains(a)),
+        "cleared something",
+    );
+    let lost: Vec<_> = unclaimed
+        .iter()
+        .filter(|a| !c.may_clear(**a))
+        .chain(&c.agent)
+        .filter(|a| !got.contains(a))
+        .collect();
+    TestResult::check(
+        lost.is_empty(),
+        format!(
+            "{name:?}: {:?}, allergens {got:?}, lost {lost:?}",
+            lookup(&name)
+        ),
+    )
+}
+
+/// A claim clears nothing once the name holds another food: "gluten-free pasta with bread", "cheddar vegan burger".
+#[ephyra::test(config = props(2000), gen = two_foods())]
+fn a_claim_clears_nothing_beside_another_food(t: TwoFoods) -> TestResult {
+    let name = t.name();
+    let got = allergens_of(&name);
+    let mut lost = allergens_of(&t.unclaimed());
+    classify(!lost.is_empty(), "has allergens");
+    lost.retain(|a| !got.contains(a));
+    TestResult::check(
+        lost.is_empty(),
+        format!("{name:?}: allergens {got:?}, lost {lost:?}"),
+    )
+}
+
+/// A name with a claim reads the same in capitals, with accents, and with other spaces or hyphens
+/// between its words.
+#[ephyra::test(config = props(1000), gen = claimed_foods())]
+fn a_claim_reads_the_same_however_it_is_written(c: Claimed) -> TestResult {
+    let name = c.name();
+    let spaced = name.replace('-', " ");
+    let read = lookup(&name);
+    classify(read != lookup(&c.unclaimed()), "the claim counts");
+    let differs = [
+        name.to_uppercase(),
+        name.chars().map(allergen_names::accented).collect(),
+        name.replace(' ', "  "),
+        name.replace(' ', "\t"),
+        name.replace('-', "\u{2011}"),
+        spaced.replace(' ', "-"),
+        spaced,
+    ]
+    .into_iter()
+    .find(|other| lookup(other) != read);
+    match differs {
+        None => TestResult::Pass,
+        Some(other) => TestResult::fail(format!(
+            "{name:?}: {read:?}, but {other:?}: {:?}",
+            lookup(&other)
+        )),
+    }
+}
+
+/// What a claim clears, the shopping list still asks for: a claim that counts is in the name the
+/// Box shows and the store is searched for.
+#[ephyra::test(config = props(1000), gen = claimed_foods())]
+fn a_claim_that_clears_stays_on_the_shopping_list(c: Claimed) -> TestResult {
+    let name = c.name();
+    let shown = clean_name(&name);
+    let got = allergens_of(&name);
+    let mut cleared = allergens_of(&c.unclaimed());
+    cleared.retain(|a| !got.contains(a));
+    classify(!cleared.is_empty(), "cleared something");
+    let unsaid = cleared.iter().find(|a| {
+        !c.claims
+            .iter()
+            .any(|(said, clears)| clears.contains(a) && mentions(&shown, said))
+    });
+    TestResult::check(
+        unsaid.is_none(),
+        format!("{name:?} is {shown:?} on the list, which leaves out why {unsaid:?} was cleared"),
+    )
+}
+
+/// Any text can be read as an ingredient, a claim before it or not: nothing panics, and the
+/// Agent's allergens stay unless the table knows every word.
+#[ephyra::test(config = props(2000), gen = any_texts())]
+fn any_text_can_be_read_as_an_ingredient(t: Text) -> TestResult {
+    let text = t.text();
+    let _ = mentions(&text, &text);
+    let agent = allergen_names::ALLERGENS;
+    for claim in ["", "Vegan ", "Gluten-free "] {
+        let name = format!("{claim}{text}");
+        let read = lookup(&name);
+        let known = matches!(read, Lookup::Known(_));
+        classify(known, "known");
+        if known && !claim.is_empty() {
+            return TestResult::fail(format!("{name:?}: {read:?} in spite of its claim"));
+        }
+        if !known && ingredient_allergens(&name, &agent) != agent {
+            return TestResult::fail(format!("{name:?}: {read:?} drops what the Agent flagged"));
+        }
+    }
+    TestResult::Pass
+}
+
+// ---------------------------------------------------------------- the never-use list
+
+/// A food and its plural are one food on the never-use list, whichever of the two the person wrote.
+#[ephyra::test(config = props(1000), gen = plural_phrases())]
+fn a_food_and_its_plural_mention_each_other(p: Plural) -> TestResult {
+    let (one, many) = (p.phrase.text, p.name());
+    classify(one != many, "has a plural");
+    TestResult::check(
+        mentions(&many, one) && mentions(one, &many),
+        format!("{one:?} and {many:?}"),
+    )
+}
+
+/// So is a food in other capitals, with accents, or with other marks between its words.
+#[ephyra::test(config = props(1000), gen = styled_phrases())]
+fn a_food_is_mentioned_however_it_is_written(s: Styled) -> TestResult {
+    let (food, name) = (s.phrase.text, s.name());
+    classify(food != name, "restyled");
+    TestResult::check(
+        mentions(&name, food) && mentions(food, &name),
+        format!("{food:?} and {name:?}"),
+    )
+}
+
+/// A food stuck inside a longer word is another food: "egg" isn't in "eggplant".
+#[ephyra::test(config = props(1000), gen = stuck_phrases())]
+fn a_food_inside_a_longer_word_is_not_mentioned(s: Stuck) -> TestResult {
+    let name = s.name();
+    TestResult::check(
+        !mentions(&name, s.phrase.text),
+        format!("{:?} in {name:?}", s.phrase.text),
     )
 }
 
