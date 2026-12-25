@@ -477,6 +477,9 @@ p {
 .notice__body {
   flex: 1;
 }
+.notice__body p + p {
+  margin-top: 6px;
+}
 .notice__actions {
   margin-top: 8px;
 }
