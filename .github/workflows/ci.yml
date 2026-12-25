@@ -56,9 +56,20 @@ jobs:
         if: ${{ !github.event.repository.private }}
         # Swatinem/rust-cache v2.9.3
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      # The static build (7.0.2) that the npm package ffmpeg-static uses, checked against its SHA-256. Not Ubuntu's
+      # package: its server took over 5 minutes in one run out of ten, and 20 at worst.
       - name: ffmpeg (hosted runner only, for the video import tests)
         if: ${{ !github.event.repository.private }}
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        env:
+          FFMPEG: https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz
+          SHA256: bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/ffmpeg.gz" "$FFMPEG"
+          echo "$SHA256  $RUNNER_TEMP/ffmpeg.gz" | sha256sum --check
+          gunzip -c "$RUNNER_TEMP/ffmpeg.gz" >"$RUNNER_TEMP/bin/ffmpeg"
+          chmod +x "$RUNNER_TEMP/bin/ffmpeg"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
@@ -81,13 +92,29 @@ jobs:
     steps:
       # actions/checkout v4.4.0
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      # Tauri 2's Linux prerequisites (https://v2.tauri.app/start/prerequisites/, Debian).
-      - name: Tauri system packages
+      # Tauri 2's Linux prerequisites (https://v2.tauri.app/start/prerequisites/, Debian). The downloads are kept for later
+      # runs on the same runner image: Ubuntu's server took over 3 minutes for them in one run out of ten.
+      - name: Runner image
+        id: image
+        run: echo "version=$ImageOS-$ImageVersion" >>"$GITHUB_OUTPUT"
+      # actions/cache v5.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        id: debs
+        with:
+          path: ~/debs
+          key: tauri-debs-${{ steps.image.outputs.version }}-${{ hashFiles('.github/workflows/ci.yml') }}
+      - name: Download the Tauri system packages
+        if: ${{ steps.debs.outputs.cache-hit != 'true' }}
         run: |
+          mkdir -p ~/debs/partial
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get install -y --no-install-recommends --download-only -o Dir::Cache::archives="$HOME/debs" \
             libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
             libayatana-appindicator3-dev librsvg2-dev
+          # apt's own two entries, which the cache step can't read.
+          sudo rm -r ~/debs/partial ~/debs/lock
+      - name: Tauri system packages
+        run: sudo apt-get install -y --no-install-recommends ~/debs/*.deb
       # actions/setup-node v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
