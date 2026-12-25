@@ -1119,6 +1119,38 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_never_use_food_keeps_its_cards_off_the_menu_however_it_is_written() {
+        let on_the_menu = |avoid: &str, title: &str| {
+            let p = Plan {
+                avoid_ingredients: vec![avoid.into()],
+                ..plan()
+            };
+            let d = MenuDraft {
+                cards: vec![draft(title, "chicken")],
+            };
+            !cards_from_draft(d, &p, AgentKind::Claude, &HashSet::new()).is_empty()
+        };
+        let never_use = [
+            ("tomato", "Chicken with Roasted Tomatoes"),
+            ("tomatoes", "Tomato Basil Chicken"),
+            ("jalapeno", "Jalapeño Lime Chicken"),
+            ("jalapeño", "Jalapeno Lime Chicken"),
+            ("jalapeno", "Jalapen\u{303}o Lime Chicken"),
+            ("anchovy", "Chicken with Anchovies"),
+            ("No mushrooms", "Creamy Mushroom Chicken"),
+            ("mushroom", "Chicken and Garlic Mushrooms"),
+        ];
+        let got_through: Vec<_> = never_use
+            .iter()
+            .filter(|(a, t)| on_the_menu(a, t))
+            .collect();
+        assert!(got_through.is_empty(), "not caught: {got_through:?}");
+        assert!(on_the_menu("egg", "Eggplant Chicken Bake"));
+        assert!(on_the_menu("ham", "Graham Cracker Chicken"));
+        assert!(on_the_menu("no", "Chicken Tacos"));
+    }
+
     fn card_of(title: &str, minutes: u32, calories: u32, prefs: &[Preference]) -> RecipeCard {
         let mut d = draft(title, "chicken");
         d.total_minutes = minutes;
