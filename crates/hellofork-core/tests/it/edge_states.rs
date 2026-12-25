@@ -279,8 +279,10 @@ async fn agent_not_installed_fails_the_menu_at_once_with_the_reason() {
         let started = Instant::now();
         let job: Job = call(&core, "menu.writeMenu", json!({ "week": week })).await;
         let done = finish(&core, &job.id).await;
+        // Under the shortest time limit an Agent run has (90 s), so nothing waited for one. Not 5 s: a loaded
+        // runner takes longer than that just to save the Job.
         assert!(
-            started.elapsed() < Duration::from_secs(5),
+            started.elapsed() < Duration::from_secs(60),
             "a missing Agent fails at once"
         );
         assert_eq!(done.status, JobStatus::Failed);

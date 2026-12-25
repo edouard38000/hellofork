@@ -205,6 +205,11 @@ pub struct Store {
 /// How long a write waits for the database's write lock (ticket #127).
 const BUSY_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// How long a call waits for one of the pool's connections. Well past [`BUSY_TIMEOUT`]: every connection may be
+/// waiting that long for the write lock, and opening one waits for the disk. sqlx's 30 s default ran out on a
+/// loaded machine ("pool timed out while waiting for an open connection").
+const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2 * 60);
+
 impl Store {
     /// Opens (creating it and the folder if missing) `<data_dir>/hellofork.db` and runs the migrations.
     pub async fn open(data_dir: &Path) -> Result<Self> {
@@ -227,6 +232,7 @@ impl Store {
             .foreign_keys(true);
         let pool = SqlitePoolOptions::new()
             .max_connections(4)
+            .acquire_timeout(ACQUIRE_TIMEOUT)
             .connect_with(options)
             .await
             .map_err(db)?;
