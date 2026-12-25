@@ -402,7 +402,7 @@ fn a_claim_never_removes_an_allergen_it_does_not_name(c: Claimed) -> TestResult 
     )
 }
 
-/// A claim clears nothing once the name holds another food: "gluten-free pasta with bread", "vegan burger (cheddar)".
+/// A claim clears nothing once the name holds another food: "gluten-free pasta with bread", "cheddar vegan burger".
 #[ephyra::test(config = props(2000), gen = two_foods())]
 fn a_claim_clears_nothing_beside_another_food(t: TwoFoods) -> TestResult {
     let name = t.name();

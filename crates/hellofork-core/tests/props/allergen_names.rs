@@ -548,35 +548,52 @@ pub fn shrink_claimed(
     ControlFlow::Continue(())
 }
 
-/// A food with its claims, then another food in the same name: "gluten-free pasta with bread".
+/// A food with its claims and another food in the same name, behind it or in front of it: "gluten-free pasta with
+/// bread", "cheddar vegan burger".
 #[derive(Debug, Clone, PartialEq)]
 pub struct TwoFoods {
     pub claimed: Claimed,
     pub joiner: &'static str,
     pub other: Phrase,
+    pub other_first: bool,
 }
 
 impl TwoFoods {
     pub fn name(&self) -> String {
-        format!("{}{}{}", self.claimed.name(), self.joiner, self.other.text)
+        self.name_with(&self.claimed)
+    }
+
+    fn name_with(&self, claimed: &Claimed) -> String {
+        let (claimed, joiner, other) = (claimed.name(), self.joiner, self.other.text);
+        if self.other_first {
+            format!("{other}{joiner}{claimed}")
+        } else {
+            format!("{claimed}{joiner}{other}")
+        }
     }
 
     /// The same name with "some" for each claim. Leaving the claims out would bring the words around them together:
     /// "fresh pasta with bread" has eggs, "fresh gluten-free pasta with bread" doesn't say so.
     pub fn unclaimed(&self) -> String {
         let claims = &self.claimed.claims;
-        let claimed = Claimed {
+        self.name_with(&Claimed {
             claims: claims.iter().map(|(_, clears)| ("some", *clears)).collect(),
             ..self.claimed.clone()
-        };
-        format!("{}{}{}", claimed.name(), self.joiner, self.other.text)
+        })
     }
 }
 
 pub fn two_foods(g: &mut Source) -> TwoFoods {
+    let other_first = g.bool();
     TwoFoods {
         claimed: claimed(g),
-        joiner: g.pick(JOINERS),
+        // Nothing between them only when the other is in front: behind, the two read as one product ("cashew cheese").
+        joiner: if other_first && g.bool() {
+            " "
+        } else {
+            g.pick(JOINERS)
+        },
         other: phrase(g),
+        other_first,
     }
 }

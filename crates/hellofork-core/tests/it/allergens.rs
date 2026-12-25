@@ -219,6 +219,8 @@ fn a_free_from_claim_clears_only_what_it_names() {
         ("Pine nut-free pesto", &[Milk, TreeNuts]),
         ("Raw egg-free mayonnaise", &[Eggs]),
         ("Cow's milk-free feta", &[Milk]),
+        ("Cheddar vegan burger", &[Milk]),
+        ("Coconut dairy-free yogurt", &[Milk]),
         ("Egg free range", &[Eggs]),
         ("Milk free of antibiotics", &[Milk]),
         ("Vegan-fed chicken eggs", &[Eggs]),
