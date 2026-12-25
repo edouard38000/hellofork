@@ -260,11 +260,11 @@ fn number(token: &str) -> Option<f64> {
     let int = |s: &str| s.parse::<f64>().ok();
     if let Ok(Some(c)) = MIXED_RE.captures(token) {
         let (whole, num, den) = (int(&c[1])?, int(&c[2])?, int(&c[3])?);
-        return (den != 0.0).then(|| whole + num / den);
+        return (den != 0.0).then_some(whole + num / den);
     }
     if let Ok(Some(c)) = FRACTION_RE.captures(token) {
         let (num, den) = (int(&c[1])?, int(&c[2])?);
-        return (den != 0.0).then(|| num / den);
+        return (den != 0.0).then_some(num / den);
     }
     token.parse::<f64>().ok()
 }
