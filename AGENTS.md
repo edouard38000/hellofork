@@ -45,11 +45,13 @@ issue your ticket links to, `docs/research/`, and `src/contract.ts`.
   wrapping up, only finish what you have; start nothing new.
 - **Never edit `docs/STATUS.md` yourself.** If you change something another ticket depends on, or you're blocked,
   message the orchestrator session (its id is on the board) with SendMessage.
-- **PRs merge straight away.** No review loop on episode repos: the orchestrator merges with
-  `gh pr merge --squash` as PRs land. Keep PRs small so they merge cleanly; rebase on `origin/main` if they conflict.
+- **Every PR gets a Claude review.** `.github/workflows/review.yml` reviews trusted authors' PRs on every push and ends
+  with `Verdict: ship` or `Verdict: hold`; its header says how outside PRs are handled. The orchestrator merges with
+  `gh pr merge --squash` once the checks are green and no must-fix or should-fix is left. Keep PRs small so they merge
+  cleanly; rebase on `origin/main` if they conflict.
 - **Never commit secrets.** Keys live in `.env` (git-ignored); every variable is listed, without values, in the
   committed `.env.example`. If you add a variable, add it there. Secret keys never get the `VITE_` prefix (that ships
-  them to the browser). The repo goes public after the video.
+  them to the browser). The repo is public.
 
 ## Agent skills
 
